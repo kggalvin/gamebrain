@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// A loopback companion for a paired Play Test browser. No inbound URL, model,
+// A loopback companion for a paired Game Deck browser. No inbound URL, model,
 // system prompt, tool or room transcript can be forwarded as a request option.
 import {createServer} from 'node:http'
 import {randomBytes,timingSafeEqual} from 'node:crypto'
@@ -272,7 +272,7 @@ function main() {
   })
   server.on('error',()=>{console.error('Could not bind loopback port.');process.exit(1)})
   server.listen(config.port,local,()=>{
-    console.log('Play Test adapter at http://'+local+':'+config.port+' (PID '+process.pid+')')
+    console.log('Game Deck adapter at http://'+local+':'+config.port+' (PID '+process.pid+')')
     issue()
   })
 }

@@ -3,8 +3,7 @@ import { readFileSync,writeFileSync } from 'node:fs'
 const read = path => readFileSync(new URL('../'+path,import.meta.url),'utf8')
 function entry(name,html,base) {
  if(base) html=html.replace('<head>',`<head>\n<base href="../${base}/">`)
- html=html.replaceAll('← gamebrain','← Play Test').replaceAll('>gamebrain</a>','>Play Test</a>')
-  .replaceAll('href="../graphogram/games/"','href="../playtest/"')
+ html=html.replaceAll('href="../graphogram/games/"','href="../playtest/"')
   .replaceAll('href="../../graphogram/games/"','href="../../playtest/"')
  if(html.includes('src="./show.js') || name==='mafia' || name==='shape-tag')
   html=html.replace('</body>',`<script type="module" src="${name==='mafia'?'./':name==='shape-tag'?'../../playtest/':'../playtest/'}cues.js"></script>\n</body>`)
@@ -13,13 +12,13 @@ function entry(name,html,base) {
    if(read('playtest/'+name+'.html')!==html) throw Error('Refresh '+name+' with npm run entries')
  } else writeFileSync(file,html)
 }
-entry('graphogram',read('graphogram/index.html').replaceAll('href="./games/"','href="../playtest/"').replaceAll('title="gamebrain"','title="Play Test"').replace('Back to gamebrain','Back to Play Test'),'graphogram')
+entry('graphogram',read('graphogram/index.html').replaceAll('href="./games/"','href="../playtest/"'),'graphogram')
 entry('shape-tag',read('graphogram/shape-tag/index.html').replace('href="../games/"','href="../../playtest/"'),'graphogram/shape-tag')
 entry('outta-body',read('sherlock-hums/lab/index.html'),'sherlock-hums/lab')
 for(const id of ['mafia','improv']){
  const html=read('sherlock-hums/lab/'+id+'.html').replace(/(src|href)="([^"]+)"/g,(_,attr,url)=>{
-   const from=new URL(url,'https://gamebrain.test/sherlock-hums/lab/').pathname
-   return attr+'="'+(from==='/graphogram/games/'||from==='/playtest/'?'./':'..'+from)+'"'
+   const {pathname:from,search,hash}=new URL(url,'https://gamebrain.test/sherlock-hums/lab/')
+   return attr+'="'+(from==='/graphogram/games/'||from==='/playtest/'?'./':'..'+from)+search+hash+'"'
  })
  entry(id,html)
 }

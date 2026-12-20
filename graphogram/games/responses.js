@@ -1,5 +1,5 @@
-import {clean} from './signals.js?v=1'
-import {newCode, validCode} from './inbox.js?v=1'
+import {clean} from './signals.js?v=2'
+import {newCode, validCode} from './inbox.js?v=2'
 
 // Increment when a prototype changes so the previous test remains comparable.
 export const build = '2026.12.20.2'
@@ -42,7 +42,7 @@ export function loadRows(storage = localStorage) {
 
 export function collect(records, source, storage = localStorage) {
   if (!['file','live'].includes(source) || !Array.isArray(records) || !records.length || records.length > 2000)
-    throw Error('Choose a gamebrain export with 1–2,000 answers.')
+    throw Error('Choose a Game Deck export with 1–2,000 answers.')
   const batch = records.map(clean)
   if (batch.includes(null)) throw Error('Invalid response. Nothing imported.')
   const known = new Map(loadRows(storage).map(row => [row.record.id,row]))
@@ -90,17 +90,25 @@ export function download(filename, value) {
 
 // Invitation fragments only appear on the lobby. Gameplay owns its URLs.
 // Forget the link after six hours or when this browser tab is closed.
-export function acceptInvite(code) {
+export function acceptInvite(code,timeline=false) {
   if (!validCode(code)) throw Error('Invalid playtest link.')
-  sessionStorage.setItem(invitation, JSON.stringify({code, until:Date.now() + 6*60*60*1000}))
+  sessionStorage.setItem(invitation, JSON.stringify({code, timeline, player:newCode().slice(0,10), share:'', until:Date.now() + 6*60*60*1000}))
 }
 export function leaveTest() {
   sessionStorage.removeItem(invitation)
 }
-export function playtest() {
+export function currentInvite() {
   try {
     const invite = JSON.parse(sessionStorage.getItem(invitation))
-    if (validCode(invite?.code) && invite.until > Date.now()) return invite.code
+    if (validCode(invite?.code) && invite.until > Date.now()) return invite
   } catch {}
   return null
+}
+export function playtest() {
+  return currentInvite()?.code || null
+}
+export function sharing(mode) {
+  const invite=currentInvite()
+  if(!invite?.timeline || !['','actions','text'].includes(mode)) throw Error('Invalid invitation.')
+  sessionStorage.setItem(invitation,JSON.stringify({...invite,share:mode}))
 }

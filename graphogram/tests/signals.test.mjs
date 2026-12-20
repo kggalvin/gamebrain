@@ -8,7 +8,7 @@ const rating = (i, changes = {}) => ({
 })
 
 test('Each prototype and each experiment has its own allowed actions', () => {
-  const ids = 'graph hmm brew shape film strings assemblage doll trail eye patch radio bots improv mafia semantic charades trivia specimen twins shutter past knots worm slit echo forgery spirit carbon class'.split(' ')
+  const ids = 'graph hmm brew green shape film strings assemblage doll trail eye patch radio bots improv mafia semantic charades trivia specimen twins shutter past knots worm slit echo forgery spirit carbon class'.split(' ')
   assert.deepEqual(Object.keys(games).sort(), ids.sort())
   const rows = ids.map((game, i) => {
     const {mechanics} = games[game]
@@ -16,8 +16,8 @@ test('Each prototype and each experiment has its own allowed actions', () => {
     return rating(i, {game, keep: mechanics})
   })
   const result = summarize(rows)
-  assert.equal(result.responses, 30)
-  assert.equal(result.games.length, 30)
+  assert.equal(result.responses, ids.length)
+  assert.equal(result.games.length, ids.length)
   assert.equal(new Set(result.games.map(x => x.title)).size, ids.length)
 })
 

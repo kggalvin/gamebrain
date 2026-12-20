@@ -153,3 +153,40 @@ test('interrupted signaling, duplicate host and slow library load terminate clea
   await assert.rejects(result)
   assert.deepEqual(opening,['opening','offline'])
 })
+
+test('event transport requires a host opt-in and an acknowledged introduction, then stops with the inbox',async t=>{
+  const {streamEvents}=await import('../games/inbox.js')
+  const {host:ratings}=await inbox(t,()=>assert.fail('unexpected rating'))
+  const stray=channel('gamebrain-events-v1')
+  ratings.emit('connection',stray)
+  assert.ok(stray.closed)
+
+  const net=network(),code=newCode(),messages=[]
+  const stop=startInbox(code,()=>assert.fail('unexpected rating'),()=>{},net.load,intro=>{
+    if(intro.player==='123456abcd')return row=>{messages.push(row);return true}
+  })
+  t.after(stop)
+  const host=await net.next()
+  host.emit('open')
+  let send,ended=false
+  const intro={player:'123456abcd',text:false,game:'lobby'}
+  t.after(streamEvents(code,intro,deliver=>send=deliver,()=>ended=true,net.load))
+  const guest=await net.next()
+  guest.emit('open')
+  const incoming=channel(guest.client.label)
+  host.emit('connection',incoming)
+  guest.client.emit('open')
+  assert.equal(send,undefined)
+  incoming.emit('data',guest.client.out[0])
+  guest.client.emit('data',incoming.out[0])
+  const row={type:'click',game:'hmm',detail:'Invite'}
+  send(row)
+  incoming.emit('data',guest.client.out[1])
+  assert.deepEqual(messages,[row])
+  stop()
+  assert.ok(incoming.closed)
+  guest.client.close()
+  assert.ok(ended)
+  send(row)
+  assert.equal(guest.client.out.length,2)
+})

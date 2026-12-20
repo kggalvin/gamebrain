@@ -4,20 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>Playtests · gamebrain</title>
-<link rel="icon" href="../graphogram/games/gamebrain.svg">
-<link rel="stylesheet" href="../graphogram/games/playtest.css?v=1">
-<script type="module" src="../graphogram/games/playtest.js?v=1"></script>
+<title>Results · Game Deck</title>
+<link rel="icon" href="../graphogram/games/gamebrain.svg?v=2">
+<link rel="stylesheet" href="../graphogram/games/playtest.css?v=2">
+<script type="module" src="../graphogram/games/playtest.js?v=3"></script>
 </head>
 <body>
 <main>
 <header>
- <a href="./" id="home"><img src="../graphogram/games/gamebrain.svg" alt="" width="40" height="35">Play Test</a>
+ <a href="./" id="home"><img src="../graphogram/games/gamebrain.svg?v=2" alt="" width="40" height="35">Game Deck</a>
  <a href="./" id="open" target="_blank" rel="noopener">Open games ↗</a>
 </header>
 <div class="bar heading">
  <h1>Results</h1>
- <button id="start" class="solid">Start playtest</button>
+ <div class="line">
+  <label id="offer"><input type="checkbox" id="events"> Offer event recording</label>
+  <button id="start" class="solid">Start playtest</button>
+ </div>
 </div>
 <div id="live" hidden>
  <div class="bar">
@@ -29,7 +32,19 @@
   <button id="copyInvite">Copy link</button>
  </div>
  <p>Keep this tab open. Only share this temporary link with trusted testers. They can play any game, choose Rate and send their answers here. Share game room codes separately to play together.</p>
+ <div id="recorder"></div>
 </div>
+<section id="timeline" hidden>
+ <div class="bar"><h2>Event timeline</h2><span id="logCount"></span></div>
+ <p>Each player chooses whether to share actions and AI activity. Gameplay text needs separate permission. Times are when this browser received events. Exports can contain personal text. Keep them private.</p>
+ <div class="line">
+  <select id="session" aria-label="Playtest session"></select>
+  <select id="player" aria-label="Player"></select>
+  <button id="saveLog">Download JSON</button><button id="deleteLog">Delete session</button>
+ </div>
+ <p role="status" id="logNotice"></p>
+ <ol id="eventsList"></ol>
+</section>
 <p id="intro">Choose <b>Rate</b> beside any game to try it yourself. Start a playtest to collect other players’ answers in this tab.</p>
 <div class="bar filters">
  <div class="line">
@@ -43,7 +58,7 @@
 </div>
 <p id="notice" role="status"></p>
 <div id="empty" hidden>
- <img src="../graphogram/games/gamebrain.svg" width="70" height="60" alt="">
+ <img src="../graphogram/games/gamebrain.svg?v=2" width="70" height="60" alt="">
  <h2>No ratings yet</h2>
  <p>Ratings appear here as they arrive. You can also import a downloaded answer.</p>
 </div>

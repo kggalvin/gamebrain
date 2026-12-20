@@ -1,5 +1,5 @@
 import {ask,configured} from './ai.js'
-import {games} from '../graphogram/games/signals.js?v=1'
+import {games} from '../graphogram/games/signals.js?v=2'
 
 // Never use a player's display name, private role or chat as a cue prompt.
 const rate=document.querySelector('[data-rate]')
@@ -8,10 +8,12 @@ if(rate && configured()){
  const getPhase=()=>document.body.dataset.phase || document.querySelector('#studio')?.dataset.scene ||
    (document.getElementById('studio')?.hidden?'opening':'playing')
  const button=document.createElement('button')
+ button.id='aiCue'
  button.type='button'
  button.textContent='AI cue'
  button.title='Ask the paired model for a direction using the game and public phase'
  const bubble=document.createElement('button')
+ bubble.id='dismissCue'
  bubble.type='button'
  bubble.hidden=true
  bubble.setAttribute('role','status')

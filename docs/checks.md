@@ -1,16 +1,18 @@
-# Browser checks for Play Test
+# Browser checks for Game Deck
 
 These checks used Chrome with simulated media on 20 December 2026. They are separate from user ratings. No player opinions or physical-device measurements are inferred.
 
 | Area | Result |
 | --- | --- |
-| Lobby | Opened 30 settings panels and checked all four tabs. Table and gallery fit 320, 390, 768 and 1120 CSS pixels. |
-| Published cameras | Received moving frames in the 17 camera games on GitHub Pages. Witches Brew opened externally and does not use a camera. |
+| Lobby | Opened all 31 settings panels locally and checked all four tabs. Table and gallery fit 320, 375, 390, 768 and 1120 CSS pixels. A Green Screen survey appeared in both local results views. |
+| Green Screen | Two local Chrome contexts exchanged moving masked cameras and switched camera and mic independently. Tested permission denial, retry and blocking autoplay. |
+| Published cameras | The previous release received moving frames in the 17 camera games on GitHub Pages. Witches Brew opened externally and does not use a camera. |
 | outta body | Changed among all 12 experiments with the same live camera, at desktop and phone widths. Tested denied access, manual controls, retry and two feeds in a room. The two-feed check used a local signaling stand-in. |
 | Exquisite Assembly | Blocked the face model, used the center crop and completed the five timed prints, movement, actions and reset. |
 | Ant Farm | Linked two Chrome contexts through PeerJS. A synthetic mic faded from silence to full level near a crossing. A note reached the other player. Tried turning, adding stand-ins and leaving. |
 | Charades and Dunno | Two contexts joined by code. Checked media, private prompt visibility, actor change, scoring and five-question rounds. |
 | Semantic Systems | Checked two peers, manual cues, hold, blackout, simulated speech and a simulated model service. Confirmed live AI requires a fresh opt-in. |
+| Event timeline | Connected two testers to one host through PeerJS. Checked separate text consent in Improv Studio, player filtering, stop, leave, reload, JSON download and deletion. |
 | Survey | Two published tabs sent and edited a Dunno rating. The host saw a single updated response and its note. The aggregate brief omitted the note. |
 | AI | Exercised the local adapter against a simulated LiteLLM upstream. Tested model ordering, unavailable aliases, timeouts and malformed replies. Production inference requires a restricted key. |
 

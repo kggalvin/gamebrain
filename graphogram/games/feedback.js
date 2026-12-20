@@ -1,9 +1,24 @@
-import {games, snags, wishes} from './signals.js?v=1'
-import {acceptInvite, leaveTest, playtest, save, mine, download, prefix} from './responses.js?v=1'
-import {sendFeedback} from './inbox.js?v=1'
+import {games, snags, wishes} from './signals.js?v=2'
+import {acceptInvite, currentInvite, leaveTest, playtest, save, mine, download, prefix} from './responses.js?v=3'
+import {sendFeedback} from './inbox.js?v=2'
 
 const banner = document.getElementById('testBanner')
-let inviteError = false
+let inviteError = false, removeGuest, joining
+function detach(){
+  removeGuest?.()
+  removeGuest=joining=null
+}
+async function mountGuest(){
+  const invite=currentInvite()
+  if(!invite?.timeline||joining===invite.player)return
+  joining=invite.player
+  const game=()=>banner?'lobby':activeGame(document.querySelector('[data-rate]')?.dataset.rate||'')
+  const {participant}=await import('./participant.js')
+  if(currentInvite()?.player===joining&&invite.player===joining&&!removeGuest)
+    removeGuest=participant(invite,game,!!banner)
+}
+window.addEventListener('pagehide', detach)
+window.addEventListener('pageshow', mountGuest)
 
 function showInvite() {
   if (!banner) return
@@ -17,21 +32,24 @@ function showInvite() {
   if (!code) return
   const exit = document.createElement('button')
   exit.textContent = 'Leave playtest'
-  exit.onclick = () => { leaveTest(); showInvite() }
+  exit.onclick = () => { detach(); leaveTest(); showInvite() }
   banner.replaceChildren('Playtest ' + code.slice(0,6) + ' · Choose Rate to send feedback to your host. ', exit)
 }
 
 function readInvite() {
   if (!banner || !location.hash.startsWith('#playtest=')) return
   try {
+    detach()
     leaveTest()
-    acceptInvite(location.hash.slice('#playtest='.length))
+    const match=location.hash.match(/^#playtest=([a-f0-9]{32})(&events=1)?$/)
+    acceptInvite(match?.[1],!!match?.[2])
     inviteError = false
     history.replaceState(null, '', location.pathname + location.search)
   } catch {
     inviteError = true
   }
   showInvite()
+  mountGuest()
 }
 readInvite()
 window.addEventListener('hashchange', readInvite)
@@ -86,7 +104,7 @@ function openSurvey(game, trigger) {
   dialog.innerHTML = `
     <form>
       <header>
-        <div><small>Play Test &nbsp;/&nbsp; gamebrain</small><h1 id="question">${title}</h1></div>
+        <div><small>Game Deck</small><h1 id="question">${title}</h1></div>
         <button type="button" aria-label="Close" id="close">×</button>
       </header>
       <div id="scroll">
@@ -194,7 +212,7 @@ function openSurvey(game, trigger) {
         keep:data.getAll('keep'), snag:data.getAll('snag'), wish:data.getAll('wish'), note:data.get('note')
       })
     } catch {
-      $('#status').textContent = 'Could not save. Check browser storage or clear space in Playtests.'
+      $('#status').textContent = 'Could not save. Check browser storage or clear space in Results.'
       return
     }
     refresh()

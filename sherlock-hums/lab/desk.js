@@ -219,7 +219,7 @@ function show(s){
    for(const {video} of media.values())if(video.srcObject)video.play().catch(()=>{video.controls=true})
  }
  history.replaceState(null,'',location.pathname+(s?'#'+book[s.game].id:''))
- document.title=(s?book[s.game].name+' · ':'')+'outta body · gamebrain'
+ document.title=(s?book[s.game].name+' · ':'')+'outta body · Game Deck'
  reconnect()
  if(!s)return
  const j=s.game,q=book[j]

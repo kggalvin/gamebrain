@@ -4,11 +4,11 @@ A live video circle for up to eight people and AI performers. Drag a seat, turn 
 
 [Play solo with three agents](https://kggalvin.github.io/gamebrain/playtest/graphogram.html?solo) · [Open the shared room](https://kggalvin.github.io/gamebrain/playtest/graphogram.html) · [Host an invite-only room](https://kggalvin.github.io/gamebrain/playtest/graphogram.html?private)
 
-[Play Test](https://kggalvin.github.io/gamebrain/playtest/) lists all games. Serve the gamebrain repository root to preview the catalog, shared browser modules and standalone entries together.
+[Game Deck](https://kggalvin.github.io/gamebrain/playtest/) lists all games. Serve the gamebrain repository root to preview the catalog, shared browser modules and standalone entries together.
 
 ## Playtests
 
-[Playtests](https://kggalvin.github.io/gamebrain/playtest/results.html) collects feedback from the 18 games and the 12 experiments inside outta body. **Rate** opens a five-star question and optional survey. For the external Witches Brew, return to its row to rate it.
+[Playtests](https://kggalvin.github.io/gamebrain/playtest/results.html) collects feedback from the 19 games and the 12 experiments inside outta body. **Rate** opens a five-star question and optional survey. For the external Witches Brew, return to its row to rate it.
 
 1. Select **Start playtest**, keep the dashboard tab open and share its temporary link with trusted testers. Use **Open games** to play in a second tab.
 2. Testers open the link, choose any game in that tab and use the game's own invitation or room code for multiplayer. **Send to host** sends one response directly via WebRTC. A receipt confirms storage in the host browser. If a connection fails, retry or download the answer for **Import answers**.

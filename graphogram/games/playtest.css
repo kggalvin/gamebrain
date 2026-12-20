@@ -82,3 +82,14 @@ footer p{margin:2px 0}
  #report .line{width:100%}
  #report .line button{flex:1;padding-inline:7px}
 }
+#offer{display:flex;gap:8px;align-items:center;font-size:15px}
+#events{accent-color:#171717;width:18px}
+#timeline .line,#recorder{margin-top:14px}
+#eventsList{max-height:350px;overflow:auto;padding:0;list-style:none;font-size:14px}
+#eventsList li{display:grid;grid-template-columns:90px 130px 165px 75px 1fr;gap:8px;border-bottom:1px solid #ddd;padding:8px 0;overflow-wrap:anywhere}
+#eventsList time{font-variant-numeric:tabular-nums}
+#eventsList span{color:#555}
+@media(max-width:660px){
+ #eventsList li{grid-template-columns:100px 1fr;gap:4px}
+ #eventsList li b,#eventsList li div{grid-column:1/-1}
+}

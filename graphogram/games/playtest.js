@@ -1,7 +1,8 @@
+import {beginTimeline,endTimeline} from './timeline-view.js'
 import {ask,configured} from '../../playtest/ai.js'
-import {games, summarize, brief} from './signals.js?v=1'
-import {collect, loadRows, download, prefix} from './responses.js?v=1'
-import {newCode, startInbox} from './inbox.js?v=1'
+import {games, summarize, brief} from './signals.js?v=2'
+import {collect, loadRows, download, prefix} from './responses.js?v=3'
+import {newCode, startInbox} from './inbox.js?v=2'
 
 const $ = id => document.getElementById(id)
 const element = (tag, text = '') => {
@@ -124,6 +125,10 @@ function receive(raw) {
 }
 
 function closeInbox() {
+  endTimeline()
+  $('offer').hidden=false
+  $('open').href='./'
+  $('open').textContent='Open games ↗'
   stop?.()
   stop = code = null
   $('live').hidden = $('share').hidden = true
@@ -143,6 +148,8 @@ function start() {
   }
   stop?.()
   code ||= newCode()
+  const events=beginTimeline($('events').checked)
+  $('offer').hidden=true
   $('start').hidden = $('intro').hidden = true
   $('live').hidden = false
   $('share').hidden = true
@@ -153,8 +160,12 @@ function start() {
       $('state').textContent = 'Open · ' + code.slice(0,6)
       $('share').hidden = false
       const lobby = document.querySelector('meta[name="playtest-lobby"]')?.content || new URL('./', location.href).href
-      $('url').value = lobby + '#playtest=' + code
+      $('url').value = lobby + '#playtest=' + code + (events?'&events=1':'')
       $('copyInvite').textContent = 'Copy link'
+      if(events){
+        $('open').href=$('url').value
+        $('open').textContent='Join as tester ↗'
+      }
     } else if (state === 'taken') {
       closeInbox()
       status('Link already in use. Start a new playtest and share the new link.')
@@ -164,7 +175,7 @@ function start() {
       $('start').textContent = 'Reconnect'
       $('share').hidden = true
     }
-  })
+  },undefined,events)
 }
 $('start').onclick = start
 $('stop').onclick = closeInbox

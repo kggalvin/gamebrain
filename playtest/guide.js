@@ -21,15 +21,19 @@ export const guides = {
     ['Show the witness clue in the scene itself. Check who notices it without help.', 'Try a practice vote before the first case.']),
   brew: guide(
     ['Tap the picture to start sound.', 'Stir with the ladle.', 'Pull the hair back to quiet the voice.'],
-    ['A separate solo instrument on Morphazoid. Use touch or a mouse and speakers. No camera, mic or language model.', 'Return to Play Test to leave feedback.'],
+    ['A separate solo instrument on Morphazoid. Use touch or a mouse and speakers. No camera, mic or language model.', 'Return to Game Deck to leave feedback.'],
     ['Show a single curved stroke near the ladle. Time the first sound.', 'Try stirring by holding one spot for players with limited reach.']),
+  green: guide(
+    ['Turn on your camera. Pick one of 24 sets, such as the newsroom.', 'Drag and resize yourself. Try a hat, glasses or a moustache.', 'Pass a prop to a friend. Line up the cast, swap places or spotlight one person.'],
+    ['One to five players share a stage over PeerJS and WebRTC. The mic is optional.', 'MediaPipe cuts out the background and tracks facial landmarks locally with Face Landmarker. A fallback crop can include some background. More than 15 accessories include hats, glasses and clothes. No chat model.'],
+    ['Pass one prop around the cast. Watch for missed handoffs.', 'Try a hat and glasses together. Check the fit when you lean or turn.']),
   shape: guide(
     ['Turn on the camera.', 'Fit the outline before the snap.', 'In Tag, take turns making the next outline.'],
     ['PeerJS and WebRTC. MediaPipe segments the body or tracks hands. Scoring compares the overlap with the total area of both shapes.', 'The beat runs at 100 BPM. The timer and scoring run in code.'],
     ['Compare the snap heard on two phones with the frame that scores.', 'Try the same outline seated, standing and in low light.']),
   film: guide(
-    ['Choose a scene.', 'Read your lines on cue.', 'Switch roles for a second take.'],
-    [stage, 'Authored scripts, layered photos, MediaPipe face fitting and Web Audio effects. Weather scenes can fetch a city forecast from Open-Meteo.'],
+    ['Pick a scene and press Read solo or Direct.', 'Press Action. Read the big line and play the italic direction.', 'In comedy, choose the next move. Use Back to try another.'],
+    [stage, '15 scripts, layered photos, MediaPipe face fitting and Web Audio effects. The news desk masks the background and keeps your clothes and hair. Weather scenes can fetch a city forecast from Open-Meteo.'],
     ['Place lines near the camera. Compare eye contact between takes.', 'Let one actor call for a pause without losing the current line.']),
   strings: guide(
     ['Turn on sound.', 'Show your hands or drag a dot.', 'Stretch a line, then pluck it.'],

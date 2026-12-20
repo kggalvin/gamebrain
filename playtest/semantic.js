@@ -1,5 +1,6 @@
 import {Room} from '../sherlock-hums/lab/room.js?v=3'
 import {ask,configured} from './ai.js'
+import {publicLine} from './interaction.js'
 import {tones,aiTags,startScore,apply,conduct,stageCue,validFrame} from './semantic-scene.mjs'
 import {Atmosphere,rosette} from './semantic-instruments.js'
 
@@ -80,7 +81,7 @@ function settings(){
   $('ai').disabled=!enabled
   $('aiHelp').textContent=enabled?
     'Each line you send with Send + cue also goes to the configured AI gateway. Omit private details. If unavailable, local tags remain.':
-    'Set up the AI gateway in Play Test to enable model tags. Local tags work without a model.'
+    'Set up the AI gateway in Game Deck to enable model tags. Local tags work without a model.'
   analysisStatus()
 }
 $('ai').onchange=()=>{revision++;analysisStatus()}
@@ -97,12 +98,13 @@ $('sound').onclick=async()=>{
   finally{$('sound').disabled=false}
 }
 
-let liveModel=false, lastRequest=-Infinity
+let liveModel=false, lastRequest=-Infinity, dictated=false
 async function speakLine(line,automatic=false){
   const text=line.trim().slice(0,360)
   if(!text||(!room.host&&!connected))return
   const token=++revision,turn=crypto.randomUUID()
   send({kind:'line',turn,text})
+  if(!automatic&&!dictated)publicLine('semantic',text)
   if(automatic ? !liveModel || !configured() || performance.now()-lastRequest<3200 : !$('ai').checked){
     analysisStatus(automatic?'Live · Local tags':'')
     return
@@ -120,6 +122,7 @@ $('lines').onsubmit=e=>{
   if(!$('words').value.trim())return
   speakLine($('words').value)
   $('words').value=''
+  dictated=false
 }
 
 const Speech=window.SpeechRecognition||window.webkitSpeechRecognition
@@ -150,6 +153,7 @@ function startSpeech(handsfree){
       const text=result[0].transcript.trim()
       if(handsfree)speakLine(text,true)
       else{
+        dictated=true
         $('words').value=[$('words').value,text].join(' ').trim().slice(0,360)
         $('words').focus()
       }

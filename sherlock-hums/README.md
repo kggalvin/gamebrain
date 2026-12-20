@@ -1,12 +1,12 @@
 # Sherlock Hums · stage runtime
 
-[Play Test](https://kggalvin.github.io/gamebrain/playtest/) opens each stage separately. The standalone [Ant Farm](https://kggalvin.github.io/gamebrain/playtest/ant-farm.html) is a proximity chat room. The detective story remains available as a Sherlock scene. The links to older editions below preserve their original invitations. A paired gamebrain tab can request a separate AI performance cue using only public game and phase names.
+[Game Deck](https://kggalvin.github.io/gamebrain/playtest/) opens each stage separately. The standalone [Ant Farm](https://kggalvin.github.io/gamebrain/playtest/ant-farm.html) is a proximity chat room. The detective story remains available as a Sherlock scene. The links to older editions below preserve their original invitations. A paired Game Deck tab can request a separate AI performance cue using only public game and phase names.
 
-[Sherlock Hmmms · Wireframe](https://kggalvin.github.io/sherlock-hums/wireframe.html) and [Sherlock Hums · Original](https://kggalvin.github.io/sherlock-hums/) open separate investigation rooms. [gamebrain](https://kggalvin.github.io/gamebrain/playtest/) links to the other games. The wireframe edition uses Graphogram’s CC0 portrait rig in `portraits/`.
+[Sherlock Hmmms · Wireframe](https://kggalvin.github.io/sherlock-hums/wireframe.html) and [Sherlock Hums · Original](https://kggalvin.github.io/sherlock-hums/) open separate investigation rooms. [Game Deck](https://kggalvin.github.io/gamebrain/playtest/) links to the other games. The wireframe edition uses Graphogram’s CC0 portrait rig in `portraits/`.
 
 **Quick start** — In Wireframe, choose **Play solo**, or **Host a show** for up to eight participants including AI players. Original hosts can seat six. Share the three-letter code with friends. Both editions accept older eight-character links. Lock the lobby after everyone arrives. Keep the host tab open and awake. Leaving or reloading it ends the room.
 
-**Cast and games** — Use **+ AI** in the lobby or choose a player under **Invite + → Invite an AI**. Adding an AI during play deals a fresh round. Choose another title from gamebrain and send that title’s invitation. Each room stays with its original game.
+**Cast and games** — Use **+ AI** in the lobby or choose a player under **Invite + → Invite an AI**. Adding an AI during play deals a fresh round. Choose another title from Game Deck and send that title’s invitation. Each room stays with its original game.
 
 **Midnight Murder** — One player is the killer. Show a prop or fake an alibi. Check the witness clue, question the two guests who claim the same prop, then vote. The killer escapes on a tie. Missing seats are filled automatically for small groups. In solo play, a scripted AI slips up in the first case. Deal again to play the killer yourself. Later deals are random. The host tab stores the full deal. Guests see their own card, and the TV view omits private cards. Play with a trusted host.
 
@@ -137,6 +137,6 @@ The browser fetches the MediaPipe face or pose model on demand when using the ca
 
 [Mafia](https://kggalvin.github.io/gamebrain/playtest/mafia.html) takes 1–5 people and fills 5–8 seats with rule-based players. Choose at least seven seats for two conspirators. Act at night, discuss the witness list and vote during the day. The trusted host holds the deal and sends each player their own view. Players who leave are replaced by bots.
 
-Both games have separate room codes and connect to [gamebrain playtests](https://kggalvin.github.io/gamebrain/playtest/results.html). To test with others, share a playtest link first, then a room code. **Rate** lets each tester decide whether to send their answers.
+Both games have separate room codes and connect to [Game Deck playtests](https://kggalvin.github.io/gamebrain/playtest/results.html). To test with others, share a playtest link first, then a room code. **Rate** lets each tester decide whether to send their answers.
 
 The costumed sets use the same face model as the lab for head position and angle. A single worker fits cutouts locally without changing the call’s tracks. If the model cannot load, the wardrobe follows an estimate from the matte.

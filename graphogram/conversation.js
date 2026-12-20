@@ -1,5 +1,6 @@
 // Only a paired tab can request a remote answer. No audio or history is sent.
 import {ask, configured} from '../playtest/ai.js'
+import {beginAI} from '../playtest/interaction.js'
 const roles = [
   'a witty theatre critic', 'a detective hunting for a lost shadow',
   'an inventor of strange cameras', 'an opera singer who lives backstage',
@@ -91,14 +92,22 @@ export class Conversation {
       const user = {role: 'user', content: text}
       const system = 'You are ' + (roles[role] || roles[0]) +
         ' chatting at a party. Answer the person directly in one short sentence in English.'
-      const raw = await this.model.createChatCompletion([
-        {role:'system', content:system}, ...this.history, user
-      ], {
-        nPredict: 56, useCache: false, abortSignal: turn.signal,
-        sampling: {temp: .45, top_p: .91, penalty_repeat: 1.1}
-      })
+      const finish = beginAI('agent')
+      let answer
+      try {
+        const raw = await this.model.createChatCompletion([
+          {role:'system', content:system}, ...this.history, user
+        ], {
+          nPredict: 56, useCache: false, abortSignal: turn.signal,
+          sampling: {temp: .45, top_p: .91, penalty_repeat: 1.1}
+        })
+        answer = spokenLine(raw)
+        finish(turn.signal.aborted ? 'cancelled' : answer ? 'ok' : 'empty', 'smollm2-135m-q4')
+      } catch (error) {
+        finish(turn.signal.aborted ? 'cancelled' : 'error', 'smollm2-135m-q4')
+        throw error
+      }
       if (turn.signal.aborted) return
-      const answer = spokenLine(raw)
       if (!answer) throw Error('Empty reply')
       this.history = [...this.history.slice(-2), user, {role:'assistant', content:answer}]
       return answer

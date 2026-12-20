@@ -4,6 +4,7 @@ export const games = {
   graph: entry('Graphogram', 'Link two voices', 'Move around a circle', 'Talk to an AI'),
   hmm: entry('Sherlock Hmmms', 'Compare clues', 'Spot a lie', 'Vote on a suspect'),
   brew: entry('Witches Brew', 'Stir to make music', 'Change a voice', 'Randomize a spell'),
+  green: entry('Green Screen', 'Choose a set', 'Dress for a role', 'Pass a prop', 'Arrange the cast'),
   shape: entry('Shape Tag', 'Match a pose', 'Set a challenge', 'Move to the beat'),
   film: entry('Cold Read', 'Act out a scene', 'Follow timed cues', 'Dress for a role'),
   strings: entry('Sticky Fingers', 'Link fingertips', 'Play music with hands', 'Mirror a partner'),

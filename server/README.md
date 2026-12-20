@@ -1,4 +1,4 @@
-# Play Test model adapter
+# Game Brain model adapter
 
 Run this companion on the computer with access to your LiteLLM gateway. GitHub Pages serves the games. The adapter runs separately and keeps the model key out of game files.
 
@@ -6,7 +6,7 @@ Run this companion on the computer with access to your LiteLLM gateway. GitHub P
 
 Use Node 22 from the repository root. No package installation is needed.
 
-1. Obtain a virtual key from the gateway operator. Gamebrain can use any chat model available to that key. Set provider access and spending limits in LiteLLM. Store the key alone in a private file outside the repository. Only your account should be able to read the file.
+1. Obtain a virtual key from the gateway operator. Game Brain can use any chat model available to that key. Set provider access and spending limits in LiteLLM. Store the key alone in a private file outside the repository. Only your account should be able to read the file.
 2. Set the service URL and key file. Leave `GAMEBRAIN_MODELS` unset for automatic discovery with NVIDIA first.
 
 ```sh
@@ -15,7 +15,7 @@ export GAMEBRAIN_LITELLM_URL="http://127.0.0.1:4200/v1"
 node server/gateway.mjs
 ```
 
-3. In a second local terminal, use `cat` on the temporary file path printed by the adapter. Paste its **single-use code** into **AI** in [Play Test](https://kggalvin.github.io/gamebrain/playtest/). Use `http://127.0.0.1:8954` as the adapter address. A browser may request permission to access the local network. Check the site and adapter address first.
+3. In a second local terminal, use `cat` on the temporary file path printed by the adapter. Paste its **single-use code** into **AI** in [Game Deck](https://kggalvin.github.io/gamebrain/playtest/). Use `http://127.0.0.1:8954` as the adapter address. A browser may request permission to access the local network. Check the site and adapter address first.
 4. Open a game in the paired tab. In Semantic Systems, open **Cue settings**, opt into AI for manual lines and send a short fictional line. The page indicates when model tags arrive. Live cues use local tags immediately. You can opt into sending finished phrases for the current live session. The game limits those requests to one every 3.2 seconds. Stop live AI ends transcription. The next session starts with local tags only.
 5. Stop with Control+C. To pair another tab without restarting, run `kill -HUP PID` with the printed process ID and read the new file. The code expires after ten minutes or one successful pairing. Restarting revokes all temporary sessions.
 

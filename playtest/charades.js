@@ -1,5 +1,6 @@
 import {mount,$,text} from './party.js'
 import {prompts,customDeck} from './charades-deck.js'
+import {publicLine} from './interaction.js'
 
 const storage='gamebrain.charades.deck.v1'
 let own=[],mix=true
@@ -24,7 +25,10 @@ function render(state,{me,seat,send,host}) {
   $('guesser').onsubmit=e=>{
     e.preventDefault()
     const guess=$('guess').value.trim()
-    if (guess) send('guess',guess)
+    if (guess) {
+      send('guess',guess)
+      if (guessing) publicLine('charades',guess)
+    }
     e.target.reset()
   }
   $('edit').hidden=!host||playing

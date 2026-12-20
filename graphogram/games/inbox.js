@@ -1,6 +1,7 @@
 // One explicit playtest submission per data channel. The game room is never used.
 // Both sides must be online. A "saved" reply means the host persisted the record.
 const label='gamebrain-feedback-v1'
+const streamLabel='gamebrain-events-v1'
 const loadPeer=()=>import('../peer.js?v=995bac9b348a')
 const options={secure:true,debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'}]}}
 const deadline=12000
@@ -23,7 +24,7 @@ async function prepare(code,load){
   return {Peer,address:label+'-'+hex(new Uint8Array(digest,0,16))}
 }
 
-export function startInbox(code,receive,status,load=loadPeer){
+export function startInbox(code,receive,status,load=loadPeer,events){
   let peer,stopped=false,ready=false
   const active=new Set(),recent=[]
   const timer=setTimeout(()=>stop('offline'),deadline)
@@ -38,11 +39,12 @@ export function startInbox(code,receive,status,load=loadPeer){
   function incoming(conn){
     const now=Date.now()
     while(recent.length&&recent[0]<=now-10000)recent.shift()
-    if(stopped||!ready||conn.label!==label||conn.serialization!=='raw'||
+    const stream=events&&conn.label===streamLabel
+    if(stopped||!ready||(!stream&&conn.label!==label)||conn.serialization!=='raw'||
       active.size>=12||recent.length>=36)return conn.close()
     recent.push(now)
-    let used=false
-    const expiry=setTimeout(close,deadline)
+    let used=false,session,burst=0,since=now
+    let expiry=setTimeout(close,deadline)
     function close(){
       if(!active.delete(close))return
       clearTimeout(expiry)
@@ -53,6 +55,23 @@ export function startInbox(code,receive,status,load=loadPeer){
     conn.on('error',close)
     conn.on('data',raw=>{
       if(stopped||!active.has(close)||used||!fits(raw))return close()
+      // Timeline connections are separate from the one-shot rating protocol.
+      // Each must introduce a consenting participant before sending events.
+      if(stream){
+        try{
+          if(Date.now()-since>=1000){since=Date.now();burst=0}
+          if(++burst>30)return close()
+          const message=JSON.parse(raw)
+          if(!session){
+            session=events(message)
+            if(!session)return close()
+            conn.send('ready')
+          }else if(!session(message))return close()
+          clearTimeout(expiry)
+          expiry=setTimeout(close,6*60*60*1000)
+        }catch{close()}
+        return
+      }
       used=true
       let saved=false
       try{
@@ -128,4 +147,54 @@ export function sendFeedback(code,record,load=loadPeer){
       })
     }).catch(fail)
   })
+}
+
+// Only connect after opt-in. A closed channel stops capture, including when
+// the host ends the playtest. Do not queue or replay events from offline pages.
+export function streamEvents(code,hello,ready,offline,load=loadPeer){
+  let peer,conn,stopped=false,live=false
+  const timer=setTimeout(fail,deadline)
+  function close(){
+    if(stopped)return
+    stopped=true
+    clearTimeout(timer)
+    conn?.close()
+    peer?.destroy()
+  }
+  function fail(){
+    if(stopped)return
+    close()
+    offline()
+  }
+  function send(data){
+    if(stopped)return
+    try{
+      const raw=JSON.stringify(data)
+      if(!fits(raw))return
+      conn.send(raw)
+    }catch{fail()}
+  }
+  prepare(code,load).then(({Peer,address})=>{
+    if(stopped)return
+    peer=new Peer('gamebrain-guest-'+newCode(),options)
+    peer.on('call',call=>call.close())
+    peer.on('connection',c=>c.close())
+    for(const event of ['error','disconnected','close'])peer.on(event,fail)
+    peer.on('open',()=>{
+      if(stopped||conn)return
+      try{
+        conn=peer.connect(address,{label:streamLabel,serialization:'raw',reliable:true})
+        conn.on('error',fail)
+        conn.on('close',fail)
+        conn.on('open',()=>send(hello))
+        conn.on('data',reply=>{
+          if(stopped||live||reply!=='ready')return fail()
+          live=true
+          clearTimeout(timer)
+          ready(send)
+        })
+      }catch{fail()}
+    })
+  }).catch(fail)
+  return close
 }

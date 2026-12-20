@@ -1,4 +1,5 @@
 import {ask,configured} from '../../playtest/ai.js'
+import {beginAI,publicLine} from '../../playtest/interaction.js'
 import {cards,reply} from './improv-cards.mjs?v=3'
 const text=(s,n=250)=>typeof s==='string'&&s.length<=n
 const valid=c=>!!c&&text(c.name,65)&&text(c.focus,50)&&text(c.tradition,50)&&text(c.play,360)&&text(c.solo,360)&&Number.isInteger(c.min)&&c.min>=2&&c.min<=5
@@ -149,14 +150,20 @@ export function mount(root,send,n,prompt,{studio=false}={}){
    e.preventDefault()
    if(working||!current)return
    const v=current,line=lineInput.value.trim(),model=session
+   publicLine('improv',line)
    let cue=v.humanOnly?'':reply(v.card,v.beat,line).slice(0,250)
    if(model&&!v.humanOnly){
      working=true;$('partner').textContent='Thinking…'
+     const finish=model.paired?null:beginAI('improv')
      try{
        const out=await model.prompt([$('task').textContent,v.cue,line||'Offer a change.'].join('\n'),{signal:AbortSignal.timeout(12000)})
        if(out.trim())cue=out.trim().slice(0,250)
+       finish?.(!alive||current!==v||session!==model?'cancelled':out.trim()?'ok':'empty','browser',out)
        if(alive&&model===session)partner()
-     }catch{if(alive&&model===session)$('partner').textContent='Using a rule-based offer this turn.'}
+     }catch{
+       finish?.('error','browser')
+       if(alive&&model===session)$('partner').textContent='Using a rule-based offer this turn.'
+     }
      working=false
    }
    if(alive&&current===v&&session===model){

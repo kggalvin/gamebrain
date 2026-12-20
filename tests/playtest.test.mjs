@@ -10,7 +10,7 @@ const read=url=>readFileSync(url,'utf8')
 const menu=read(home)
 test('Stable game IDs map to flat entry points and complete help',()=>{
  const rows=Array.from(menu.matchAll(/<(?:tr class="game"|li>)[\s\S]*?<a href="([^"]+)"[\s\S]*?data-rate="([^"]+)"/g))
- assert.equal(rows.length,30)
+ assert.equal(rows.length,Object.keys(games).length)
  assert.deepEqual(rows.map(r=>r[2]).sort(),Object.keys(guides).sort())
  for(const [,href,id] of rows){
    assert.match(href,/^\.\/[a-z-]+\.html(#[a-z]+)?$/)

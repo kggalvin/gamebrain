@@ -1,7 +1,10 @@
-# gamebrain · Play Test
+# Game Deck
 
-[Play Test](https://kggalvin.github.io/gamebrain/playtest/) has 18 games. Open **outta body** to try another 12 camera experiments. Use a gear for instructions, the technology behind a game, ideas for a next test and results.
+Game Brain is the shared engine for rooms, media, AI interactions and playtests. Game Deck is its lobby.
 
+[Game Deck](https://kggalvin.github.io/gamebrain/playtest/) has 19 games. Open **outta body** to try another 12 camera experiments. Use a gear for instructions, the technology behind a game, ideas for a next test and results.
+
+- [Green Screen](https://kggalvin.github.io/gamebrain/playtest/green-screen.html) puts one to five people in the same photograph. Choose a set, dress up, swap places and pass a prop. See [photo credits](docs/green-places.md).
 - [Dunno](https://kggalvin.github.io/gamebrain/playtest/dunno.html) plays five questions with Alec Tribeck from Neptune.
 - [Charades](https://kggalvin.github.io/gamebrain/playtest/charades.html) accepts your own list of prompts.
 - [Semantic Systems](https://kggalvin.github.io/gamebrain/playtest/semantic.html) turns lines into color, sound and cues.
@@ -11,6 +14,18 @@
 ## Test with people
 
 Open [Results](https://kggalvin.github.io/gamebrain/playtest/results.html), start a playtest and leave that tab open. Share its link with testers. Each game has its own room invitation. Choose **Rate** to save a rating or send it to the host. Return to the lobby to rate Witches Brew, which runs on Morphazoid.
+
+### Optional event timeline
+
+In **Results**, check **Offer event recording** before starting the playtest. Open the invitation in another tab to participate yourself. Each tester can choose **Share events** for clicks, control changes and AI activity. **Include supported gameplay text and AI replies** also shares submitted Improv Studio offers, Semantic Systems lines, Charades guesses and selected AI responses. Leave it off to share actions alone. Never enter private information during a recording.
+
+A random player ID follows the tester between games in that tab for up to six hours. Use the playtest control on a game to stop sharing or leave. The host can stop the session for everyone. Only live events are sent, so navigation, a dropped connection or rapid actions can cause gaps. Witches Brew runs outside Game Deck.
+
+The host’s browser keeps each timeline separately from ratings. Times indicate receipt on that device. Filter by player, download the matching events as JSON or stop the playtest and delete a whole session. The list displays the most recent 200 events and the download includes up to 3,000 per session, subject to storage space. Deleting a session cannot recall copies. The AI design brief excludes timelines.
+
+**Record tab** uses a separate browser permission. Ask everyone first. Choose the game tab and avoid showing other windows, invitations or private data. Tab audio is optional where available. Stop and save the video on the recording device before changing pages. The timeline can show start and stop times. It never receives the video.
+
+### Survey privacy
 
 Answers are stored per browser. You can also exchange answer files. Free text travels with shared answers. The aggregate design brief excludes notes, identities and media. It goes to a model only when a paired tester chooses to send it. A game can be played without configuring any model. The paired server prefers NVIDIA by default and can use any chat model the key can access, including other providers.
 
@@ -27,7 +42,7 @@ npm test
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Visit http://127.0.0.1:8000/playtest/. The games share runtime code under `graphogram/` and `sherlock-hums/`. The public entries all live directly in `playtest/`. Edit the source templates for the older games, then run `npm run entries` to refresh their standalone pages. The three new games have their own HTML files in `playtest/`.
+Visit http://127.0.0.1:8000/playtest/. The games share runtime code under `graphogram/` and `sherlock-hums/`. The public entries all live directly in `playtest/`. Edit the source templates for the older games, then run `npm run entries` to refresh their standalone pages. Green Screen, Charades, Dunno and Semantic Systems have their own HTML files in `playtest/`.
 
 Serve camera pages from localhost or HTTPS. Direct browser connections can fail on restrictive networks. Keep room codes private, check who has joined, and turn off media before leaving a device unattended. The server companion runs separately. Keep all credentials, playtest answer files and private conversation archives outside the published repository.
 

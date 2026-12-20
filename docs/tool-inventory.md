@@ -1,4 +1,4 @@
-# Play Test · tools to share
+# Game Brain · shared tools for Game Deck
 
 **Start with joining a room, selecting devices and stopping media.** A player who got a camera working in one game should know how to do it in the next. Preserve the different visual worlds and the different rules for who can hear or see whom.
 
@@ -33,6 +33,7 @@ Source paths refer to the browser implementations. The last column lists propose
 | Games | Keep specific to the game |
 | --- | --- |
 | Graphogram | Seat angles, fields of view and the route matrix. Changing a camera must never open a voice link. |
+| Green Screen | Reuse Graphogram’s portrait cutout for each camera. Face Landmarker tracks accessories locally. Synchronize the set, cast positions and who holds each prop over the shared room. |
 | Sherlock Hmmms and Cold Read | Case or script, cast, secrets, progression and scene cues. Keep the director’s view out of the audience feed. |
 | Ant Farm | Trail motion, note handoff and distance along the trail. Test two ants close on screen but far apart along the route. |
 | Over Your Shoulder, Borrowed Voices, Pirate Choir, Just Between Us Chatbots | Respectively mask position, local effects, melodic memory and scene order. Share the media toolbar and let the image carry the instruction. |
@@ -42,7 +43,7 @@ Source paths refer to the browser implementations. The last column lists propose
 | Improv Studio and Mafia | A shared exercise can be public. Mafia sends each seat only the role information it should see. |
 | Charades and Dunno | Use a round timer, a deck and a reveal. Keep the acting prompt private or the answer sealed until the appropriate moment. |
 | Semantic Systems | Treat tags as creative suggestions. A performer can reject the interpretation or hold a cue. |
-| Witches Brew | The [Morphazoid instrument](https://morphazoid.com/witch.html) runs outside the call. Keep its survey in Play Test. |
+| Witches Brew | The [Morphazoid instrument](https://morphazoid.com/witch.html) runs outside the call. Keep its survey in Game Deck. |
 
 ## AI task boundaries
 

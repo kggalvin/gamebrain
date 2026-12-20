@@ -1,5 +1,7 @@
 // The browser only knows the address of a restricted game adapter and a
 // temporary pairing code. The actual LiteLLM model key lives on the server.
+import {beginAI} from './interaction.js'
+
 const key = 'gamebrain.gateway.v1'
 export function connection() {
   try {
@@ -34,9 +36,16 @@ export async function pair(url, code) {
 export async function ask(task, input) {
   const link = connection()
   if (!link) return null
+  const finish = beginAI(task)
   try {
     const result = await request(link, '/respond', {task,input})
-    if (connection()?.code === link.code && typeof result.text === 'string') return result.text.trim() || null
-  } catch {}
+    if (connection()?.code !== link.code) {
+      finish('cancelled')
+      return null
+    }
+    const text = typeof result.text === 'string' ? result.text.trim() : ''
+    finish(text ? 'ok' : 'empty', result.model, text)
+    return text || null
+  } catch { finish('error') }
   return null
 }

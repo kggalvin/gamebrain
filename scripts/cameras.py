@@ -1,4 +1,4 @@
-"""Browser smoke test. Pass the Play Test lobby URL as the only argument."""
+"""Browser smoke test. Pass the Game Deck lobby URL as the only argument."""
 import sys
 from playwright.sync_api import sync_playwright
 
@@ -28,7 +28,7 @@ def run(browser, url):
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(url)
     games = page.locator("tr.game a").evaluate_all("links => links.map(a => a.href)")
-    assert len(games) == 18
+    assert len(games) == 19
     for link in games:
         game = link.split("/")[-1].removesuffix(".html")
         if game == "witches-brew":

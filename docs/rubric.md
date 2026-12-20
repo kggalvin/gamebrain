@@ -1,4 +1,4 @@
-# Play Test field guide
+# Game Deck field guide
 
 **Can someone join, make one move, see its effect on another person and want another turn?** Run a ten-minute session. Keep three kinds of evidence separate.
 
