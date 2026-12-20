@@ -12,7 +12,7 @@
 
 Open [Results](https://kggalvin.github.io/gamebrain/playtest/results.html), start a playtest and leave that tab open. Share its link with testers. Each game has its own room invitation. Choose **Rate** to save a rating or send it to the host. Return to the lobby to rate Witches Brew, which runs on Morphazoid.
 
-Answers are stored per browser. You can also exchange answer files. Free text travels with shared answers. The aggregate design brief excludes notes, identities and media. It goes to a model only when a paired tester chooses to send it. A game can be played without configuring any model.
+Answers are stored per browser. You can also exchange answer files. Free text travels with shared answers. The aggregate design brief excludes notes, identities and media. It goes to a model only when a paired tester chooses to send it. A game can be played without configuring any model. The paired server prefers NVIDIA by default and can use any chat model the key can access, including other providers.
 
 - [Rubric and observation sheet](docs/rubric.md)
 - [Shared tools, creator workflow and theater integrations](docs/tool-inventory.md)

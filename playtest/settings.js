@@ -1,6 +1,6 @@
 import {games, summarize} from '../graphogram/games/signals.js?v=1'
 import {loadRows} from '../graphogram/games/responses.js?v=1'
-import {guides} from './guide.js?v=2'
+import {guides} from './guide.js?v=3'
 import {pair, connection, disconnect} from './ai.js'
 
 const make=(tag,text,cls)=>{
@@ -134,7 +134,7 @@ gateway.onclick=()=>{
  if(link){
    info.append(make('strong','Paired until '+new Date(link.until).toLocaleTimeString()),make('p',link.url),make('p',link.models.join(' → ')))
  }else{
-   info.append(make('p','Pair with a trusted Gamebrain server. It selects an available model through LiteLLM. The model key stays on the server. Local servers may need browser permission for local network access.'))
+   info.append(make('p','Pair with a trusted Gamebrain server. LiteLLM can use any chat model available to the key. NVIDIA comes first by default. Requests may go to another provider. The model key stays on the server. Local servers may need browser permission for local network access.'))
    info.append(make('p','While paired, agents can send typed or transcribed lines, exercise text and public game cues to that server. Semantic Systems has its own live switch.','muted'))
    for(const [name,label,value] of [['url','Server','http://127.0.0.1:8954'],['password','One-time pairing code','']]){
      const field=make('label',label), input=make('input')

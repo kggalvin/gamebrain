@@ -10,7 +10,7 @@ import {pathToFileURL} from 'node:url'
 import {prepare,textFor} from './prompts.mjs'
 
 const local = '127.0.0.1'
-const defaultModels = [
+const preferredModels = [
   'nvidia/meta/llama-3.1-8b-instruct',
   'nv-inference/meta/llama-3.1-8b-instruct',
   'nvidia/openai/gpt-oss-20b',
@@ -24,20 +24,46 @@ const seconds = 3600
 const allowedURL = url => !url.username && !url.password && !url.search && !url.hash &&
   (url.protocol === 'https:' || (url.protocol === 'http:' && loopback(url.hostname)))
 
+// LiteLLM's OpenAI-style listing can contain just an ID. Prefer capability
+// information when provided, then exclude recognizable non-chat model names.
+const validAlias = id => typeof id === 'string' && id.length>0 && id.length<=512 &&
+  id===id.trim() && !/[\p{Cc}*]/u.test(id)
+const nonChat = /(?:^|[^a-z0-9])(?:(?:text)?embed(?:dings?)?|rerank(?:er)?|speech|transcri(?:be|ption)|whisper|tts|asr|stt|image[-_]gen(?:eration)?|gpt[-_]image|dall[-_]e|stable[-_]diffusion|moderation)(?:$|[^a-z0-9])/i
+const nvidia = /^(?:nvidia|nv[-_]inference)(?:$|[^a-z0-9])/i
+
+function chatCandidate(item) {
+  if (!validAlias(item?.id)) return false
+  const info=item.model_info ?? item.metadata ?? {}
+  const endpoints=info.supported_endpoints ?? item.supported_endpoints
+  if (Array.isArray(endpoints) && endpoints.length)
+    return endpoints.some(route=>typeof route==='string' && /(?:^|\/)chat\/completions\/?$/i.test(route))
+  const mode=info.mode ?? item.mode
+  if (typeof mode==='string' && mode) return /^chat(?:_completions?)?$/i.test(mode)
+  return !nonChat.test(item.id)
+}
+
+function candidates(data,preferences) {
+  const ids=new Set(), nvidiaAliases=[]
+  for (const item of data) {
+    if (!chatCandidate(item)) continue
+    ids.add(item.id)
+    if ([item.id,item.owned_by,item.provider,item.model_info?.litellm_provider]
+      .some(value=>typeof value==='string' && nvidia.test(value))) nvidiaAliases.push(item.id)
+  }
+  return [...new Set([...preferences.filter(id=>ids.has(id)), ...nvidiaAliases, ...ids])]
+}
+
 export function configFromEnv(env) {
   const port = Number(env.GAMEBRAIN_PORT || 8954)
   const origins = env.GAMEBRAIN_ORIGINS ? split(env.GAMEBRAIN_ORIGINS) : defaultOrigins
-  const models = env.GAMEBRAIN_MODELS ? split(env.GAMEBRAIN_MODELS) : defaultModels
+  const models = env.GAMEBRAIN_MODELS ? split(env.GAMEBRAIN_MODELS) : preferredModels
   const url = new URL(env.GAMEBRAIN_LITELLM_URL || 'http://127.0.0.1:4200/v1')
   if (!Number.isSafeInteger(port) || port<1 || port>65535 || !allowedURL(url)) throw Error()
   for (const origin of origins) {
     const u = new URL(origin)
     if (!allowedURL(u) || u.origin !== origin || u.hostname.includes('*')) throw Error()
   }
-  for (const name of models) {
-    if (!/^(?:nvidia|nv-inference)\/[a-zA-Z0-9][a-zA-Z0-9_.:/-]{0,159}$/.test(name) ||
-        /embed|rerank|speech|transcri|whisper|tts|image-gen|moderation/i.test(name)) throw Error()
-  }
+  if (!models.every(validAlias)) throw Error()
   if (env.GAMEBRAIN_LITELLM_KEY && env.GAMEBRAIN_KEY_FILE) throw Error()
   const key = env.GAMEBRAIN_KEY_FILE ? readFileSync(env.GAMEBRAIN_KEY_FILE,'utf8').trim() : env.GAMEBRAIN_LITELLM_KEY
   if (!key || !/^[!-~]{1,2048}$/.test(key)) throw Error()
@@ -45,7 +71,7 @@ export function configFromEnv(env) {
 }
 
 class Failure extends Error {
-  constructor(status) {super(); this.status=status}
+  constructor(status,rejected=false) {super(); this.status=status; this.rejected=rejected}
 }
 
 async function json(stream,limit) {
@@ -57,6 +83,18 @@ async function json(stream,limit) {
     parts.push(chunk)
   }
   return JSON.parse(Buffer.concat(parts).toString('utf8'))
+}
+
+// Retry endpoint/model rejections only. A bad prompt or unsupported generation
+// parameter should not cause the line to be sent on to another provider.
+async function rejectedModel(result) {
+  const payload=await json(result.body,16384).catch(()=>null)
+  const error=payload?.error ?? payload
+  const reason=error?.message ?? error?.detail ?? error
+  if (['model_not_found','unsupported_endpoint','unsupported_model','model_not_available'].includes(error?.code)) return true
+  if (typeof reason!=='string') return false
+  return /not a chat model|supported endpoints|invalid model name/i.test(reason) ||
+    /(?:does not support|not supported (?:in|on|for)) (?:the )?(?:chat completions?|(?:\/?v1)?\/chat\/completions)/i.test(reason)
 }
 
 function response(res,status,body) {
@@ -97,6 +135,8 @@ export function createGateway(config,{clock=Date.now, timeout=7700, used=()=>{}}
       body:body ? JSON.stringify(body) : undefined
     })
     if (!result.ok) {
+      if (body && [400,422].includes(result.status))
+        throw new Failure(result.status,await rejectedModel(result))
       await result.body?.cancel()
       throw new Failure(result.status)
     }
@@ -106,8 +146,7 @@ export function createGateway(config,{clock=Date.now, timeout=7700, used=()=>{}}
   async function available(signal) {
     if (expiry>clock()) return cache
     const list=await upstream('/models',signal)
-    const ids=new Set(list.data.map(item=>item.id))
-    cache=config.models.filter(model=>ids.has(model))
+    cache=candidates(list.data,config.models)
     if (!cache.length) throw new Failure(503)
     expiry=clock()+60000
     return cache
@@ -124,8 +163,11 @@ export function createGateway(config,{clock=Date.now, timeout=7700, used=()=>{}}
         if (!text) throw new Failure(502)
         return {text,model}
       } catch (err) {
-        if (![404,429,503].includes(err.status)) throw err
-        expiry=0
+        if (!err.rejected && ![404,429,503].includes(err.status)) throw err
+        // Skip this alias until discovery refreshes. Subsequent turns get a
+        // chance to use a third or later model while keeping retries bounded.
+        cache=cache.filter(id=>id!==model)
+        if (!cache.length) expiry=0
       }
     }
     throw new Failure(503)
@@ -237,7 +279,7 @@ function main() {
 
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href===import.meta.url) {
   try { main() } catch {
-    console.error('Check the required LiteLLM key, exact model aliases, port and allowed origins.')
+    console.error('Check the required LiteLLM key, model preferences, port and allowed origins.')
     process.exitCode=1
   }
 }

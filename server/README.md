@@ -6,13 +6,12 @@ Run this companion on the computer with access to your LiteLLM gateway. GitHub P
 
 Use Node 22 from the repository root. No package installation is needed.
 
-1. Obtain a virtual key from the gateway operator with a small budget and access only to the approved chat aliases. Store the key alone in a private file outside the repository. Only your account should be able to read the file.
-2. Choose the service URL, key file and permitted model names. The addresses and aliases below are examples. They must match the models returned to your particular key.
+1. Obtain a virtual key from the gateway operator. Gamebrain can use any chat model available to that key. Set provider access and spending limits in LiteLLM. Store the key alone in a private file outside the repository. Only your account should be able to read the file.
+2. Set the service URL and key file. Leave `GAMEBRAIN_MODELS` unset for automatic discovery with NVIDIA first.
 
 ```sh
 export GAMEBRAIN_KEY_FILE="$HOME/.config/gamebrain/litellm.key"
 export GAMEBRAIN_LITELLM_URL="http://127.0.0.1:4200/v1"
-export GAMEBRAIN_MODELS="nvidia/meta/llama-3.1-8b-instruct,nvidia/openai/gpt-oss-20b"
 node server/gateway.mjs
 ```
 
@@ -26,11 +25,23 @@ node server/gateway.mjs
 | --- | --- |
 | `GAMEBRAIN_KEY_FILE` | Path to the virtual key. An operator may instead inject `GAMEBRAIN_LITELLM_KEY` as a private environment variable. Set only one. |
 | `GAMEBRAIN_LITELLM_URL` | `http://127.0.0.1:4200/v1`. Plain HTTP is restricted to loopback. A remote gateway must use HTTPS. |
-| `GAMEBRAIN_MODELS` | Comma-separated ordered aliases beginning with `nvidia/` or `nv-inference/`. Defaults in [gateway.mjs](gateway.mjs) try Llama 3.1 8B and GPT-OSS 20B under both prefixes. |
+| `GAMEBRAIN_MODELS` | Optional comma-separated preferences, such as `stage-local,provider/chat-model`. Use exact aliases. An alias can have any provider prefix or none. Other chat models remain available for fallback. |
 | `GAMEBRAIN_ORIGINS` | Exact comma-separated browser origins. Defaults are `https://kggalvin.github.io`, `http://localhost:8000` and `http://127.0.0.1:8000`. Override to allow only your trusted origin. |
 | `GAMEBRAIN_PORT` | 8954. The listener always binds to `127.0.0.1`. |
 
 Browser origins cover every project under that hostname, including other GitHub Pages projects. Use a dedicated trusted hostname when isolating a show. Keep the pairing code and temporary session private. Room invites do not confer AI access. A different device needs its own companion or separately administered private service. Do not expose this listener on a public network.
+
+## How a model is chosen
+
+The adapter reads the [LiteLLM model list](https://docs.litellm.ai/api-reference) with the server key and caches it for up to one minute. It checks [supported endpoints and model mode](https://docs.litellm.ai/docs/proxy/model_cost_map_fields) when present. Some gateways return only model names. In that case, the adapter skips wildcard routes and recognizable names for other tasks, such as embeddings and speech. Pairing requires at least one candidate. A model can still reject a chat request.
+
+1. Try listed aliases from `GAMEBRAIN_MODELS` in order. When unset, the [default preferences](gateway.mjs) are NVIDIA routes for Llama 3.1 8B and GPT-OSS 20B.
+2. Try other NVIDIA routes identified by alias or provider metadata.
+3. Try remaining chat candidates in gateway order. A gateway with only a local chat alias works without extra settings.
+
+Each turn allows one retry on the next candidate after a 404, 429, 503 or explicit model or endpoint rejection. The adapter skips failed aliases until the next discovery. If the list is exhausted it refreshes on the next turn. Timeouts, malformed generations and other errors return control to the game’s local fallback.
+
+**Provider choice affects privacy and cost.** A fallback can send the same input to a different provider. To keep a deployment local, use a key whose gateway permissions allow only local models. Changing the preference order does not change the key's permissions or budget.
 
 ## What can leave the browser
 
@@ -44,8 +55,6 @@ The endpoint accepts only the fields below. The [task instructions and limits](p
 | `trivia` | Published `question` and known `answer` for a host aside |
 | `cue` | Public `game` and `phase` for a short spoken cue |
 | `design` | Aggregate playtest `brief` without player notes or IDs |
-
-A virtual key with no permitted model cannot pair. The adapter intersects its alias list with `GET /models` and caches the result for up to one minute. Each turn uses the first eligible alias. HTTP 404, 429 and 503 permit one attempt on the next eligible alias. Other failures return control to the game’s local fallback. A listed alias can still fail inference.
 
 A session lasts one hour, accepts at most 20 requests per minute and 300 requests total. The process caps work at three concurrent turns and 60 turns per minute, 32 KiB per request and 7.7 seconds per model operation including failover. Pairing a thirteenth tab revokes the oldest active session. The server forwards no client model parameters, tools or system messages.
 
