@@ -10,12 +10,6 @@ import {pathToFileURL} from 'node:url'
 import {prepare,textFor} from './prompts.mjs'
 
 const local = '127.0.0.1'
-const preferredModels = [
-  'nvidia/meta/llama-3.1-8b-instruct',
-  'nv-inference/meta/llama-3.1-8b-instruct',
-  'nvidia/openai/gpt-oss-20b',
-  'nv-inference/openai/gpt-oss-20b'
-]
 const defaultOrigins = ['https://kggalvin.github.io','http://127.0.0.1:8000','http://localhost:8000']
 const split = text => [...new Set(text.split(',').map(s => s.trim()))]
 const loopback = host => [local,'localhost','[::1]'].includes(host)
@@ -29,7 +23,6 @@ const allowedURL = url => !url.username && !url.password && !url.search && !url.
 const validAlias = id => typeof id === 'string' && id.length>0 && id.length<=512 &&
   id===id.trim() && !/[\p{Cc}*]/u.test(id)
 const nonChat = /(?:^|[^a-z0-9])(?:(?:text)?embed(?:dings?)?|rerank(?:er)?|speech|transcri(?:be|ption)|whisper|tts|asr|stt|image[-_]gen(?:eration)?|gpt[-_]image|dall[-_]e|stable[-_]diffusion|moderation)(?:$|[^a-z0-9])/i
-const nvidia = /^(?:nvidia|nv[-_]inference)(?:$|[^a-z0-9])/i
 
 function chatCandidate(item) {
   if (!validAlias(item?.id)) return false
@@ -43,20 +36,14 @@ function chatCandidate(item) {
 }
 
 function candidates(data,preferences) {
-  const ids=new Set(), nvidiaAliases=[]
-  for (const item of data) {
-    if (!chatCandidate(item)) continue
-    ids.add(item.id)
-    if ([item.id,item.owned_by,item.provider,item.model_info?.litellm_provider]
-      .some(value=>typeof value==='string' && nvidia.test(value))) nvidiaAliases.push(item.id)
-  }
-  return [...new Set([...preferences.filter(id=>ids.has(id)), ...nvidiaAliases, ...ids])]
+  const ids=new Set(data.filter(chatCandidate).map(item=>item.id))
+  return [...new Set([...preferences.filter(id=>ids.has(id)), ...ids])]
 }
 
 export function configFromEnv(env) {
   const port = Number(env.GAMEBRAIN_PORT || 8954)
   const origins = env.GAMEBRAIN_ORIGINS ? split(env.GAMEBRAIN_ORIGINS) : defaultOrigins
-  const models = env.GAMEBRAIN_MODELS ? split(env.GAMEBRAIN_MODELS) : preferredModels
+  const models = env.GAMEBRAIN_MODELS ? split(env.GAMEBRAIN_MODELS) : []
   const url = new URL(env.GAMEBRAIN_LITELLM_URL || 'http://127.0.0.1:4200/v1')
   if (!Number.isSafeInteger(port) || port<1 || port>65535 || !allowedURL(url)) throw Error()
   for (const origin of origins) {
@@ -161,7 +148,7 @@ export function createGateway(config,{clock=Date.now, timeout=7700, used=()=>{}}
         const result=await upstream('/chat/completions',signal,{...payload,model})
         const text=textFor(task,result.choices?.[0]?.message?.content)
         if (!text) throw new Failure(502)
-        return {text,model}
+        return {text}
       } catch (err) {
         if (!err.rejected && ![404,429,503].includes(err.status)) throw err
         // Skip this alias until discovery refreshes. Subsequent turns get a
@@ -190,7 +177,7 @@ export function createGateway(config,{clock=Date.now, timeout=7700, used=()=>{}}
     if (sessions.size>=12) sessions.delete(sessions.keys().next().value)
     const session=random()
     sessions.set(session,{origin,until:clock()+seconds*1000,budget:allowance(20,clock),remaining:300})
-    return {session,models,seconds}
+    return {session,modelCount:models.length,seconds}
   }
 
   async function handle(req,res) {

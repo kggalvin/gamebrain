@@ -1,6 +1,6 @@
 // Keep instructions usable before camera permission, a model download or a second player.
 const guide = (steps,tech,ideas) => ({steps,tech,ideas})
-const gateway = 'Optional AI uses a configured LiteLLM gateway. NVIDIA is preferred by default. Other chat models available to the key may receive the request.'
+const gateway = 'Optional AI uses a configured LiteLLM gateway. Any chat model available to the server key may receive the request.'
 const duet = 'PeerJS and WebRTC link two cameras. Solo play uses a mirror. A pointer works without a camera.'
 const lab = 'One to five players over PeerJS and WebRTC. Camera and mic are optional. Camera shares the full frame.'
 const face = 'MediaPipe Face Landmarker runs in the browser. Manual controls work without it.'

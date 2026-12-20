@@ -1,4 +1,4 @@
-import {createLog,logs,deleteLog,playerTitle,eventRow,recordingDetail} from './timeline.js'
+import {createLog,logs,deleteLog,playerTitle,eventRow,recordingDetail} from './timeline.js?v=2'
 import {download} from './responses.js?v=3'
 import {mountRecorder} from '../../playtest/recorder.js'
 

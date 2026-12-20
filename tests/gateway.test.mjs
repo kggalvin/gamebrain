@@ -6,7 +6,7 @@ import {createGateway,configFromEnv} from '../server/gateway.mjs'
 
 const origin='https://kggalvin.github.io'
 const local='http://127.0.0.1:8000'
-const aliases=['nvidia/stage','nv-inference/standby']
+const aliases=['studio/stage','backup/standby']
 const catalog=['elsewhere/x',aliases[1],aliases[0]]
 const key='dummy-integration-key'
 
@@ -33,7 +33,7 @@ async function setup(t,{models=catalog,preferences=aliases,timeout}={}){
     if (req.url!=='/v1/chat/completions')return res.writeHead(404).end()
     const fields=JSON.parse(data.messages[1].content)
     if(fields.text==='busy'&&data.model===aliases[0])return res.writeHead(429).end()
-    if(data.model==='nvidia/unavailable')return res.writeHead(404).end()
+    if(data.model==='studio/unavailable')return res.writeHead(404).end()
     if(data.model==='opaque')return res.writeHead(400).end(JSON.stringify({error:{message:'This is not a chat model'}}))
     if(data.model==='unknown')return res.writeHead(422).end(JSON.stringify({error:{code:'unsupported_endpoint'}}))
     if(fields.text==='error')return res.writeHead(400).end(key)
@@ -57,10 +57,11 @@ async function setup(t,{models=catalog,preferences=aliases,timeout}={}){
     assert.ok(!raw.includes(key))
     return {status:res.status,headers:res.headers,data:JSON.parse(raw)}
   }
-  const pair=async(expected=[...aliases,'elsewhere/x'])=>{
+  const pair=async(expected=catalog.length)=>{
     const {data,status}=await post('/pair',code)
     assert.equal(status,200)
-    assert.deepEqual(data.models,expected)
+    assert.deepEqual(Object.keys(data).sort(),['modelCount','seconds','session'])
+    assert.equal(data.modelCount,expected)
     assert.equal(data.seconds,3600)
     return data.session
   }
@@ -76,54 +77,57 @@ test('Adapter requires a server key, exact preferences and origins, and accepts 
   for(const bad of [
     {GAMEBRAIN_LITELLM_URL:'http://public.example/v1'},
     {GAMEBRAIN_LITELLM_URL:'https://public.example/v1?secret=bad'},
-    {GAMEBRAIN_MODELS:'nvidia/*'}, {GAMEBRAIN_MODELS:'local,,other'},
+    {GAMEBRAIN_MODELS:'studio/*'}, {GAMEBRAIN_MODELS:'local,,other'},
     {GAMEBRAIN_MODELS:'bad\nmodel'}, {GAMEBRAIN_ORIGINS:'https://*.example'},
     {GAMEBRAIN_ORIGINS:'http://untrusted.example'}
   ])assert.throws(()=>configFromEnv({...env,...bad}))
 })
 
-test('Default discovery ranks NVIDIA first and respects endpoint metadata over alias hints',async t=>{
-  const preferred='nv-inference/openai/gpt-oss-20b'
-  const {pair,post}=await setup(t,{preferences:[],models:[
-    'local:latest','llama-instruct','nvidia/custom-8b-instruct','local:latest','nvidia/*',
-    'nvidia/embedding-v3','tts-pro','text-embedding-3','whisper-v2','rerank/en',
+test('Default discovery follows gateway order, filters non-chat endpoints and keeps aliases private',async t=>{
+  const {pair,post,calls}=await setup(t,{preferences:[],models:[
+    'local:latest','studio/custom','local:latest','studio/*',
+    'studio/embedding-v3','tts-pro','text-embedding-3','whisper-v2','rerank/en',
     {id:'tts-writer',mode:'chat'}, {id:'audio',mode:'speech'},
     {id:'vector-db',model_info:{mode:'embedding'}},{id:'legacy',metadata:{mode:'image_generation'}},
-    {id:'NIM',owned_by:'nvidia',model_info:{supported_endpoints:['/v1/chat/completions']}},
+    {id:'alternate',owned_by:'studio',model_info:{supported_endpoints:['/v1/chat/completions']}},
     {id:'no-chat',supported_endpoints:['/v1/images/generations']},
-    'nvidia-inference/custom','nv-inference/large',preferred,null,{id:4},'\n',''
+    null,{id:4},'\n',''
   ]})
-  const token=await pair([preferred,'nvidia/custom-8b-instruct','NIM','nvidia-inference/custom','nv-inference/large',
-    'local:latest','llama-instruct','tts-writer'])
+  const token=await pair(4)
   const {data}=await post('/respond',token,{task:'agent',input:{role:0,text:'test'}})
-  assert.equal(data.model,preferred)
+  assert.equal(calls.at(-1).data.model,'local:latest')
+  assert.deepEqual(data,{text:'A little line.'})
 })
 
 test('Preferences order available models without hiding alternate providers',async t=>{
-  const {pair,post}=await setup(t,{preferences:['unlisted','custom','nvidia/tts'],models:[
-    'other/chat','nvidia/tts','nvidia/medium','custom'
+  const {pair,post,calls}=await setup(t,{preferences:['unlisted','custom','studio/tts'],models:[
+    'other/chat','studio/tts','studio/medium','custom'
   ]})
-  const token=await pair(['custom','nvidia/medium','other/chat'])
+  const token=await pair(3)
   const {data}=await post('/respond',token,{task:'agent',input:{role:0,text:'test'}})
-  assert.equal(data.model,'custom')
+  assert.equal(calls.at(-1).data.model,'custom')
+  assert.deepEqual(data,{text:'A little line.'})
 })
 
-test('A key listing only a bare, non-NVIDIA chat alias works without configuration',async t=>{
-  const {pair,post}=await setup(t,{preferences:[],models:['stage-local']})
-  const token=await pair(['stage-local'])
-  assert.equal((await post('/respond',token,{task:'agent',input:{role:1,text:'hi'}})).data.model,'stage-local')
+test('A key listing only a bare chat alias works without configuration',async t=>{
+  const {pair,post,calls}=await setup(t,{preferences:[],models:['stage-local']})
+  const token=await pair(1)
+  assert.equal((await post('/respond',token,{task:'agent',input:{role:1,text:'hi'}})).status,200)
+  assert.equal(calls.at(-1).data.model,'stage-local')
 })
 
 test('Rejected endpoint and unavailable aliases yield to the next candidate with at most one retry per turn',async t=>{
-  const models=['nvidia/unavailable','opaque','unknown','local:instruct']
+  const models=['studio/unavailable','opaque','unknown','local:instruct']
   const {pair,post,calls,advance}=await setup(t,{models})
-  const token=await pair(models)
+  const token=await pair(models.length)
   const ask=()=>post('/respond',token,{task:'agent',input:{role:1,text:'hi'}})
   assert.equal((await ask()).status,503)
   assert.equal(calls.length,3)
-  assert.equal((await ask()).data.model,'local:instruct')
+  assert.equal((await ask()).status,200)
+  assert.equal(calls.at(-1).data.model,'local:instruct')
   assert.deepEqual(calls.slice(1).map(call=>call.data.model),models)
-  assert.equal((await ask()).data.model,'local:instruct')
+  assert.equal((await ask()).status,200)
+  assert.equal(calls.at(-1).data.model,'local:instruct')
   advance(60001)
   assert.equal((await ask()).status,503)
   assert.equal(calls.at(-3).path,'/v1/models')
@@ -188,7 +192,8 @@ test('Browser input cannot inject request settings or extra fields. Each accepte
   for(const [task,input] of Object.entries(cases)){
     const {status,data}=await ask(task,input)
     assert.equal(status,200)
-    assert.equal(data.model,aliases[0])
+    assert.deepEqual(Object.keys(data),['text'])
+    assert.equal(calls.at(-1).data.model,aliases[0])
     if(task==='semantic')assert.deepEqual(JSON.parse(data.text),{tone:'wonder',intent:'ask',story:'discovery'})
     else assert.equal(data.text,'A little line.')
     const call=calls.at(-1)
@@ -202,14 +207,15 @@ test('Browser input cannot inject request settings or extra fields. Each accepte
 })
 
 test('No chat model, a busy primary, invalid output, redirects, upstream failure or timeout leak no secrets',async t=>{
-  const none=await setup(t,{models:['nvidia/embeddings','another/whisper']})
+  const none=await setup(t,{models:['studio/embeddings','another/whisper']})
   assert.equal((await none.post('/pair',none.code)).status,503)
   const {pair,post,calls}=await setup(t,{timeout:300})
   const token=await pair()
   const ask=text=>post('/respond',token,{task:'agent', input:{role:'florist',text}})
   const fallback=await ask('busy')
   assert.equal(fallback.status,200)
-  assert.equal(fallback.data.model,aliases[1])
+  assert.deepEqual(fallback.data,{text:'A little line.'})
+  assert.equal(calls.at(-1).data.model,aliases[1])
   assert.equal(calls.length,3)
   for(const text of ['error','redirect','timeout']){
     const before=calls.length

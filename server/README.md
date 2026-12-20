@@ -7,7 +7,7 @@ Run this companion on the computer with access to your LiteLLM gateway. GitHub P
 Use Node 22 from the repository root. No package installation is needed.
 
 1. Obtain a virtual key from the gateway operator. Game Brain can use any chat model available to that key. Set provider access and spending limits in LiteLLM. Store the key alone in a private file outside the repository. Only your account should be able to read the file.
-2. Set the service URL and key file. Leave `GAMEBRAIN_MODELS` unset for automatic discovery with NVIDIA first.
+2. Set the service URL and key file. Leave `GAMEBRAIN_MODELS` unset to use the gateway’s order.
 
 ```sh
 export GAMEBRAIN_KEY_FILE="$HOME/.config/gamebrain/litellm.key"
@@ -35,9 +35,7 @@ Browser origins cover every project under that hostname, including other GitHub 
 
 The adapter reads the [LiteLLM model list](https://docs.litellm.ai/api-reference) with the server key and caches it for up to one minute. It checks [supported endpoints and model mode](https://docs.litellm.ai/docs/proxy/model_cost_map_fields) when present. Some gateways return only model names. In that case, the adapter skips wildcard routes and recognizable names for other tasks, such as embeddings and speech. Pairing requires at least one candidate. A model can still reject a chat request.
 
-1. Try listed aliases from `GAMEBRAIN_MODELS` in order. When unset, the [default preferences](gateway.mjs) are NVIDIA routes for Llama 3.1 8B and GPT-OSS 20B.
-2. Try other NVIDIA routes identified by alias or provider metadata.
-3. Try remaining chat candidates in gateway order. A gateway with only a local chat alias works without extra settings.
+The adapter tries available aliases listed in `GAMEBRAIN_MODELS` first, in the configured order, then the remaining chat candidates in gateway order. The adapter sends the browser a model count on pairing and only the generated text on a successful turn. Model aliases stay on the server.
 
 Each turn allows one retry on the next candidate after a 404, 429, 503 or explicit model or endpoint rejection. The adapter skips failed aliases until the next discovery. If the list is exhausted it refreshes on the next turn. Timeouts, malformed generations and other errors return control to the game’s local fallback.
 

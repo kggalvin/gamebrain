@@ -30,7 +30,7 @@ The host’s browser keeps each timeline separately from ratings. Times indicate
 
 ### Survey privacy
 
-Answers are stored per browser. You can also exchange answer files. Free text travels with shared answers. The aggregate design brief excludes notes, identities and media. It goes to a model only when a paired tester chooses to send it. A game can be played without configuring any model. The paired server prefers NVIDIA by default and can use any chat model the key can access, including other providers.
+Answers are stored per browser. You can also exchange answer files. Free text travels with shared answers. The aggregate design brief excludes notes, identities and media. It goes to a model only when a paired tester chooses to send it. A game can be played without configuring any model. The paired server can use any chat model available to its key. Playtest timelines label these calls `gateway`.
 
 - [Rubric and observation sheet](docs/rubric.md)
 - [How to record a tab](docs/recording.md)

@@ -9,16 +9,21 @@ export function listenForTurns({emit,text}) {
 
 const tasks=new Set(['agent','improv','cue','design','semantic','trivia'])
 const outcomes=new Set(['ok','error','cancelled','empty'])
-// Do not accidentally log a custom endpoint, credential or account name when
-// a gateway returns an arbitrary alias. Unknown aliases are simply "gateway".
-const modelPattern=/^(?:browser|gateway|smollm2-135m-q4|(?:nv-inference\/|nvidia\/)?(?:(?:meta|openai|mistralai|google|qwen|deepseek-ai|nvidia)\/)?(?:llama|gpt|gemma|qwen|mistral|mixtral|nemotron|deepseek|phi)\d{0,2}(?:[-_.](?:\d{1,4}[bmx]?|mini|oss|instruct|flash|coder|chat|turbo|nano|super|lite|thinking|preview|pro|it|fp8|bf16|r1|v3)){0,12})$/i
-function knownModel(id) {
-  return typeof id==='string' && id.length<=90 && modelPattern.test(id)
-}
+// Only local runtimes have public identifiers. Remote routes stay server-side.
+const knownModel=id=>['browser','gateway','smollm2-135m-q4'].includes(id)
 export function validAIMetadata(detail) {
   if(typeof detail!=='string'||detail.length>140)return false
   const [task,model,status,elapsed,...extra]=detail.split(' · ')
   return !extra.length && tasks.has(task) && knownModel(model) && outcomes.has(status) && /^\d{1,7} ms$/.test(elapsed)
+}
+
+// Guests and saved timelines can still use the old "task · alias · status · time" format.
+export function publicAIDetail(detail,text) {
+  if(typeof detail!=='string'||detail.length>500)return
+  const [task,model,status,elapsed,...reply]=detail.split(' · ')
+  if(!model||(!text&&reply.length))return
+  const meta=[task,knownModel(model)?model:'gateway',status,elapsed].join(' · ')
+  if(validAIMetadata(meta))return [meta,...reply].join(' · ')
 }
 
 // These checks are a second line of defence for accidentally pasted private
@@ -28,7 +33,7 @@ function publicText(raw) {
   const line=raw.normalize('NFKC').replace(/[\s\p{Cc}\p{Cf}]+/gu,' ').trim()
   if(/[:/\\]{2}|[#@]|[?&]\w+=|\b(?:https?|www|localhost|invite|pass(?:word|code)|bearer|secret|authorization|token|api[\s_-]?key|room[\s_-]?code|my name is)\b|[\w-]+\.[a-z]{2,}\b|[a-z0-9_-]{20,}|(?:\d[\s()-]*){5}/i.test(line))return ''
   if(/\b[A-Z]{3,8}\b|^[a-zA-Z]{3}$/.test(line))return ''
-  if(/\b(?:sk-|nvapi-|gh[pousr]_|github_pat_)|\b(?:join|room|code)\W+[a-z]{3}\b/i.test(line))return ''
+  if(/\b(?:sk-|[a-z0-9]*api[_-]|gh[pousr]_|github_pat_)|\b(?:join|room|code)\W+[a-z]{3}\b/i.test(line))return ''
   return line.slice(0,360)
 }
 

@@ -67,3 +67,17 @@ test('timeline rejects secrets, invalid types, disallowed text and failed writes
   assert.throws(()=>host.connect(intro),/storage full/)
   assert.equal(host.log.events.length,0)
 })
+
+test('older guests and saved timelines show generic routing without changing text consent',()=>{
+  const storage=new Storage()
+  const message={game:'improv',type:'ai',detail:'improv · studio/private-model · ok · 90 ms'}
+  const withReply={...message,detail:message.detail+' · First act · Second act'}
+  const meta='improv · gateway · ok · 90 ms'
+  assert.equal(eventRow(message,player,false).detail,meta)
+  assert.equal(eventRow(withReply,player,false),undefined)
+  assert.equal(eventRow(withReply,player,true).detail,meta+' · First act · Second act')
+  const log={v:1,id:'old',events:[message,withReply]}
+  storage.setItem('gamebrain.timeline.v1.old',JSON.stringify(log))
+  assert.deepEqual(logs(storage)[0].events.map(e=>e.detail),[meta,meta+' · First act · Second act'])
+  assert.equal(storage.getItem('gamebrain.timeline.v1.old'),JSON.stringify(log))
+})

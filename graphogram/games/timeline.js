@@ -1,4 +1,4 @@
-import {validAIMetadata} from '../../playtest/interaction.js'
+import {publicAIDetail} from '../../playtest/interaction.js?v=2'
 import {games} from './signals.js?v=2'
 import {newCode} from './inbox.js?v=2'
 
@@ -11,12 +11,13 @@ export const playerTitle=id=>id==='host'?'Host':'Player '+id.slice(0,6).toUpperC
 // Only these fields ever enter storage. Never include invitation strings,
 // form contents, URLs or the participant's PeerJS address as metadata.
 export function eventRow(message,player,text){
-  const {game,type,detail}=message||{}
+  const {game,type}=message||{}
   if(!validGame(game)||(!validPlayer(player)&&player!=='host'))return
   if(!['enter','click','text','ai','recording','stop'].includes(type))return
-  if(!text&&(type==='text'||type==='ai'&&!validAIMetadata(detail)))return
+  if(!text&&type==='text')return
+  const detail=type==='ai'?publicAIDetail(message.detail,text):message.detail
   if(typeof detail!=='string'||!detail.trim()||detail.length>500)return
-  if(/(?:https?:|www\.|#playtest=|bearer\s|password|api.?key|secret|token\b|(?:sk|ghp|github_pat|nvapi)[_-][\w-]{6,}|[a-f\d]{32}|[A-Z\d_-]{32,}|\S+@\S+\.\S+)/i.test(detail))return
+  if(/(?:https?:|www\.|#playtest=|bearer\s|password|api.?key|secret|token\b|(?:sk|ghp|github_pat|[a-z0-9]*api)[_-][\w-]{6,}|[a-f\d]{32}|[A-Z\d_-]{32,}|\S+@\S+\.\S+)/i.test(detail))return
   return {at:new Date().toISOString(),player,game,title:gameTitle(game),type,detail:detail.trim()}
 }
 
@@ -31,7 +32,13 @@ export function logs(storage=localStorage){
     if(!key.startsWith(prefix))continue
     try{
       const value=JSON.parse(storage.getItem(key))
-      if(value?.v===1&&key===prefix+value.id&&Array.isArray(value.events))list.push(value)
+      if(value?.v===1&&key===prefix+value.id&&Array.isArray(value.events)){
+        // Normalize on read for both the viewer and export, keeping originals intact.
+        for(const row of value.events){
+          if(row?.type==='ai')row.detail=publicAIDetail(row.detail,true)||'AI activity'
+        }
+        list.push(value)
+      }
     }catch{}
   }
   return list.sort((a,b)=>b.started.localeCompare(a.started))

@@ -1,7 +1,7 @@
 import {games, summarize} from '../graphogram/games/signals.js?v=2'
 import {loadRows} from '../graphogram/games/responses.js?v=3'
-import {guides} from './guide.js?v=5'
-import {pair, connection, disconnect} from './ai.js'
+import {guides} from './guide.js?v=6'
+import {pair, connection, disconnect} from './ai.js?v=2'
 
 const make=(tag,text,cls)=>{
  const el=document.createElement(tag)
@@ -82,7 +82,7 @@ function details(rate){
      if(cueGames.includes(id))panel.append(make('p','When paired, AI cue requests one short performance direction from the public game and phase. It has no access to roles, chat or votes.'))
      if(cueGames.includes(id)||['graph','improv','class','semantic','trivia','assemblage'].includes(id)){
        const c=connection()
-       panel.append(make('div',c?'Model preference · '+c.models.join(' → '):'AI gateway disconnected. Pair in the lobby under AI.','muted'))
+       panel.append(make('div',c?'AI gateway connected. The server chooses a chat model.':'AI gateway disconnected. Pair in the lobby under AI.','muted'))
        const link=make('a','Read the model prompts ↗')
        link.href='https://github.com/kggalvin/gamebrain/blob/main/server/prompts.mjs'
        panel.append(link)
@@ -132,9 +132,9 @@ gateway.onclick=()=>{
  const status=make('p')
  status.setAttribute('role','status')
  if(link){
-   info.append(make('strong','Paired until '+new Date(link.until).toLocaleTimeString()),make('p',link.url),make('p',link.models.join(' → ')))
+   info.append(make('strong','Paired until '+new Date(link.until).toLocaleTimeString()),make('p',link.url),make('p','Chat models are selected on the server.'))
  }else{
-   info.append(make('p','Pair with a trusted Game Deck server. LiteLLM can use any chat model available to the key. NVIDIA comes first by default. Requests may go to another provider. The model key stays on the server. Local servers may need browser permission for local network access.'))
+   info.append(make('p','Pair with a trusted Game Deck server. LiteLLM can use any chat model available to the key. Requests may go to another provider. The model key stays on the server. Local servers may need browser permission for local network access.'))
    info.append(make('p','While paired, agents can send typed or transcribed lines, exercise text and public game cues to that server. Semantic Systems has its own live switch.','muted'))
    for(const [name,label,value] of [['url','Server','http://127.0.0.1:8954'],['password','One-time pairing code','']]){
      const field=make('label',label), input=make('input')

@@ -7,7 +7,14 @@ const key = 'gamebrain.gateway.v1'
 export function connection() {
   try {
     const x = JSON.parse(sessionStorage.getItem(key))
-    if (x?.until > Date.now() && allowed(x.url) && x.code) return x
+    if (x?.until > Date.now() && allowed(x.url) && x.code) {
+      const {url,code,until} = x
+      const link = {url,code,until}
+      // Drop the route list saved by earlier clients without breaking a session.
+      if ('models' in x) sessionStorage.setItem(key,JSON.stringify(link))
+      return link
+    }
+    if (x) sessionStorage.removeItem(key)
   } catch {}
   return null
 }
@@ -30,9 +37,11 @@ async function request({url,code}, path, payload) {
 export async function pair(url, code) {
   if (!allowed(url) || !code || code.length > 160) throw Error('Check connection details.')
   const data = await request({url,code}, '/pair', {})
-  if (typeof data.session !== 'string' || !Array.isArray(data.models) || !data.models.length) throw Error('No available models.')
-  sessionStorage.setItem(key, JSON.stringify({url,code:data.session,models:data.models,until:Date.now()+Math.min(data.seconds,14400)*1000}))
-  return data.models
+  // Older adapters returned a list. Only check that a route is available.
+  const count = data.modelCount ?? (Array.isArray(data.models) ? data.models.length : 0)
+  if (!Number.isInteger(count) || count<1 || typeof data.session !== 'string' || !data.session ||
+      !Number.isFinite(data.seconds) || data.seconds<=0) throw Error('No available models.')
+  sessionStorage.setItem(key, JSON.stringify({url,code:data.session,until:Date.now()+Math.min(data.seconds,14400)*1000}))
 }
 export async function ask(task, input) {
   const link = connection()
@@ -49,8 +58,8 @@ export async function ask(task, input) {
     // directions can be shared, even if a gateway echoes a transcript.
     if (task === 'semantic') {
       const cue = aiTags(text)
-      finish(cue ? 'ok' : 'empty', result.model, cue && [cue.tone, cue.intent, cue.story].join(' / '))
-    } else finish(text ? 'ok' : 'empty', result.model, text)
+      finish(cue ? 'ok' : 'empty', 'gateway', cue && [cue.tone, cue.intent, cue.story].join(' / '))
+    } else finish(text ? 'ok' : 'empty', 'gateway', text)
     return text || null
   } catch { finish('error') }
   return null
