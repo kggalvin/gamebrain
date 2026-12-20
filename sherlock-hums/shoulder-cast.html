@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en" data-wire>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Over Your Shoulder · Sherlock Hmmms</title>
+<link rel="icon" href="./hmmms.svg">
+<link rel="stylesheet" href="./studio.css?v=995bac9b348a">
+<link rel="stylesheet" href="./wire.css?v=f5655ce48ba6">
+<style>
+ body.night{--ink:#202128;--paper:#fff8e6;--line:#71717a;--gold:var(--paper);--mint:var(--paper)}
+ body.paused .automaton *{animation-play-state:paused}
+ #wrap{width:min(92vw,1100px);padding-bottom:1.5rem}
+ header{gap:clamp(1rem,2vw,2rem)}
+ header a{font-weight:640}
+ header a:hover,header button:hover{text-decoration:underline}
+ header button{font-size:.9rem}
+ header button:first-of-type{margin-left:auto}
+ h1{font:400 clamp(1.9rem,4vw,3.4rem)/1.2 Display,Impact,sans-serif;text-transform:uppercase;width:auto;margin:.54em 0}
+ #cast{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);border-left:1px solid var(--line)}
+ #cast button{display:grid;justify-items:center;min-width:0;width:100%;padding:7% 6% 5%;border-right:1px solid var(--line);border-bottom:1px solid var(--line);cursor:zoom-in}
+ #cast button:hover{background:#8882}
+ .shPortrait,.shPortrait svg{display:block;width:100%;height:auto;overflow:visible}
+ .shPortrait{aspect-ratio:256/232}
+ .night .shPortrait svg{filter:drop-shadow(0 0 .7px #fffbe8)}
+ dialog{width:min(94vw,70svh,680px);background:var(--ink);color:var(--paper);padding:1rem 1.4rem}
+ dialog .bar{margin:0;border:0}
+ dialog button{width:42px;font-size:1.4rem}
+ #portrait{margin:.65rem auto 0;width:94%}
+ dialog nav{display:flex;justify-content:space-between}
+ @media(max-width:720px){
+   #cast{grid-template-columns:repeat(2,1fr)}
+   header{height:56px;font-size:.85rem}
+   header button{font-size:.8rem}
+   #cast button{font-size:.91rem}
+ }
+</style>
+</head>
+<body>
+<main id="wrap">
+ <header>
+  <a href="./wireframe.html">← Sherlock Hmmms</a>
+  <button id="motion" hidden>Pause</button>
+  <button id="backdrop">Dark backdrop</button>
+ </header>
+ <h1>Over Your Shoulder</h1>
+ <section aria-label="Shoulder partners" id="cast"></section>
+ <noscript>Enable JavaScript to view the cast.</noscript>
+</main>
+<dialog id="inspect" aria-labelledby="name">
+ <div class="bar"><h2 id="name"></h2><button aria-label="Close" id="dismiss">×</button></div>
+ <div id="portrait" class="shPortrait"></div>
+ <nav><button id="prev" aria-label="Previous partner">←</button><button id="next" aria-label="Next partner">→</button></nav>
+</dialog>
+<script type="module">
+ import {machine} from './mechanical.js?v=f5655ce48ba6'
+ import {machines} from './cast-names.js?v=96dde2dd0d50'
+ const $=id=>document.getElementById(id)
+ const modal=$('inspect')
+ let index=0
+ function look(i){
+   index=(i+machines.length)%machines.length
+   $('name').textContent=machines[index]
+   $('portrait').innerHTML=machine(index)
+   if(!modal.open)modal.showModal()
+ }
+ machines.forEach((name,i)=>{
+   const card=document.createElement('button')
+   card.setAttribute('aria-haspopup','dialog')
+   card.innerHTML='<span class="shPortrait">'+machine(i)+'</span>'+name
+   card.onclick=()=>look(i)
+   $('cast').append(card)
+ })
+ $('prev').onclick=()=>look(index-1)
+ $('next').onclick=()=>look(index+1)
+ $('dismiss').onclick=()=>modal.close()
+ modal.onkeydown=e=>{
+   if(e.key==='ArrowLeft')look(index-1)
+   if(e.key==='ArrowRight')look(index+1)
+ }
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+ const sync=()=>$('motion').hidden=reduced.matches
+ sync()
+ reduced.addEventListener('change',sync)
+ $('motion').onclick=()=>$('motion').textContent=document.body.classList.toggle('paused')?'Resume':'Pause'
+ $('backdrop').onclick=()=>$('backdrop').textContent=document.body.classList.toggle('night')?'Light backdrop':'Dark backdrop'
+</script>
+</body>
+</html>

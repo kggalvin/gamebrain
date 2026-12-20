@@ -1,0 +1,119 @@
+@font-face{font-family:DM;src:url(./fonts/dm-sans.woff2);font-weight:100 1000;font-display:swap}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{--paper:#fbfaf6;--ink:#181916;color:var(--ink);background:var(--paper);font:16px/1.3 DM,Arial,sans-serif}
+body,h1,p{margin:0}
+main{width:min(92vw,1160px);margin:auto;padding-bottom:4vh}
+header,.headline,.transport,#room,#controls,label,.notes{display:flex;align-items:center;justify-content:space-between;gap:.45em}
+header{height:clamp(64px,9svh,85px);border-bottom:1px solid}
+a{color:inherit;text-decoration:none;font-size:1.12rem;font-weight:550;letter-spacing:-.035em}
+a:hover{text-decoration:underline}
+button,select,input{font:inherit;border:1px solid var(--ink);border-radius:2px;background:var(--paper);color:inherit;padding:.58em .94em;cursor:pointer}
+button[aria-pressed=true],#host,#accept,form button,#copy{background:var(--ink);color:white}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.54}
+button:hover,select:hover{box-shadow:inset 0 0 0 1px}
+.headline{margin:clamp(12px,2.2vh,28px) 0;align-items:baseline}
+h1{font-size:clamp(32px,4.7vw,65px);font-weight:520;letter-spacing:-.073em;line-height:1}
+#status{text-align:right;font-size:.94rem}
+#stage{position:relative;aspect-ratio:2.2;max-width:min(100%,98svh);margin:auto;touch-action:none;user-select:none;cursor:grab}
+#stage:active{cursor:grabbing}
+.plate{position:absolute;width:45.454545%;aspect-ratio:1;top:0;overflow:hidden}
+#left{left:0}
+#right{right:0}
+video,canvas{position:absolute;display:block;width:100%;height:100%;inset:0;pointer-events:none}
+video{mix-blend-mode:multiply;object-fit:cover;transform:scaleX(-1)}
+.seats,.routing,#ruleHint,#patch,.notes,.transport,#hint,details{max-width:min(100%,98svh);margin:1em auto}
+.notes{gap:0;border:1px solid}
+.notes button{flex:1;border:0;border-radius:0;border-right:1px solid #bbb;padding:.4em .12em;display:flex;justify-content:center;align-items:center;gap:.4em;font-size:.88em}
+.notes button:last-child{border:0}
+.notes button:before{content:"";width:.65em;height:.65em;border-radius:50%;background:var(--note)}
+#hint,details{color:#43433e;font-size:.95em}
+summary{cursor:pointer}
+details p{max-width:72ch;margin:.65em 0}
+dialog{border:1px solid;max-width:min(92vw,365px);background:var(--paper);padding:1.5rem}
+dialog::backdrop{background:#16141466}
+dialog label{flex-wrap:wrap}
+input{width:100%;text-transform:uppercase;margin-bottom:.85em}
+#request p{margin-bottom:1em}
+#request:not([hidden]),form:not([hidden]){display:inline}
+:focus-visible{outline:2px solid #107060;outline-offset:3px}
+@media(max-width:870px){
+ main{width:94vw}
+ header{height:64px}
+ .headline{flex-wrap:wrap;gap:10px;margin:20px 0 14px}
+ h1{font-size:clamp(32px,10vw,54px)}
+ #status{font-size:.84rem}
+ a{font-size:1rem}
+ .transport{flex-wrap:wrap;justify-content:center}
+ #controls{width:100%}
+ #controls button{flex:1;padding:.74em .24em;font-size:.88rem;white-space:nowrap}
+ button,select{font-size:.89rem;padding:.62em .8em}
+ .notes button{flex-direction:column;font-size:.78em;padding:.7em .1em}
+ .transport label{font-size:.9rem;gap:.3em}
+ .transport label:first-of-type{margin-right:auto}
+ .transport select{padding:.58em .3em;max-width:42vw}
+ #hint{font-size:.9em}
+}
+@media(max-width:380px){
+ .transport label{font-size:.82rem}
+ .transport select{max-width:40vw}
+}
+@media(orientation:landscape) and (max-height:520px){
+ header{height:46px}
+ .headline{margin:.43em 0}
+ h1{font-size:25px}
+ button,select{padding:.32em .62em}
+ .transport{margin:.5em auto}
+ #stage,.seats,.routing,#ruleHint,#patch,.notes,.transport{max-width:108svh}
+}
+
+.seats,.routing{display:flex;align-items:center}
+.seats{justify-content:space-between;font-size:.9rem;margin-top:.35em}
+.seats>div{display:flex;align-items:center;gap:1em}
+.seats>div+div{flex-direction:row-reverse}
+.seats button{border:0;padding:.42em 0;text-decoration:underline;text-underline-offset:.18em}
+.seats button:hover{box-shadow:none}
+.routing{gap:0;margin-bottom:0}
+.routing button{flex:1;padding:.5em .24em;border-radius:0}
+.routing button+button{margin-left:-1px}
+#swap{flex:.65;margin-left:.6em}
+#ruleHint{margin-top:.65em;font-size:.9em;color:#454542}
+#patch{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.25rem;margin-top:.35em}
+#patch select{min-width:0;padding:.45em .25em;text-align:center}
+#patch select.missing{color:#777;border-style:dashed}
+.notes:has(+ #patch:not([hidden])){margin-bottom:0}
+@media(max-width:600px){
+ .seats,#ruleHint{font-size:.82rem}
+ .routing button,#patch select{font-size:.8rem;padding:.65em .05em}
+ .routing button{min-height:40px}
+ #swap{flex:.84;margin-left:.3em}
+}
+
+:root{--ink:#e4ff43;--paper:#170949;background:#170949;color:#f6edff}
+main{max-width:1040px}
+header{border-color:#836ee8}
+h1{font-weight:970;letter-spacing:-.092em;transform:skew(-10deg);color:var(--ink);text-transform:uppercase;line-height:.98}
+#status,#hint,#ruleHint,details,.seats{color:#ded1ff}
+#status,.seats,.routing button{font-family:monospace;text-transform:uppercase;letter-spacing:.035em}
+button,select,input{border-color:#8673c9;border-radius:30px;color:inherit}
+button[aria-pressed=true],#host,#accept,form button,#copy{color:#160f28;border-color:var(--ink)}
+#stage{background:radial-gradient(ellipse at center,#f7f7ff 20%,#cfbfff 80%);border-radius:3.5% / 8%;box-shadow:0 0 0 4px #5424de;isolation:isolate}
+#stage:before{content:'';position:absolute;inset:0;background:repeating-radial-gradient(ellipse at center,transparent 0 14px,#4f38bf29 15px 16px);border-radius:inherit}
+.plate canvas{filter:invert(1) hue-rotate(30deg) sepia(.44) saturate(6)}
+#left canvas{filter:invert(1) sepia(.85) saturate(20) hue-rotate(207deg)}
+#right canvas{filter:invert(1) sepia(1) saturate(25) hue-rotate(311deg)}
+.mono video{filter:grayscale(1)}
+.seats button{color:var(--ink)}
+.notes button{background:#31147b;border-right-color:#997ae7}
+.notes button:before{border:1px solid white}
+.notes{border-color:#9079db}
+.notes button:hover,.routing button:hover{color:#dabcff}
+.routing button[aria-pressed=true]:hover{color:#1b0f2f}
+dialog{color:white;border-color:#9377ea}
+:focus-visible{outline-color:#ff51f9}
+@media(max-width:540px){
+ #controls{display:grid;grid-template-columns:1fr .8fr .84fr 1fr;gap:.25em}
+ #controls button{font-size:clamp(11px,3.3vw,14px)}
+ .headline h1{font-size:11.6vw}
+}

@@ -1,0 +1,72 @@
+/* Over Your Shoulder. Both perches and huddle are bounded by the film grid. */
+#tiles{position:relative}
+#tiles .has-partner .caption{max-width:57%}
+#tiles .has-partner.shoulder-left .caption{left:auto;right:.45rem}
+#tiles .has-partner{container-type:inline-size;--lean:-5%}
+#tiles .has-partner.shoulder-left{--lean:5%}
+#tiles .has-partner .mask:not([hidden]),
+#tiles .has-partner .mask:not([hidden])~.aura{transform:translateX(var(--lean)) scale(.94)}
+@container (max-width:145px){
+ #tiles .has-partner .caption{max-width:50%;font-size:.58rem;padding:.13rem .21rem}
+ #tiles .has-partner .tag{font-size:.53rem;padding:.13rem .18rem;max-width:84%}
+}
+.shoulderSpot,.shoulderPartner,.huddleEye{position:absolute;aspect-ratio:1}
+.shoulderSpot{z-index:3;pointer-events:none}
+.shoulderSpot::before{content:"";position:absolute;left:22%;right:22%;bottom:11%;height:11%;border-radius:50%;background:#160e21a3;box-shadow:0 4px 10px #06000cb3;transition:background .4s ease}
+.shoulderSpot.vacant::before{border:1.5px dashed var(--paper);box-shadow:0 0 .65rem #fff0c687;animation:shRipple 2.1s ease-in-out infinite}
+.shoulderSpot.vacant::after{content:"•••";position:absolute;text-align:center;bottom:23%;width:100%;letter-spacing:.18em;color:var(--paper);text-shadow:0 1px 4px #000}
+.shoulderPartner{
+  left:0;top:0;padding:0;margin:0;width:100%;border:0;color:var(--shColor);
+  background:transparent;display:block;container-type:inline-size;
+  filter:drop-shadow(0 2px 2px #070616ba);pointer-events:none;isolation:isolate;
+}
+button.shoulderPartner:enabled{pointer-events:auto;cursor:ew-resize;touch-action:manipulation}
+button.shoulderPartner:focus-visible{outline:2px dashed var(--paper);border-radius:50%;outline-offset:-2px}
+button.shoulderPartner:disabled{opacity:1}
+.shoulderPartner .shPortrait{position:absolute;inset:0 0 17%;display:block;animation:shBreath 3.4s ease-in-out var(--shLag) infinite;transform-origin:50% 96%}
+.shoulderArt{width:100%;height:100%;display:block;overflow:visible}
+.shoulderArt .flit{transform-origin:28px 53px;animation:shFlit 3.4s ease-in-out var(--shLag,0s) infinite}
+.shoulderArt .glance{transform-origin:center;animation:shBlink 5.3s ease-in-out var(--shLag,0s) infinite}
+.shoulderPartner .partnerName{
+  position:absolute;z-index:1;bottom:0;left:50%;transform:translateX(-50%);color:var(--shColor);
+  background:#171223;border:1px solid var(--shColor);border-radius:999px;
+  font:700 clamp(.59rem,15cqw,.93rem)/1.12 Sans,sans-serif;text-align:center;
+  white-space:nowrap;padding:.12em .44em;
+}
+button.shoulderPartner:enabled .partnerName::after{content:" ⇄";font-family:Arial,sans-serif}
+button.shoulderPartner:hover .partnerName,.shoulderPartner.is-speaking .partnerName{color:var(--ink);background:var(--shColor)}
+.shoulderPartner.is-speaking .shPortrait{filter:drop-shadow(0 0 4px var(--shColor))}
+.shoulderHuddle{position:absolute;inset:0;z-index:5;pointer-events:none;isolation:isolate}
+.shoulderHuddle::before{content:"";position:absolute;inset:0;border-radius:14px;background:#100c1d8a}
+.huddleDisc,.huddleEye,.shoulderHuddle::before{opacity:0;transition:opacity .36s ease}
+.shoulderHuddle.is-away .huddleDisc,.shoulderHuddle.is-away .huddleEye,.shoulderHuddle.is-away::before{opacity:1}
+.huddleDisc{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  border-radius:50%;isolation:isolate;
+  background:radial-gradient(ellipse at center,#433167ed 0%,#261b35ee 51%,#0d08181c 71%);
+}
+.huddleDisc::before,.huddleDisc::after{content:"";position:absolute;border-radius:50%;inset:10%;border:1.6px dashed #ffde9087}
+.huddleDisc::after{inset:19%;border-style:dotted;border-color:#c9fffa73}
+.huddleEye{container-type:inline-size;display:grid;place-items:center;color:var(--paper)}
+.huddleEye svg{width:92%;height:92%;position:absolute;top:-5%;overflow:visible}
+.huddleEye b{position:absolute;bottom:-6%;white-space:nowrap;letter-spacing:.1em;font:600 clamp(.54rem,14cqw,.94rem)/1.2 Plex,monospace;background:var(--ink);padding:.32em .55em;border-radius:.4em;color:var(--gold)}
+.shRays{transform-origin:60px 60px;animation:shOrbit 13s linear infinite}
+.shPeep{animation:shPeep 2.3s ease-in-out infinite}
+.parcel{transform-origin:60px 86px;animation:shSwap 1.9s ease-in-out infinite}
+.shoulderHuddle .shoulderArt .flit{animation-duration:.4s}
+.shoulderHuddle .travelling .shPortrait{animation:shWhisper 1.75s ease-in-out var(--shLag) infinite}
+.shoulderHuddle .travelling [data-mouth]{transform-box:fill-box;transform-origin:center;animation:shGossip .36s ease-in-out var(--shLag) infinite}
+#tiles.shPaused :is(.shoulderHuddle,.shoulderSpot) *{animation-play-state:paused}
+@keyframes shOrbit{to{transform:rotate(360deg)}}
+@keyframes shPeep{0%,100%{transform:translateX(-11px)}50%{transform:translateX(10px)}}
+@keyframes shSwap{0%,100%{transform:translateX(-10px) rotate(-15deg)}50%{transform:translateX(10px) rotate(12deg)}}
+@keyframes shGossip{0%,100%{transform:scaleY(.36)}50%{transform:scaleY(1.26)}}
+@keyframes shWhisper{0%,100%{transform:rotate(-6deg)}50%{transform:translateY(-4%) rotate(5deg)}}
+@keyframes shBreath{0%,100%{transform:rotate(-3deg)}46%{transform:translateY(-2%) rotate(2deg)}}
+@keyframes shFlit{0%,60%,98%{transform:rotate(0)}72%,90%{transform:rotate(25deg)}80%{transform:rotate(-5deg)}}
+@keyframes shBlink{0%,52%,57%,100%{transform:scaleY(1)}54%{transform:scaleY(.04)}}
+@keyframes shRipple{50%{opacity:.5;transform:scale(.63)}}
+@media(prefers-reduced-motion:reduce){
+ .shoulderArt *,.shoulderPartner *,.shoulderHuddle *,.shoulderSpot::before,
+ .shoulderHuddle::before{animation:none!important;transition:none!important}
+}

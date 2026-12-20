@@ -1,0 +1,47 @@
+/* Double exposure and a hard red key light. */
+:root{color-scheme:dark;--ink:#10100f;--panel:#171716;--paper:#ffe8c2;--line:#655952;--red:#ff6044;--gold:#ff4731;--soft:#cdbead;--mint:#ffad66;--lilac:#ffb792}
+body.filmHome{background:#10100f;color:var(--paper)}
+body.filmHome:before{display:block;opacity:.085;z-index:2}
+.filmHome #wrap{width:min(94vw,1380px)}
+.filmHome header{height:68px;border-color:#59483c}
+.filmHome .wordmark,.filmHome footer,.filmHome .actions button{font:normal 13px/1.1 Plex,monospace;text-transform:uppercase;letter-spacing:.03em}
+.filmHome #front{min-height:calc(100svh - 68px)}
+.filmHome .showcase{display:grid;grid-template-columns:1fr auto;align-content:center;justify-items:start;text-align:left;gap:1.1rem 0}
+.filmHome #showname{width:100%;height:clamp(306px,53svh,57vw);grid-column:1/-1;aspect-ratio:auto;isolation:isolate;position:relative;overflow:hidden;clip-path:none;background:linear-gradient(94deg,#1703026e,transparent 80%),url(./train.jpg) left 52%/cover,#ed3827;background-blend-mode:normal,multiply;align-items:center}
+.filmHome #showname:before,.filmHome #showname:after{content:'';position:absolute;inset:0;z-index:-1}
+.filmHome #showname:before{background:#00c4c8 url(./light.jpg) center/cover;background-blend-mode:multiply;clip-path:polygon(68% 0,100% 0,100% 100%,47% 100%)}
+.filmHome #showname:after{background:linear-gradient(0deg,#060a15,transparent 70%),url(./ship.jpg) 50% 22%/cover;clip-path:polygon(40% 0,53% 0,32% 100%,19% 100%);mix-blend-mode:luminosity}
+.filmHome #showname span{display:block;font:400 min(20vw,27svh,295px)/1 Display,sans-serif;letter-spacing:-.047em;word-spacing:.1em;color:#fff2cf;padding:0 0 .02em 3%;mix-blend-mode:screen}
+.filmHome .genre{font:italic clamp(18px,2.35vw,36px)/1 Georgia,serif;margin:0}
+.filmHome .start{width:clamp(370px,43vw,550px)}
+.filmHome .btn,.filmHome .tools button{border-color:#887366;border-radius:0}
+.filmHome .btn.primary,.filmHome .tools button[aria-pressed=true],.filmHome .candidate.selected{background:var(--gold);color:#0b0a0a;border-color:var(--gold)}
+.filmHome :is(.btn,.choice,.candidate,#director .candidate,.tools button):hover:enabled{background:#ffe6c4!important;color:#191815!important}
+.filmHome footer{border-color:var(--line);color:#c5b5a3}
+.filmHome #studio h2{font:normal clamp(34px,4.1vw,78px)/1 Display,sans-serif;letter-spacing:-.025em;text-transform:uppercase}
+.filmHome :is(.agents,.voiceStrip,#board){border-color:#55473f;background:#1b1918}
+.filmHome .agents{display:flex;gap:.75em}
+.filmHome .agentFace{display:none}
+.filmHome .agents:before{content:'';display:block;width:16px;height:16px;background:var(--gold);border-radius:50%}
+.filmHome :is(#speaker,#director h3){font:italic 1.6rem/1.07 Georgia,serif;color:#ffbb88}
+.filmHome #director blockquote{font:normal clamp(24px,2.5vw,39px)/1.13 Georgia,serif;letter-spacing:-.038em;color:var(--paper);background:transparent;border:0}
+.filmHome #director .candidate{font-family:Sans,sans-serif;font-weight:700;letter-spacing:-.025em;border-color:var(--line);color:var(--paper);background:#171716}
+.filmHome #director .candidate.selected{color:#161311;background:var(--gold)}
+.filmHome #director .candidate small{color:inherit}
+.filmHome #director p,.filmHome .files p,.filmHome dialog p,.filmHome #lower p,.filmHome #support{color:var(--soft)}
+.filmHome .tools button[aria-pressed=false] svg{color:#ff6044}
+.filmHome .tools button[aria-pressed=false]:hover svg{color:#171716}
+.filmHome dialog{background:#161311;color:var(--paper)}
+.filmHome #inside .choice:hover :is(b,span){color:#1c1713}
+.filmHome .movie .mask{filter:grayscale(1)}
+@media(max-width:760px){
+ .filmHome .showcase{display:flex;align-items:center}
+ .filmHome #showname{height:clamp(228px,47svh,107vw)}
+ .filmHome #showname span{font-size:min(36vw,20svh);line-height:.98;max-width:4em}
+ .filmHome .genre{font-size:clamp(18px,5vw,28px)}
+ .filmHome .start{width:100%;gap:.3rem}
+ .filmHome .start .btn{font-size:.83rem;padding:.62em .25em}
+ .filmHome header{height:54px}
+ .filmHome .wordmark,.filmHome footer,.filmHome .actions button{font-size:11px}
+ .filmHome #studio .bar h2{font-size:28px}
+}

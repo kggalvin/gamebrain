@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#141321">
+<link rel="icon" href="./favicon.svg">
+<title>Sherlock Hums · Live mystery show</title>
+<link rel="modulepreload" href="./show.js?v=1f44423e5dc3">
+<script src="./foyer.js?v=9786456c002a"></script>
+<link rel="stylesheet" href="./studio.css?v=995bac9b348a">
+<link rel="stylesheet" href="./shoulder-art.css?v=995bac9b348a">
+<link rel="stylesheet" href="./stage.css?v=307e5605548a">
+<link rel="stylesheet" href="./nest.css?v=e1652c58446c">
+<link rel="stylesheet" href="./camera-view.css?v=307e5605548a">
+</head>
+<body>
+<div id="wrap">
+<header>
+ <div class="wordmark"><svg viewBox="0 0 74 34" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M2 17h7l3-7 5 16 4-10m32 1 4-8 4 16 4-8h7"/><path d="M20 17Q37 -6 54 17Q37 40 20 17Z"/></g><circle cx="37" cy="17" r="6" fill="currentColor"/></svg>Sherlock Hums</div>
+ <div class="actions"><span id="status" class="mono"></span><button data-do="sound" id="sound" aria-label="Toggle show sound"></button><button data-do="rules" id="rules">How to play</button><button id="leave" data-do="leave" hidden>Leave</button></div>
+</header>
+<main id="front">
+<section class="hero">
+ <div class="intro">
+  <div class="kicker mono"><b></b> Video mystery show <i></i> 2–6 players</div>
+  <h1>Sherlock<br><span>Hums</span><svg viewBox="0 0 112 78" aria-hidden="true"><path d="M5 40h13l5-13 8 29L41 5l9 64 8-42 9 27 7-35 9 28 6-12 4 5h13" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" stroke-width="7" fill="none"/></svg></h1>
+  <p>Take a dare. Clear a suspect. Uncover the missing hum.</p>
+ </div>
+ <div id="poster" aria-hidden="true"></div>
+ <div class="entry">
+   <div class="line"><button class="btn primary" data-do="host">Host a show <span>↗</span></button><button class="btn bordered" data-do="join">Join Sherlock Hums</button></div>
+   <div class="previews"><button class="trial" data-do="demo"><span>▶</span> Play solo with stand-ins</button><button id="playClip" data-do="teaser">♫  Hear the agents</button></div>
+   <audio id="teaser" src="./agents-humming.mp3" preload="none"></audio>
+ </div>
+</section>
+<section class="ticker" aria-label="How it works"><span><b>01</b> Get on the call</span><i>✦</i><span><b>02</b> Tell a truth or take a dare</span><i>✦</i><span><b>03</b> Crack the case</span></section>
+<footer><span>Camera and mic optional · No recording by the game</span><a href="./wireframe.html">Try Sherlock Hmmms · Wireframe ↗</a></footer>
+</main>
+<main id="studio" hidden>
+<div class="bar">
+  <div><span class="mono" id="phase"></span><h2 id="caseTitle"></h2></div>
+  <div class="invite"><button data-do="copy" id="code"></button><button class="btn primary" data-do="invite">Invite <b>+</b></button></div>
+</div>
+<div class="stage">
+  <section class="floor">
+    <div class="film"><div id="tiles"></div><div id="subtitle" hidden></div>
+      <div class="voiceStrip"><button data-do="voices" id="voices" aria-pressed="true">Voices on</button>
+       <div id="voiceCaptions" role="log" aria-label="Agent captions"></div>
+      </div>
+    </div>
+    <div class="console">
+      <div class="tools">
+        <button data-do="mic" id="mic"></button>
+        <button data-do="cam" id="cam"></button>
+        <button id="grade" title="Switch camera color on this screen"></button>
+        <button data-do="chat" id="chatB"></button>
+        <button data-do="agent" id="agentB"></button>
+        <button data-do="desk" id="deskB"></button>
+      </div>
+      <button hidden data-do="unlock" class="link" id="unlock">Hear the room →</button>
+      <div id="network" hidden role="status"></div>
+    <div id="support" role="status"></div>
+    </div>
+    <div class="files"><div id="casebook"></div></div>
+  </section>
+  <aside id="board">
+    <div class="agents"><div class="agentFace"></div><div><div class="mono">Agent control</div><strong id="speaker"></strong></div><span id="tick" class="mono"></span></div>
+    <div id="director" aria-live="polite"></div>
+    <p id="advice" hidden></p>
+  </aside>
+</div>
+<div id="lower"></div><div id="stageFoot"></div>
+</main>
+</div>
+<dialog id="sheet"><div class="bar"><h3 id="label"></h3><button id="x" aria-label="Close dialog" data-do="close">×</button></div><div id="inside"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<noscript>Turn on JavaScript to join the show.</noscript>
+<script type="module" src="./show.js?v=1f44423e5dc3"></script>
+</body></html>

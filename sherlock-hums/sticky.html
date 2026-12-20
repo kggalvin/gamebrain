@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sticky Fingers · gamebrain</title>
+<script>
+const page=new URLSearchParams(location.search).get('play')==='marionettes'?'marionettes':'sticky-fingers'
+location.replace('../graphogram/games/'+page+'.html'+location.hash)
+</script>
+</head>
+<body><a href="../graphogram/games/sticky-fingers.html">Open Sticky Fingers</a></body>
+</html>

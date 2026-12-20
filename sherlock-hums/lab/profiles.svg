@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 510" preserveAspectRatio="none">
+ <defs>
+  <path id="person" d="M-190 530V-18H170C269-9 332 41 341 117Q345 137 337 154Q336 164 368 202C383 221 371 224 354 229Q342 233 350 243L360 256Q359 261 343 266L356 273Q358 277 348 286C340 294 346 300 348 311Q350 333 315 336C278 339 256 349 255 395Q255 449 329 530Z"/>
+  <g id="echo" stroke="#19131d" stroke-width="6">
+   <use href="#person"/><use href="#person" x="-32"/><use href="#person" x="-64"/>
+   <use href="#person" x="-96"/><use href="#person" x="-128"/><use href="#person" x="-160"/>
+   <use href="#person" x="-192"/><use href="#person" x="-224"/><use href="#person" x="-256"/>
+   <use href="#person" x="-288"/><use href="#person" x="-320"/><use href="#person" x="-352"/>
+  </g>
+ </defs>
+ <rect width="760" height="510" fill="#19131d"/>
+ <use href="#echo" fill="#ff5738"/>
+ <use href="#echo" fill="#edff62" transform="translate(760 510) scale(-1 -1)"/>
+</svg>

@@ -1,0 +1,123 @@
+/* Borrowed Voices is a local desk. The host's stage view gets a pulse only. */
+#jamDesk{
+ --jamTone:var(--mint);container-type:inline-size;padding:.68rem .72rem .58rem;
+ margin-top:.65rem;border:1px solid #ffffff28;border-radius:14px;position:relative;
+ background:linear-gradient(120deg,#29263b,#1d1b2f 57%,#282435);
+ box-shadow:inset 0 1px #ffffff0d,0 1px 8px #0003;
+}
+.jamTop,.jamRail,.jamRoute{display:flex;align-items:center;justify-content:space-between;gap:.66rem}
+.jamTop{color:var(--paper);margin:0 .08rem}
+#jamCue{display:none}
+.jamLead{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere;line-height:1.27}
+.jamLead strong{color:var(--jamTone);font:730 clamp(1.04rem,3.24cqw,1.38rem)/1.1 Grotesque,sans-serif}
+.jamLead span{font-size:.92rem;padding-top:.14rem;color:#e5dcef}
+.jamPulse{display:grid;justify-items:center;gap:.26rem;margin-right:.17rem}
+.jamPulse b{white-space:nowrap;color:#e6dde9;font:500 .74rem/1.25 Plex,monospace;letter-spacing:.077em}
+.jamPulse span{display:flex;gap:.33rem}
+.jamPulse i{display:block;width:.68rem;height:.68rem;border:1px solid #6d6682;background:#171427;border-radius:100%;transition:background .18s ease-out}
+.jamPulse i:first-child{border-radius:24%}
+.jamPulse i.now{background:var(--jamTone);border-color:var(--jamTone)}
+.jamButtons,.jamPads{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:.42rem;margin-top:.64rem}
+#jamDesk button{border-radius:9px;min-width:0;min-height:43px;line-height:1.1;padding:.35rem;justify-content:center}
+.jamButtons button{font:700 1rem Grotesque,sans-serif;color:var(--paper);border:1px solid #ffffff47;background:#1a1726}
+#jamPower{background:var(--gold);color:var(--ink);border-color:transparent}
+#jamPower[aria-pressed=true]{background:#ffd3c7;color:#681d15}
+#jamMonitor[aria-pressed=true]{background:var(--mint);color:var(--ink)}
+.jamButtons button:hover:enabled{outline:1px solid var(--paper)}
+.jamButtons button:disabled,.jamRoute button:disabled{opacity:.62}
+.jamPads{grid-template-columns:repeat(6,minmax(0,1fr));margin-top:.6rem}
+.jamPad{
+ display:flex;gap:.28rem;color:var(--tone);background:#151320;
+ border:1px solid color-mix(in srgb,var(--tone) 50%,transparent);
+ box-shadow:inset 0 1px 0 #ffffff22,0 2px 0 #090912;
+}
+.jamPad svg{width:1.28rem;height:1.28rem;flex-shrink:0}
+.jamPad b{font:700 1rem Grotesque,sans-serif}
+.jamPad small{font:400 .7rem Plex,monospace}
+.jamPad[aria-pressed=true]{color:var(--ink);background:var(--tone);box-shadow:inset 0 -3px #10091c32,0 0 .58rem color-mix(in srgb,var(--tone) 31%,transparent)}
+.jamPad[aria-pressed=true]:disabled{opacity:1}
+.jamPad:hover:enabled{border-color:var(--tone);color:var(--tone)}
+#jamDesk .jamPad[aria-pressed=true]:hover{color:var(--ink)}
+.jamPad:active:enabled{transform:translateY(2px)}
+.jamRail{margin-top:.32rem;gap:.85rem}
+.jamRail label{color:var(--paper);font:620 .91rem/1.2 Sans,sans-serif;white-space:nowrap}
+#jamAmount{font:500 1rem/1 Plex,monospace;min-width:4ch;text-align:right;color:var(--jamTone)}
+#jamWet{
+ --rail:linear-gradient(to right,var(--jamTone) 0 var(--amount),#0d0c16 var(--amount) 100%) center/100% 6px no-repeat,
+  repeating-linear-gradient(to right,#ffffff65 0 1px,transparent 1px 4.98%) center/99% 1.04rem no-repeat;
+ -webkit-appearance:none;appearance:none;flex:1;height:44px;background:var(--rail);border:0;border-radius:4px;
+ min-width:0;min-height:0;padding:0;margin:0;cursor:ew-resize;accent-color:var(--jamTone)
+}
+#jamWet::-webkit-slider-thumb{
+ appearance:none;width:22px;height:32px;border:2px solid #131122;border-radius:5px;
+ background:linear-gradient(to right,var(--paper) 42%,var(--ink) 43% 57%,var(--paper) 58%);box-shadow:0 2px 4px #09081880;
+}
+#jamWet::-moz-range-thumb{
+ width:20px;height:28px;border:2px solid #131122;border-radius:5px;
+ background:linear-gradient(to right,var(--paper) 42%,var(--ink) 43% 57%,var(--paper) 58%);box-shadow:0 2px 4px #09081880;
+}
+#jamWet:disabled{opacity:1;cursor:default}
+#jamStatus,.jamNote{font-size:.85rem;line-height:1.28;color:var(--soft);text-wrap:pretty}
+#jamStatus{color:var(--paper);margin-bottom:.1rem}
+.jamFX{
+ position:absolute;left:.56rem;top:.56rem;z-index:2;color:var(--jamTone);
+ font:500 .78rem/1.2 Plex,monospace;border-left:3px solid var(--jamTone);border-radius:4px;
+ padding:.3rem .42rem;background:#110f21eb;pointer-events:none;
+}
+#tiles .tile.jamFocus{border-color:var(--mint);box-shadow:0 0 12px #63d9c42e}
+#tiles .tile:has(.jamFX) .tag{max-width:47%}
+.jamRoutes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));column-gap:1.25rem}
+.jamRoute{border-bottom:1px solid var(--line);padding:.62rem 0;overflow-wrap:anywhere}
+.jamRoute small{display:block;color:var(--soft);font-size:.85rem}
+.jamRoute span{color:var(--mint);font-size:.87rem;white-space:nowrap}
+.jamRoute button{flex-shrink:0}
+#studio[data-format=jam] .agents{padding:.53rem 1.1rem}
+#studio[data-format=jam] #tick{color:var(--gold)}
+#studio[data-format=jam] #director{padding:1rem 1.13rem}
+#studio[data-format=jam] #director h3{margin:.28rem 0 .6rem}
+#studio[data-format=jam] #director p{margin:.6rem 0}
+#studio[data-format=jam] #director .clue p{margin:0}
+#studio[data-format=jam] #tiles[data-count="2"] .tile{aspect-ratio:1.38}
+@container (max-width:680px){
+ .jamPad{flex-wrap:wrap;align-content:center;gap:.12rem .2rem}
+ .jamPad svg{width:100%;height:1.26rem}
+ .jamPad b{font-size:.94rem}
+ .jamPad small{font-size:.68rem}
+ .jamButtons button{font-size:.91rem}
+}
+@container (max-width:420px){
+ .jamPads,.jamButtons{gap:.28rem;margin-top:.46rem}
+ .jamLead span{font-size:.82rem}
+ .jamPulse b{font-size:.67rem}
+ #jamDesk .jamPad{padding:.27rem .08rem}
+ .jamPad svg{height:1.08rem}
+ .jamPad b{font-size:.81rem}
+ .jamPad small{display:none}
+ .jamButtons button{font-size:.86rem}
+ .jamRail{gap:.56rem;margin-top:.15rem}
+ .jamRail label,#jamAmount{font-size:.84rem}
+ #jamStatus,.jamNote{font-size:.78rem}
+}
+@media(max-width:790px){
+ #jamCue:not(:empty){display:block;color:var(--mint);margin:.43rem 0 .12rem;font-size:.9rem;line-height:1.24}
+ #studio:has(#jamDesk) #director .clue{display:none}
+ #jamDesk{padding:.61rem;margin-top:.4rem}
+ #studio[data-format=jam] #tiles[data-count="2"] .tile{aspect-ratio:1.73}
+ #studio[data-format=jam] #director h3{font-size:1.48rem}
+ #studio[data-format=jam] .agentFace{height:2.44rem;width:3.4rem}
+ #studio[data-format=jam] .agents{padding:.3rem .78rem}
+ #studio[data-format=jam] #director{padding:.72rem .88rem}
+ #studio[data-format=jam] #director .line{margin-top:.55rem}
+ .jamFX{font-size:.63rem;left:.27rem;top:.28rem;padding:.19rem .25rem}
+}
+@media(max-width:570px){
+ .in:has(#studio[data-format=jam]) header{height:52px}
+ #studio[data-format=jam]>.bar{flex-wrap:nowrap;padding:.42rem 0}
+ #studio[data-format=jam] h2{font-size:1.31rem}
+ #studio[data-format=jam] .invite{flex-direction:column-reverse;gap:0;width:auto;flex-shrink:0}
+ #studio[data-format=jam] .invite .btn{min-height:38px;padding:.52rem .8rem;font-size:.94rem}
+ #studio[data-format=jam] #code{min-height:25px;font-size:.8rem}
+ #studio[data-format=jam] .voiceStrip button{min-height:32px}
+ #studio[data-format=jam] #director .btn{padding:.65rem .55rem}
+ #tiles .tile:has(.jamFX) .tag{display:none}
+}

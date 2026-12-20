@@ -1,0 +1,273 @@
+:root{
+ color-scheme:light;
+ --ink:#f6f5ef;--paper:#181815;--gold:#181815;--panel:var(--ink);--line:#aaa99f;
+ --mint:#282824;--red:#51291d;--lilac:#3b3b35;--soft:#54544c;
+}
+body:before,.focus:after{display:none}
+#wrap{width:min(1120px,90vw)}
+header{border-color:var(--paper);height:clamp(64px,9svh,94px)}
+.wordmark{font:570 clamp(18px,1.67vw,23px)/1 Sans,sans-serif;letter-spacing:-.044em;gap:.54em}
+.wordmark svg{width:1.14em}
+.wordmark:hover,footer a:hover,#playClip:hover,#rules:hover{text-decoration:underline;text-underline-offset:.23em}
+button,.actions{font-weight:500}
+#front{min-height:calc(100svh - clamp(64px,9svh,94px))}
+.showcase{display:flex;flex-direction:column;align-items:center;text-align:center;justify-content:center;flex:1;padding:clamp(20px,3svh,44px) 0}
+h1{font:inherit;letter-spacing:0;margin:0;transform:none;width:min(84vw,clamp(280px,52svh,610px))}
+h1 img{display:block;width:100%;height:auto;margin-left:-2.8%}
+.genre{margin:clamp(15px,3.2svh,36px) 0 1.25em;letter-spacing:-.025em;font-size:clamp(16px,1.4vw,20px)}
+.start{display:flex;gap:10px;justify-content:center;width:min(100%,554px)}
+.start .btn{flex:1;padding:.82em .42em;font:725 clamp(15px,1.2vw,18px)/1.1 Sans,sans-serif;letter-spacing:-.016em;min-height:53px;border:1.5px solid var(--paper)}
+.start .btn svg{width:1em;height:1em}
+#playClip{font-weight:500;color:var(--paper);margin-top:.8rem;font-size:15px}
+#playClip svg{width:30px;height:20px}
+footer{padding:1.2rem 0;border-top:1px solid var(--paper)}
+footer a{color:var(--paper)}
+/* Keep the controls and the playing surface consistent from lobby to curtain call. */
+h2,h3,h4,#speaker,.btn,.tile .tag,.mono,#code,#token{font-family:Sans,Arial,sans-serif}
+h2,h3,h4,#speaker,.btn{font-weight:560}
+.mono,.tile .tag{text-transform:none;letter-spacing:0;font-size:.9rem}
+#code,#room{letter-spacing:.1em}
+#room{text-transform:uppercase}
+.btn,.choice,.smallbtn,#board,.film,.tile,.tools button,.evidence section,.candidate,
+.tile .caption,.tile .tag,.bubble,.clue,#advice,input,select,textarea,dialog,#toast{border-radius:2px;box-shadow:none}
+.btn,.tools button,.smallbtn,input,select,textarea,dialog{border:1px solid #a9a9a9}
+.btn{border-color:var(--paper)}
+.btn:hover:not(:disabled){background:#454545;color:white;transform:none}
+.bordered:hover:not(:disabled),.choice:hover,.tools button[aria-pressed=false]:hover,.smallbtn:not(.picked):not([aria-pressed=true]):hover{color:var(--paper);background:#e7e6df}
+.choice{padding:.94rem 1rem;margin:.68rem 0}
+.choice b,.choice:last-of-type b{font-size:1.12rem;color:var(--paper);font-weight:580}
+.choice span{font-size:.93rem;color:var(--soft)}
+#director p,.files p,dialog p,#lower p{color:#424242}
+#director h3{font-size:clamp(22px,1.95vw,32px)}
+dialog::backdrop{background:#2225;backdrop-filter:blur(2px)}
+input,select,textarea,#aiHead,.film,.agents{background:var(--ink)}
+.film{padding:0;border:none}
+#tiles .tile{background:var(--ink);border:1px solid #aaa}
+#tiles .tile.empty{border-style:dashed}
+#tiles .tile.focus,#tiles .tile.is-speaking{outline:2px solid var(--wash);outline-offset:-2px;box-shadow:none}
+#tiles .tile.is-speaking{outline-color:var(--mint)}
+.tile .caption,.tile .tag,.tile.focus .tag{background:var(--ink);color:var(--paper);border:1px solid var(--line);font-weight:500}
+.tile .tag{font-size:.76rem}
+.mask>svg,.agentFace>svg{display:block;width:100%;height:100%}
+.tools button[aria-pressed=false] svg,#err,#network[data-state=offline]{color:var(--red)}
+.agentFace.is-speaking,.audition.is-speaking{filter:none}
+#director .line .btn{font-weight:550}
+@media(max-width:790px){
+ #wrap{width:91vw}
+ header{height:64px}
+ #front{min-height:calc(100svh - 64px)}
+ .actions{gap:.85rem}
+ .genre{font-size:16px}
+ .start{gap:6px}
+ .start .btn{font-size:14px;letter-spacing:-.023em;min-height:49px}
+ footer{padding:1.15rem 0}
+ .tile .tag{font-size:.7rem}
+}
+@media(max-width:440px){
+ .genre{max-width:16em;text-wrap:balance}
+ .start .btn svg{display:none}
+}
+@media(max-width:385px){
+ .actions{gap:.54rem}
+ .start .btn{font-size:13px}
+ footer{font-size:.76rem}
+}
+#leave,.warning{color:var(--red)}
+.qrLine h3{font-family:Sans,sans-serif}
+.pitchPlot{background:#f2f2f2}
+.pitchPlot .lit{background:var(--red);box-shadow:none}
+button.shoulderPartner:hover .partnerName,.shoulderPartner.is-speaking .partnerName{color:#202020}
+/* Borrowed Voices loads its own mixer stylesheet on demand. */
+#studio #jamDesk{background:var(--ink);border:1px solid var(--line);border-radius:2px;box-shadow:none}
+#jamDesk :is(.jamLead span,.jamPulse b,.jamLead strong,#jamAmount){color:var(--paper);font-family:Sans,sans-serif}
+#studio #jamDesk button,.jamPad b,.jamPad small{font-family:Sans,sans-serif;border-radius:2px}
+#jamDesk .jamPulse i:not(.now){background:#fafafa;border-color:#888}
+#jamDesk .jamButtons button:not([aria-pressed=true]):not(#jamPower){
+ background:var(--ink);border:1px solid #aaa;color:var(--paper)
+}
+#jamDesk .jamPad,#jamDesk .jamPad[aria-pressed=true]:hover{
+ background:var(--tone);color:#202020;border:1px solid #333;box-shadow:none
+}
+#jamDesk .jamPad[aria-pressed=false]{background:#fff;border-color:#aaa;border-bottom:4px solid var(--tone)}
+#jamDesk .jamPad[aria-pressed=false]:hover:enabled{border-color:#333}
+@media(max-height:710px){
+ .showcase{padding:.86rem 0}
+ h1{width:min(78vw,44svh)}
+ .genre{font-size:15px;margin:1em 0}
+ #playClip{margin-top:.46rem}
+ footer{padding:.75rem 0}
+}
+@media(orientation:landscape) and (max-height:490px){
+ .showcase{display:grid;grid-template-columns:36% 60%;column-gap:4%;align-content:center;justify-items:center;padding:12px 0}
+ h1{grid-area:1/1/4/2;width:min(100%,57svh)}
+ .start .btn{font-size:13px}
+ .start svg{display:none}
+}
+/* Letterpress titles and monochrome etchings, leaving cameras in full color. */
+h2,h3,#speaker,.choice b{font-family:Display,Impact,sans-serif;font-weight:400;letter-spacing:.015em;text-transform:uppercase;line-height:1.15}
+#label{font-size:clamp(1.6rem,3vw,2.2rem)}
+#speaker{font-size:1.32rem}
+#director h3{font-size:clamp(24px,2.4vw,35px)}
+#phase,.agents .mono,#director>.mono{font-size:.76rem;text-transform:uppercase;letter-spacing:.08em}
+.mask>svg,.agentFace>svg:not(.automaton),.audition>svg:not(.automaton){filter:grayscale(1) contrast(1.18) brightness(1.4);mix-blend-mode:multiply}
+.mask .bureau{display:block;object-fit:contain;width:100%;height:100%}
+.tile .aura{filter:grayscale(1)}
+#tiles .tile.focus,#tiles .tile.is-speaking{outline-width:2px}
+#tiles .tile{border-color:#77766f}
+#board,dialog,.choice,.smallbtn,.tools button,.candidate,.evidence section,input,select,textarea{border-color:#6d6c63}
+#studio #jamDesk .jamPad,.jamPulse,.jamFX,#jamWet{filter:grayscale(1)}
+#jamDesk .jamPad[aria-pressed=true]{background:#21211e;color:var(--ink)}
+#jamDesk .jamPad[aria-pressed=false]{border-bottom:1px solid #888}
+#jamDesk .jamPad[aria-pressed=true]:hover{color:var(--ink)}
+#jamDesk .jamPad[aria-pressed=false]:hover{color:var(--paper);background:#e4e3dc}
+/* Fewer cues at a time. The host can switch shows without moving seats. */
+#studio #phase:empty,.agents .mono,.tag:empty{display:none}
+#gamesButton{font-weight:550}
+.invite{gap:.64rem}
+#studio>.bar{padding:1.1rem 0}
+#studio h2{margin:0}
+#studio .agents{padding:.45rem 1.05rem}
+#studio .agentFace{height:3rem;width:3.2rem}
+#studio #tick{display:block;letter-spacing:0;font-size:.94rem}
+#studio #director{padding:1.05rem 1.23rem}
+#director h3{margin:.25rem 0 .65rem}
+#director .candidate,#director .receipt{margin:.48rem 0}
+#director .claim{padding:.78rem 0;border-top:1px solid var(--line)}
+#studio .tile .caption,#studio .tile .tag{font-size:.8rem;line-height:1.2;padding:.22rem .47rem}
+#tiles:is([data-count="7"],[data-count="8"]){grid-template-columns:repeat(4,minmax(0,1fr))}
+#tiles:is([data-count="7"],[data-count="8"]) .tile{aspect-ratio:.84}
+#studio[data-format="murder"] .agents{padding:.75rem 1rem;border-bottom:1px solid}
+#studio[data-format="murder"] .agentFace{display:grid;place-items:center}
+#studio[data-format="murder"] .stageProp{height:100%;max-height:48px}
+#studio[data-format="murder"] #tiles .suspect{outline:2px solid;outline-offset:-2px}
+#studio[data-format="murder"] #tiles .killer{background:#282823}
+#studio[data-format="murder"] #tiles .killer .mask>svg{mix-blend-mode:normal;filter:grayscale(1) invert(1)}
+#director .suspects .candidate{display:grid;grid-template-columns:32px 1fr auto;gap:.6em;align-items:center;line-height:1.16;padding:.48rem .62rem}
+#director .suspects .candidate:disabled{opacity:1}
+#director .suspects .duplicate{border:1.6px solid var(--paper);background:#eae8de}
+#director .suspects .candidate:hover:enabled{color:var(--ink);background:var(--paper)}
+.suspects .candidate b{overflow-wrap:anywhere}
+#director .suspects .candidate span{font-size:.91rem}
+#director .formats{margin:0}
+#studio .files{padding-top:.75rem}
+#lower{margin-top:.7rem}
+details summary{padding:.25rem 0;cursor:pointer;font-weight:550}
+#inside .choice{display:flex;align-items:center;gap:.65rem;justify-content:space-between;margin:0;border:0;border-bottom:1px solid var(--line);padding:1rem 0}
+#inside .choice span{margin:0;font-size:.87rem;text-align:right}
+#inside .choice b{font-size:1.25rem}
+#inside .choice:hover{background:#ecebe4}
+#inside .choice:focus-visible{outline-offset:1px}
+#code{white-space:nowrap}
+#studio .voiceStrip{padding:.2rem 0}
+#studio .console{padding:.5rem 0 .85rem}
+#studio #voiceCaptions{max-height:3rem}
+#studio[data-format="shoulder"] .tile{aspect-ratio:1.03}
+#studio #tiles[data-count="1"] .tile{aspect-ratio:1.2}
+@media(max-width:790px){
+ #studio>.bar{padding:.65rem 0}
+ #studio .agents{padding:.38rem .85rem}
+ #studio #director{padding:.8rem .92rem}
+ #studio .tile .caption,#studio .tile .tag{font-size:.69rem;padding:.14rem .25rem}
+ #studio #tiles:is([data-count="7"],[data-count="8"]) .tile{aspect-ratio:.78}
+ #studio .tools{gap:.27rem}
+ #studio .tools button{padding:.31rem .23rem}
+ #studio .invite .btn{font-size:.88rem;padding:.5rem .72rem}
+ #studio #tiles[data-count="4"] .tile{aspect-ratio:1.45}
+ #studio[data-format="shoulder"] #tiles .tile{aspect-ratio:1.04}
+ #studio .console{padding:.3rem 0}
+}
+@media(max-width:570px){
+ #studio h2{font-size:1.36rem}
+ #studio>.bar{flex-wrap:wrap;gap:.5rem}
+ #studio>.bar .invite{width:auto;margin-left:auto;gap:.41rem}
+ #studio>.bar .invite .btn{min-height:36px;padding:.42rem .58rem}
+ #inside .choice b{font-size:1.1rem}
+ #studio .agentFace{width:2.5rem;height:2.5rem}
+ #studio #speaker{font-size:1.18rem}
+ #director .candidate{padding:.58rem .76rem}
+ #studio .voiceStrip{gap:.43rem}
+ #studio .voiceStrip #voices{min-height:30px}
+ #studio[data-format="murder"] .agents{padding:.45rem .8rem}
+}
+/* The feet sit on the portrait itself. Only the empty shoulder keeps a marker. */
+.shoulderSpot:not(.vacant)::before{display:none}
+.shoulderSpot.vacant::before{background:transparent;border:1px dashed;box-shadow:none;animation:none}
+.shoulderSpot.vacant::after{display:none}
+.shoulderSpot .shoulderPartner,.shoulderHuddle .shoulderPartner{filter:none}
+/* The portrait sits on its feet even when the touch target is larger. */
+#tiles button.shoulderPartner{min-height:0}
+#tiles button.shoulderPartner:enabled::before{content:"";position:absolute;inset:50% auto auto 50%;width:max(100%,42px);height:max(100%,42px);transform:translate(-50%,-50%)}
+.shoulderPartner .shPortrait{inset:0;animation:none}
+.shoulder-left .shoulderSpot .shPortrait,.shoulderHuddle .face-in .shPortrait{transform:scaleX(-1)}
+.shoulderPartner.is-speaking .shPortrait{filter:none}
+.shoulderPartner .partnerName{font-family:Sans,Arial,sans-serif;font-weight:570;bottom:-18%;border:none;background:var(--ink);color:var(--paper);border-radius:0;padding:.1em .22em}
+button.shoulderPartner:enabled .partnerName::after{display:none}
+button.shoulderPartner:hover .partnerName,.shoulderPartner.is-speaking .partnerName{color:var(--ink);background:var(--paper)}
+.shoulderSpot .partnerName{top:96%;bottom:auto}
+.shoulderHuddle .partnerName{bottom:-10%}
+.shoulderHuddle:before{border-radius:0;background:#f6f5efed}
+.shoulderHuddle .huddleDisc{background:transparent}
+.huddleDisc:before,.huddleDisc:after{border-color:#555}
+.shoulderHuddle .travelling :is(.shPortrait,[data-mouth]){animation:none}
+.huddleEye svg{filter:grayscale(1)}
+.huddleEye b{font-family:Sans,sans-serif}
+/* A light rim separates dark joints from clothing. The dark shadow keeps
+   the lighter panels legible against windows and pale walls. */
+.shoulderSpot .automaton{filter:drop-shadow(0 0 .65px #fffbe8) drop-shadow(0 1px 1px #140d194a)}
+video:not([hidden])~.shoulderSpot .automaton{filter:drop-shadow(0 0 .8px #fffbe8) drop-shadow(0 0 .65px #fffbe8) drop-shadow(0 1px 1.3px #100c18db)}
+.automaton{filter:saturate(.8)}
+@media(prefers-reduced-motion:no-preference){
+ :is(.shPortrait,.inspection) .spring{transform-origin:0 0;animation:peerOver 14.3s steps(2,end) var(--lag) infinite}
+ :is(.shPortrait,.inspection) .glanceSide{animation:sideEye 11.8s steps(1,end) var(--lag) infinite}
+ :is(.shPortrait,.inspection) .optics{transform-box:fill-box;transform-origin:center;animation:refocus 9.7s steps(1,end) var(--lag) infinite}
+ :is(.shPortrait,.inspection) .pincer{transform-origin:0 0;animation:clutch 16s steps(3,end) var(--lag) infinite}
+ :is(.shPortrait,.inspection) .escapement{transform-origin:0 0;animation:windBack 11.2s steps(4,end) var(--lag) infinite}
+}
+@keyframes windBack{
+ 0%,52%,100%{transform:rotate(0)}
+ 56%,78%{transform:rotate(90deg)}
+ 84%,90%{transform:rotate(-90deg)}
+ 94%{transform:rotate(0)}
+}
+@keyframes peerOver{
+ 0%,59%,78%,100%{transform:rotate(0)}
+ 62%,76%{transform:rotate(-10deg)}
+}
+@keyframes sideEye{
+ 0%,39%,78%,100%{transform:translate(0,0)}
+ 41%,75%{transform:translate(7px,0)}
+}
+@keyframes refocus{
+ 0%,51%,54%,100%{transform:scaleY(1)}
+ 52%{transform:scaleY(.04)}
+}
+@keyframes clutch{
+ 0%,72%,85%,100%{transform:rotate(0)}
+ 75%,82%{transform:rotate(12deg)}
+}
+.automaton .discharge{opacity:0;transform-box:fill-box;transform-origin:100% 75%;pointer-events:none}
+.inspection{display:block;width:63%;margin:0 auto;aspect-ratio:1}
+.inspection svg{width:100%;height:100%}
+@container (max-width:190px){
+ .shoulderPartner .partnerName{font-size:10px}
+}
+@container (max-width:31px){
+ .shoulderSpot .partnerName{top:92%}
+}
+@container (max-width:136px){
+ .shoulderPartner .partnerName{font-size:9px}
+}
+#tiles .has-partner{--lean:-7%}
+#tiles .has-partner.shoulder-left{--lean:7%}
+#studio[data-format=shoulder]>.bar{flex-wrap:wrap}
+#studio[data-format=shoulder] .invite{flex-direction:row}
+#studio[data-format=shoulder] .invite .btn{padding:.52rem .75rem}
+#studio .tile .exhibit{position:absolute;right:4%;bottom:5%;width:18%;aspect-ratio:1;background:var(--ink);border-radius:50%;border:1px solid var(--paper);display:grid;place-items:center}
+#studio .tile .exhibit:empty{display:none}
+#studio .tile .exhibit svg{width:80%;height:80%}
+@media(max-width:570px){
+ #studio[data-format=shoulder] .invite .btn{font-size:.87rem;min-height:36px;padding:.4rem .6rem}
+ .in header{height:52px}
+ .in #studio>.bar{padding:.65rem 0}
+ #studio[data-format=shoulder] #tiles .tile{aspect-ratio:1.08}
+}

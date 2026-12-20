@@ -1,0 +1,83 @@
+/* The camera worker places the centre of the face at (50%, 37%).
+   Keep this point fixed as the six legs and the abdomen turn underneath. */
+#tiles[data-set=nest] .soil{display:block;width:100%;height:100%}
+#studio #tiles.parlour[data-set=nest] .tile{transform:translate(-50%,-37%)}
+#tiles.parlour[data-set=nest] .formic{
+ position:absolute;inset:37% auto auto 50%;width:297%;height:297%;
+ transform:translate(-50%,-50%);pointer-events:none
+}
+#studio #tiles.parlour[data-set=nest] .tile :is(.mask,.cutout){background:#ceb489}
+#studio #tiles.parlour[data-set=nest] .tile .mask svg{filter:grayscale(1) sepia(.55) contrast(1.24)}
+#studio #tiles.parlour[data-set=nest] .tile .caption{
+ inset:67% auto auto 50%;font-size:clamp(8px,1.62cqw,14px);max-width:78%;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:.07em .29em;
+ border:0;border-radius:0
+}
+#studio #tiles.parlour[data-set=nest] .tile.label-above .caption{top:auto;bottom:93%}
+#studio #tiles.parlour[data-set=nest] .tile.contact .caption{color:#fff5e2;background:#89210e}
+#tiles.parlour[data-set=nest] .tile:is(.contact,.carrying):after{
+ width:18%;height:12%;top:13%;left:66%;transform:rotate(12deg);z-index:4
+}
+#studio #tiles.parlour[data-set=nest] .tile .exhibit{inset:13% auto auto 15%}
+#tiles.parlour[data-set=nest] .letter{width:9%}
+.trailPost .earshot{display:block;margin:.1em 0 .6em;font-size:.92em;overflow-wrap:anywhere}
+#studio #tiles.parlour[data-set=nest] .tile.in-earshot .caption{box-shadow:inset 0 -2px #168366}
+
+/* A cabinet of specimens for the open farm. Keep the detective set untouched. */
+[data-ants]{
+ --ink:#efe1c6;--paper:#332618;--soft:#5c4230;--red:#952c10;--gold:var(--paper);
+ --line:#8a7158;--mint:#502b18;--panel:var(--ink)
+}
+[data-ants] :is(#board,#agentB,#sound,#lower){display:none}
+[data-ants] #wrap{width:min(94vw,1210px)}
+[data-ants] .showcase{display:flex;gap:0;overflow:hidden}
+[data-ants] .specimens{
+ display:flex;justify-content:center;width:min(90vw,85svh,810px);aspect-ratio:3.4;
+ align-items:center;pointer-events:none
+}
+[data-ants] .specimens canvas{width:46%;margin:0 -6%;transform:translateX(10%)}
+[data-ants] #showname{
+ width:100%;font:italic 400 min(19vw,21svh,225px)/.98 Georgia,serif;
+ letter-spacing:-.058em;word-spacing:.1em;color:#4d2316
+}
+[data-ants] .genre,[data-ants] footer,[data-ants] .earshot{
+ font:400 .79rem/1.4 Plex,monospace;letter-spacing:.04em;text-transform:uppercase
+}
+[data-ants] .genre{margin:1.8em 0}
+[data-ants] #studio h2,[data-ants] #label{
+ font:italic 400 clamp(1.55rem,4vw,3.2rem)/1 Georgia,serif;letter-spacing:-.06em;text-transform:none
+}
+[data-ants] #studio .stage{display:block}
+[data-ants] .trailPost{width:100%;padding:0}
+[data-ants] .trailPost>div{margin:0 0 .55rem}
+[data-ants] .trailPost input{font-size:1rem;border-color:var(--line)}
+[data-ants] .trailPost button{border-color:var(--line);min-height:42px}
+[data-ants] .trailPost button:hover{background:var(--paper);color:var(--ink)}
+[data-ants] .trailPost .earshot{padding:.65rem 0;border-block:1px solid var(--line);margin:0 0 .65rem}
+[data-ants] #studio .tools{justify-content:start}
+[data-ants] #studio .tools button svg{flex:none}
+[data-ants] #studio .tools button{flex:1;min-height:44px}
+[data-ants] #studio .bar{padding:.8rem 0}
+[data-ants] .floor{display:flex;flex-direction:column}
+[data-ants] .trailPost{order:2}
+@media(min-width:970px){
+ [data-ants] body:not(.tv) .floor{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(308px,28%);
+  grid-template-rows:min-content 1fr;align-items:start;gap:1.2rem
+ }
+ [data-ants] .film{grid-area:1/1/3/2}
+ [data-ants] #studio .tools button{font-size:.82rem;padding:.45rem .35rem;flex-direction:column;gap:.2rem}
+ [data-ants] #studio .console{padding:0}
+}
+@media(max-width:969px){
+ [data-ants] #studio .console{padding:.8rem 0}
+ [data-ants] .trailPost{max-width:100%}
+}
+@media(max-width:500px){
+ [data-ants] .start .btn{min-height:46px}
+ [data-ants] .genre{font-size:.75rem}
+ [data-ants] .actions{gap:.5rem}
+ [data-ants] header{height:auto;min-height:58px;flex-wrap:wrap;gap:.4rem}
+ [data-ants] #status{display:none}
+ [data-ants] body.in:not(.tv) #rules{display:flex}
+}

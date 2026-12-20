@@ -1,0 +1,11 @@
+#studio .tools{display:flex;flex-wrap:wrap;align-items:stretch}
+#studio .tools button{flex:1 1 auto;min-width:0}
+[data-piece] #studio #tiles.matted .tile video{visibility:hidden}
+[data-piece] #studio .matted .tile .cutout{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+[data-piece] #studio .matted .self .cutout{transform:scaleX(-1)}
+body.cameraColor #studio #tiles .tile :is(.cutout,video){filter:none!important}
+body.cameraMono #studio #tiles .tile :is(.cutout,video){filter:grayscale(1) contrast(1.11)!important}
+body.cameraColor #studio #tiles .tile .mask svg{filter:none}
+@media(max-width:620px){
+ #studio .tools button{flex:1 0 27%;font-size:14px}
+}
