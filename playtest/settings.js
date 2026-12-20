@@ -1,6 +1,6 @@
 import {games, summarize} from '../graphogram/games/signals.js?v=1'
 import {loadRows} from '../graphogram/games/responses.js?v=1'
-import {guides} from './guide.js'
+import {guides} from './guide.js?v=2'
 import {pair, connection, disconnect} from './ai.js'
 
 const make=(tag,text,cls)=>{
@@ -52,6 +52,9 @@ function results(panel,id) {
  const report=make('a','Host a playtest or review all results →')
  report.href='./results.html'
  panel.append(report)
+ const checks=make('a','Browser checks ↗')
+ checks.href='https://github.com/kggalvin/gamebrain/blob/main/docs/checks.md'
+ panel.append(make('br'),checks)
 }
 function details(rate){
  const id=rate.dataset.rate, guide=guides[id], row=rate.closest('li, tr')

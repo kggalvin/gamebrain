@@ -1,5 +1,5 @@
 import {parts,role,loop,verbs,countIn,cutOrder} from './repertoire.mjs?v=4'
-import {spread,inks} from './collage.js?v=4'
+import {spread,inks} from './collage.js?v=5'
 const tau=Math.PI*2
 const films=new Map()
 export function clearCuts(){films.clear()}

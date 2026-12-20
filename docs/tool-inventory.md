@@ -44,6 +44,21 @@ Source paths refer to the browser implementations. The last column lists propose
 | Semantic Systems | Treat tags as creative suggestions. A performer can reject the interpretation or hold a cue. |
 | Witches Brew | The [Morphazoid instrument](https://morphazoid.com/witch.html) runs outside the call. Keep its survey in Play Test. |
 
+## AI task boundaries
+
+The [browser client](../playtest/ai.js) uses an optional temporary pairing. The [server task registry](../server/prompts.mjs) defines the fields, wording and reply limits. Keep the LiteLLM key and model selection on the server. A failed call must leave the controls and local rules playable.
+
+| Where | Input to a paired model | What the result can do |
+| --- | --- | --- |
+| Graphogram | A fictional role and the current message | Speak one short reply. |
+| Improv Studio and The Understudy | One exercise and the supplied line | Offer one playable line. |
+| Semantic Systems | A submitted line or a finished phrase from an opted-in live session | Suggest labels for tone, intent and story. Hold, Blackout and the live call stay under operator control. |
+| Dunno | The question and verified answer | Comment after the reveal. The deck determines the score. |
+| Games with AI cue | Game title and public phase | Display one direction on request. |
+| Design review | An aggregate brief selected for review | Propose one round to try and one replay test. A person reviews the proposal before any build changes. |
+
+Test every task with no pairing, a malformed reply and a timeout. Include a private vote and a camera frame in the test room. Verify that neither enters the model request.
+
 ## Reuse the production tools
 
 These are proposed connections. The public lobby does not itself authorize a stage device. The capability references below are the sibling projects’ own documents and protocol definitions. Live equipment still needs a separate test.

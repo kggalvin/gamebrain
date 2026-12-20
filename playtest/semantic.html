@@ -7,7 +7,7 @@
 <title>Semantic Systems · Play Test</title>
 <link rel="icon" href="./semantic.svg">
 <link rel="stylesheet" href="./semantic.css">
-<script type="module" src="./semantic.js"></script>
+<script type="module" src="./semantic.js?v=2"></script>
 <script type="module" src="../graphogram/games/feedback.js?v=2"></script>
 </head>
 <body>
@@ -75,7 +75,8 @@
  <h3 id="speechTitle">Speak in English</h3>
  <p>Your browser may send audio to its speech service. Get permission from everyone nearby. Leave out private details.</p>
  <p><b>Dictate once</b> fills in your next line for review.</p>
- <p><b>Live cues</b> automatically sends each finished phrase and its tags to the room. It uses local tags only. Stop with the listening button.</p>
+ <p><b>Live cues</b> automatically sends each finished phrase and its tags to the room. Local tags appear instantly. Stop with the listening button.</p>
+ <label id="liveOptIn" hidden><input type="checkbox" id="liveModel"> Also send my finished phrases to the paired AI server for this live session.</label>
  <p>This uses your microphone even when the call mic is off.</p>
  <div class="bar"><button type="button" data-close>Cancel</button><button id="once">Dictate once</button><button id="live" class="solid">Live cues</button></div>
 </dialog>

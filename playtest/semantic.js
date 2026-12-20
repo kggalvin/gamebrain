@@ -97,19 +97,21 @@ $('sound').onclick=async()=>{
   finally{$('sound').disabled=false}
 }
 
+let liveModel=false, lastRequest=-Infinity
 async function speakLine(line,automatic=false){
   const text=line.trim().slice(0,360)
   if(!text||(!room.host&&!connected))return
   const token=++revision,turn=crypto.randomUUID()
   send({kind:'line',turn,text})
-  if(automatic||!$('ai').checked){
+  if(automatic ? !liveModel || !configured() || performance.now()-lastRequest<3200 : !$('ai').checked){
     analysisStatus(automatic?'Live · Local tags':'')
     return
   }
+  if(automatic)lastRequest=performance.now()
   analysisStatus('Local tags · Asking AI…')
   let cue
   try{cue=aiTags(await ask('semantic',{text}))}catch{}
-  if(revision!==token||!$('ai').checked)return
+  if(revision!==token || (automatic ? !liveModel : !$('ai').checked))return
   if(cue)send({kind:'refine',turn,cue})
   analysisStatus(cue?'AI tags':'Local tags · AI unavailable')
 }
@@ -123,6 +125,7 @@ $('lines').onsubmit=e=>{
 const Speech=window.SpeechRecognition||window.webkitSpeechRecognition
 function stopSpeech(){
   if(!recognition)return
+  liveModel=false
   const previous=recognition
   recognition=null
   try{previous.abort()}catch{}
@@ -133,6 +136,8 @@ function stopSpeech(){
 function startSpeech(handsfree){
   $('speechDialog').close()
   stopSpeech()
+  liveModel=handsfree && configured() && $('liveModel').checked
+  $('liveModel').checked=false
   const speech=recognition=new Speech()
   speech.lang='en-US'
   speech.continuous=handsfree
@@ -156,7 +161,7 @@ function startSpeech(handsfree){
     stopSpeech()
     notice('Speech unavailable. Check microphone permission or type your line.')
   }
-  $('speak').textContent=handsfree?'Stop live mic':'Stop dictation'
+  $('speak').textContent=liveModel?'Stop live AI':handsfree?'Stop live mic':'Stop dictation'
   $('speak').classList.add('listening')
   notice('')
   try{speech.start()}catch{stopSpeech();notice('Speech could not start. Use the text input.')}
@@ -164,7 +169,11 @@ function startSpeech(handsfree){
 $('speak').onclick=()=>{
   if(recognition)stopSpeech()
   else if(!Speech)notice('Speech recognition is unavailable here. Type a line instead.')
-  else $('speechDialog').showModal()
+  else {
+    $('liveOptIn').hidden=!configured()
+    $('liveModel').checked=false
+    $('speechDialog').showModal()
+  }
 }
 $('once').onclick=()=>startSpeech(false)
 $('live').onclick=()=>startSpeech(true)

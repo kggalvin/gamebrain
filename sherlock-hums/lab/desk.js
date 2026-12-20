@@ -1,6 +1,6 @@
 import {stylePlate} from './identities.js?v=307e5605548a'
 import {acts,countIn,parts,book,role,verbs,words,clamp,fresh,visible,tick,action,instruction} from './repertoire.mjs?v=4'
-import {plate,clearCuts} from './plates.js?v=4'
+import {plate,clearCuts} from './plates.js?v=5'
 import {Tracker,safe} from './tracking.js?v=4'
 import {Room} from './room.js?v=3'
 import {mount,validCard} from './improv.js?v=3'

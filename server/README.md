@@ -17,7 +17,7 @@ node server/gateway.mjs
 ```
 
 3. In a second local terminal, use `cat` on the temporary file path printed by the adapter. Paste its **single-use code** into **AI** in [Play Test](https://kggalvin.github.io/gamebrain/playtest/). Use `http://127.0.0.1:8954` as the adapter address. A browser may request permission to access the local network. Check the site and adapter address first.
-4. Open a game in the paired tab. In Semantic Systems, open **Cue settings**, opt into AI for manual lines and send a short fictional line. The page indicates when model tags arrive. Automatic speech captions always use local tags.
+4. Open a game in the paired tab. In Semantic Systems, open **Cue settings**, opt into AI for manual lines and send a short fictional line. The page indicates when model tags arrive. Live cues use local tags immediately. You can opt into sending finished phrases for the current live session. The game limits those requests to one every 3.2 seconds. Stop live AI ends transcription. The next session starts with local tags only.
 5. Stop with Control+C. To pair another tab without restarting, run `kill -HUP PID` with the printed process ID and read the new file. The code expires after ten minutes or one successful pairing. Restarting revokes all temporary sessions.
 
 ## Configuration

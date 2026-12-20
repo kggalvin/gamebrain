@@ -7,13 +7,13 @@ const face = 'MediaPipe Face Landmarker runs in the browser. Manual controls wor
 const hand = 'MediaPipe Hand Landmarker tracks a fingertip locally. A pointer works too.'
 const stage = 'The host runs the rules. PeerJS and WebRTC carry the room, with optional camera and mic.'
 const cards = '48 exercise cards with rules and prompts. Add an exercise or use a built-in one.'
-const offer = 'A local partner can give an offer. The model prompt asks for one short reply that builds on the exercise and your line.'
+const offer = 'Use a rule-based partner or a browser language model where available. The model prompt asks for one short reply that builds on the exercise and your line.'
 
 export const guides = {
   graph: guide(
     ['Drag YOU around the circle.', 'Tap a player to connect. Tap again to disconnect.', 'Use the mic or type to an agent.'],
     ['PeerJS and WebRTC route voice links. Canvas draws the view. MediaPipe Selfie Segmentation cuts out camera backgrounds.',
-      'Local options include Vosk for speech, SmolLM2 for a short in-character answer and recorded voice clips.', gateway],
+      'Local options include Vosk for speech, SmolLM2 135M through Wllama for a short in-character answer and recorded voice clips.', gateway],
     ['Preview who can hear you before the mic opens. Count unintended connections.', 'Compare dragging with two large step buttons on a phone.']),
   hmm: guide(
     ['Read your role.', 'Compare the witness clue with the objects people claim.', 'Vote for the killer.'],
@@ -37,7 +37,7 @@ export const guides = {
     ['Play the same three notes with paired and crossed fingers. Ask which mapping was easier to repeat.']),
   assemblage: guide(
     ['Pick an experiment.', 'Try the controls or turn on your camera.', 'Invite someone and trade turns.'],
-    [lab, 'Canvas draws twelve experiments. Each loads only the tracking it uses. The Understudy can use a language model.'],
+    [lab, 'Canvas draws twelve experiments, including photo collage and Night press. Each loads only the tracking it uses. The Understudy can use a language model.'],
     ['Let the next player choose the experiment. Check that the call and camera survive every switch.']),
   doll: guide(
     ['Show a hand or drag a control point.', 'Move the palm to carry the puppet.', 'Lift individual fingers to pull its strings.'],
@@ -73,7 +73,7 @@ export const guides = {
     ['Check a spectator screen for leaked roles during the first night.', 'Compare timed discussion with a ready vote.']),
   semantic: guide(
     ['Type a line or dictate it.', 'Send it to cue the room.', 'Try tones, Hold and Blackout.'],
-    [lab, 'Text rules tag tone, intent and story. Web Audio and color follow the tags. The model receives a submitted line and returns a small set of labels.', gateway, 'Live speech cues use local tags. Browser dictation may use a speech service.'],
+    [lab, 'Text rules tag tone, intent and story. Web Audio and color follow the tags. The model receives a submitted line and returns a small set of labels.', gateway, 'Live speech uses immediate local tags. You can opt into AI for a single live session. The browser may use a speech service.'],
     ['Read the same line twice with different intentions. Ask the actor which cue fit.', 'Compare audience reactions to immediate and slow color changes.']),
   charades: guide(
     ['Use the deck or add your own prompts.', 'Act out your prompt in silence.', 'Everyone else guesses aloud or types.'],
@@ -85,7 +85,7 @@ export const guides = {
     ['Compare a silent host with spoken questions. Count missed deadlines.', 'Ask players to explain one surprising answer after the round.']),
   specimen: guide(
     ['After 3, 2, 1, hold the expression or tap Print.', 'Collect all five pieces.', 'Drag the face and pick an action.'],
-    [lab, face, 'Canvas cuts pieces from video or paper. The captures stay in browser memory during the assembly.'],
+    [lab, face, 'Canvas cuts pieces from video or paper. When tracking fails, center your face and tap Print. Crops stay in memory during the assembly.'],
     ['Compare the countdown with a shutter flash. Count early poses.', 'Ask another player to guess the action from the assembled face.']),
   twins: guide(
     ['Open your mouth or hold Open.', 'Close when your partner opens.', 'Pass the note back and forth.'],
