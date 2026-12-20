@@ -1,4 +1,4 @@
-import {stringCamera} from './string-camera.js?v=307e5605548a'
+import {stringCamera} from './string-camera.js?v=doll3'
 import {Duet} from './duet.js?v=307e5605548a'
 
 import {Hands,empty} from './routes.mjs?v=307e5605548a'
@@ -7,7 +7,9 @@ export function session(ui,sound,drawn){
  const dialog=$('dialog')
  const video=id=>$(id).querySelector('video')
  const label=(id,text)=>$('name-'+(ui.localFirst?(side===id?'left':'right'):id)).textContent=text
- let muted=false,doublePaper=false,tracker=new Hands()
+ const Tracker=ui.Tracker||Hands
+ const solo=ui.solo||'Solo · Mirror partner'
+ let muted=false,doublePaper=false,tracker=new Tracker()
  let duet,side='left',remote='right',liveCam=false,local=drawn('left'),other=empty(),otherAt=0,drawing=true
  function status(message){$('status').textContent=message}
  function pressed(id,on,word){
@@ -15,18 +17,18 @@ export function session(ui,sound,drawn){
   $(id).textContent=word+(on?' on':' off')
  }
  async function audible(force=false){
-  if(!force&&muted)return
+  if(!sound||!force&&muted)return
   if(!force&&sound.enabled&&sound.ctx?.state==='running')return
   try{await sound.enable();pressed('sound',true,'Sound')}
   catch{status('Tap Sound to enable audio.')}
  }
  function stopTracking(){
-  liveCam=false;tracker=new Hands();local=drawn(side,doublePaper);ui.reset()
+  liveCam=false;tracker=new Tracker();local=drawn(side,doublePaper);ui.reset()
  }
  function stream(id,stream){
   const v=video(id)
   if(v.srcObject!==stream)v.srcObject=stream
-  v.muted=id===side
+  v.muted=!sound||id===side
   v.hidden=!stream?.getVideoTracks().length
   if(stream)v.play().catch(()=>{})
   if(id!==side)return
@@ -37,7 +39,8 @@ export function session(ui,sound,drawn){
   }
  }
  function track(hands,labels){
-  tracker.read(hands,labels)
+  const visible=tracker.read(hands,labels)
+  return ui.Tracker?visible:hands
  }
  $('mask').onchange=()=>duet.mesh.camera?.feed.setMode($('mask').value)
  function setup(){
@@ -48,8 +51,12 @@ export function session(ui,sound,drawn){
       status(message)
     }),
     media(m){
-      pressed('mic',m.mic,'Mic');pressed('camera',m.cam,'Camera')
-      $('mic').disabled=$('camera').disabled=m.busy
+      if(sound){
+        pressed('mic',m.mic,'Mic')
+        $('mic').disabled=m.busy
+      }
+      pressed('camera',m.cam,'Camera')
+      $('camera').disabled=m.busy
       if(m.error)status(m.error)
     },
     stream,mediaStatus(s){if(s==='failed')status('Restoring video…');if(s==='connected')status('Duet · '+duet.room)},
@@ -80,13 +87,13 @@ export function session(ui,sound,drawn){
     route:ui.route,note:ui.note,
     end(reason){
       stopTracking();local=drawn('left',doublePaper);dialog.close()
-      sound.mute();pressed('sound',false,'Sound')
+      if(sound){sound.mute();pressed('sound',false,'Sound')}
       for(const id of ['left','right']){video(id).srcObject=null;video(id).hidden=true}
       side='left';remote='right';other=empty();drawing=true;ui.reset()
       label(side,'You');label(remote,'Mirror')
       $('copy').hidden=$('leave').hidden=true
       $('join').hidden=$('host').hidden=false
-      status(reason||'Solo · Mirror partner')
+      status(!sound&&reason==='Partner left. Camera and mic off.'?'Partner left. Camera off.':reason||solo)
       if(!leaving)setup()
       history.replaceState(null,'',location.pathname+location.search)
     }
@@ -122,16 +129,16 @@ export function session(ui,sound,drawn){
   catch{status('Share code '+duet.room)}
  }
  $('leave').onclick=()=>duet.end()
- $('sound').onclick=()=>{
+ if(sound)$('sound').onclick=()=>{
   muted=!!sound.enabled
   if(muted){sound.mute();pressed('sound',false,'Sound')}else audible(true)
  }
- $('mic').onclick=()=>duet.mesh.toggleMic()
+ if(sound)$('mic').onclick=()=>duet.mesh.toggleMic()
  $('camera').onclick=()=>{if(!liveCam)audible();duet.mesh.toggleCam()}
  let leaving=false
- window.addEventListener('pagehide',()=>{leaving=true;duet.end();sound.close()})
+ window.addEventListener('pagehide',()=>{leaving=true;duet.end();sound?.close()})
  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
- document.addEventListener('visibilitychange',()=>{if(document.hidden&&sound.enabled){sound.mute();pressed('sound',false,'Sound')}})
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&sound?.enabled){sound.mute();pressed('sound',false,'Sound')}})
  if(/^#[A-Z]{3}$/i.test(location.hash))askJoin(location.hash.slice(1))
 
  $('color').onclick=()=>{
@@ -142,13 +149,14 @@ export function session(ui,sound,drawn){
  return {
   audible,send:data=>duet.send(data),get host(){return duet.host},get paired(){return duet.paired},
   get local(){return local},
+  get two(){return doublePaper},
   paper(two){
     doublePaper=two
-    local=drawn(side,two)
+    if(!liveCam)local=drawn(side,two)
     ui.reset()
   },
   read(now){
-    if(liveCam)local=tracker.current(now)
+    if(liveCam)local=tracker.current(now,doublePaper)
     return {side,remote,liveCam,local,drawing,other:now-otherAt<650?other:empty()}
   }
  }

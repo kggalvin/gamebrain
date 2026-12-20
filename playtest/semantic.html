@@ -6,8 +6,8 @@
 <meta name="referrer" content="no-referrer">
 <title>Semantic Systems · Game Deck</title>
 <link rel="icon" href="./semantic.svg">
-<link rel="stylesheet" href="./semantic.css">
-<script type="module" src="./semantic.js?v=3"></script>
+<link rel="stylesheet" href="./semantic.css?v=4">
+<script type="module" src="./semantic.js?v=4"></script>
 <script type="module" src="../graphogram/games/feedback.js?v=4"></script>
 </head>
 <body>
@@ -41,11 +41,11 @@
    </nav>
   </section>
   <section aria-label="Scene cues" id="score">
-   <div class="bar"><h2>Scene cues</h2><span id="mode">Live · 00</span></div>
-   <dl aria-live="polite" aria-atomic="true">
-    <div><dt>Tone</dt><dd><span id="tone">Neutral</span><span id="mark" aria-hidden="true">◌</span></dd></div>
-    <div><dt>Intent</dt><dd id="intent">Tell</dd></div>
-    <div><dt>Story</dt><dd id="story">Pause</dd></div>
+   <div class="bar"><h2 id="cueTitle">Scene cues</h2><span id="mode">Live · 00</span></div>
+   <dl>
+    <div><dt>Tone <small id="toneClue"></small></dt><dd><span id="tone">Neutral</span><span id="mark" aria-hidden="true">◌</span></dd></div>
+    <div><dt>Intent <small id="intentClue"></small></dt><dd id="intent">Tell</dd></div>
+    <div><dt>Story <small id="storyClue"></small></dt><dd id="story">Pause</dd></div>
    </dl>
    <div id="caption">
     <small id="speaker">Last line</small>
@@ -59,10 +59,14 @@
   <button id="send" class="solid">Send + cue</button>
  </form>
  <footer>
-  <span id="analysis" role="status">Local tags</span>
+  <div role="status"><span id="speechState"></span><span id="analysis">Local tags</span></div>
   <button id="settings" aria-haspopup="dialog">Cue settings</button>
  </footer>
- <p class="hint">Send shares your line and its scene tags. Camera and mic are separate. Hold and Blackout leave calls live.</p>
+ <p class="hint">Send shares your line and tags. Hold and Blackout leave calls live.</p>
+ <section id="recent" aria-label="Recent lines" hidden>
+  <div class="bar"><h2>Recent lines</h2><button id="clear" class="bare">Clear on this device</button></div>
+  <ol id="history"></ol>
+ </section>
 </main>
 
 <dialog id="door" aria-labelledby="joinLabel">
@@ -75,14 +79,14 @@
  <h3 id="speechTitle">Speak in English</h3>
  <p>Your browser may send audio to its speech service. Get permission from everyone nearby. Leave out private details.</p>
  <p><b>Dictate once</b> fills in your next line for review.</p>
- <p><b>Live cues</b> automatically sends each finished phrase and its tags to the room. Local tags appear instantly. Stop with the listening button.</p>
+ <p><b>Live cues</b> previews words here and sends each finished phrase and its tags to the room. Listening resumes after pauses until you stop it.</p>
  <label id="liveOptIn" hidden><input type="checkbox" id="liveModel"> Also send my finished phrases to the paired AI server for this live session.</label>
  <p>This uses your microphone even when the call mic is off.</p>
  <div class="bar"><button type="button" data-close>Cancel</button><button id="once">Dictate once</button><button id="live" class="solid">Live cues</button></div>
 </dialog>
 <dialog id="options" aria-labelledby="optionsTitle">
  <div class="bar"><h3 id="optionsTitle">Cue settings</h3><button data-close>Done</button></div>
- <p>These tags are creative guesses about a line. They do not assess anyone’s feelings. Camera frames and call audio do not drive the tags.</p>
+ <p>Tags are creative guesses about a line. Local clues show the words that influenced each tag. If AI updates the tags, compare its choices with the local ones.</p>
  <label><input id="ai" type="checkbox"> AI for lines I send manually</label>
  <p id="aiHelp"></p>
  <label><input id="mono" type="checkbox"> Black and white video</label>

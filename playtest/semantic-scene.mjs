@@ -25,14 +25,14 @@ export function aiTags(raw) {
 }
 
 // Small English fallback. Use the last matching beat in a line, e.g. "lost, then found".
-function beat(line, choices, fallback) {
-  let last=-1
+function beat(line, choices) {
+  let hit
   for (const [key,phrases] of Object.entries(choices)) {
     for (const match of line.matchAll(phrases)) {
-      if (match.index>last) { last=match.index; fallback=key }
+      if (!hit || match.index>hit.index) hit={key,word:match[0],index:match.index}
     }
   }
-  return fallback
+  return hit
 }
 const emotion={
   tension:/\b(uneasy|afraid|scared|fear|terrified|frighten\w*|nervous|anxious|panic\w*|trapped|worry|worried|danger\w*|risk\w*|help|hide|hurry|beware|watch out|run|trouble|faster|careful)\b/g,
@@ -50,21 +50,39 @@ const story={
   reunion:/\b(reun\w*|welcome back|home again|came back|meet again|together again|you.re back|see you again|return\w*|forgive\w*|made up)\b/g,
   departure:/\b(leav\w*|left|depart\w*|go away|flew away|goodbye|farewell|exit\w*|until next time|journey|set sail)\b/g
 }
-export function localTags(text) {
-  const line=text.toLowerCase().replaceAll('’',"'")
-  let intent='tell'
-  if (/\b(beware|danger\w*|warn\w*|watch out|careful|look out|run|hide|stop|hurry|duck)\b/.test(line)) intent='warn'
-  else if (/\b(no|never|won't|refuse\w*|can't|cannot|don't|disagree)\b/.test(line)) intent='refuse'
-  else if (/\b(promise\w*|swear|vow|i will|i'll|we'll|guarantee)\b/.test(line)) intent='promise'
-  else if (/\b(let's|let us|join me|join us|welcome|come in|come here|shall we|please|would you like|invite\w*)\b/.test(line)) intent='invite'
-  else if (line.includes('?') || /^(who|what|when|why|where|which|how|can|could|is|are|do|did)\b/.test(line)) intent='ask'
-  const action=beat(line,story,'pause')
+const speechActs=[
+  ['warn',/\b(beware|danger\w*|warn\w*|watch out|careful|look out|run|hide|stop|hurry|duck)\b/],
+  ['refuse',/\b(no|never|won't|refuse\w*|can't|cannot|don't|disagree)\b/],
+  ['promise',/\b(promise\w*|swear|vow|i will|i'll|we'll|guarantee)\b/],
+  ['invite',/\b(let's|let us|join me|join us|welcome|come in|come here|shall we|please|would you like|invite\w*)\b/],
+  ['ask',/^(who|what|when|why|where|which|how|can|could|is|are|do|did)\b|\?/]
+]
+
+// Select the cue and its visible evidence in one pass.
+export function localReading(text) {
+  const line=text.trim().toLowerCase().replaceAll('’',"'")
+  const quote=word=>'“'+word+'”'
+  const beatHit=beat(line,story)
+  const action=beatHit?.key||'pause'
+  const act=speechActs.find(([,pattern])=>pattern.test(line))
+  const intent=act?.[0]||'tell'
   const base={loss:'sorrow',conflict:'tension',reunion:'joy',discovery:'wonder'}[action]
-  const mood=line.replace(/\b(?:not|no longer|never) (?:so |very |really )?(afraid|anxious|angry|scared|sad|happy|safe)\b/g,
-    (_,word)=>word==='happy'?'sad':word==='safe'?'anxious':'calm')
-  const tone=beat(mood,emotion,base || (intent==='warn'?'tension':intent==='ask'?'wonder':'neutral'))
-  return {tone,intent,story:action}
+  const mood=beat(line,emotion)
+  let tone=mood?.key||base||(intent==='warn'?'tension':intent==='ask'?'wonder':'neutral')
+  let reason=mood?quote(mood.word):base?'From '+action:tone==='neutral'?'No match':'From '+intent
+  if(mood&&/^(afraid|anxious|angry|scared|sad|happy|safe)$/.test(mood.word)){
+    const negation=line.slice(0,mood.index).match(/\b(?:not|no longer|never) (?:so |very |really )?$/)
+    if(negation){
+      tone=mood.word==='happy'?'sorrow':mood.word==='safe'?'tension':'calm'
+      reason=quote(negation[0]+mood.word)
+    }
+  }
+  return {
+    cue:{tone,intent,story:action},
+    clues:{tone:reason,intent:act?quote(line.match(act[1])[0]):'Statement',story:beatHit?quote(beatHit.word):'No match'}
+  }
 }
+export const localTags=text=>localReading(text).cue
 
 export function startScore() {
   return {seq:0, mode:'live', cue:resting, next:resting, last:null}

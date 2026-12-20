@@ -1,5 +1,5 @@
 import {Room} from './room.js?v=3'
-import {mount,validCard} from './improv.js?v=3'
+import {mount,validCard} from './improv.js?v=5'
 
 const $=id=>document.getElementById(id)
 const tiles=new Map()
@@ -54,10 +54,17 @@ function roster(ids){
    const {el,cap}=tile(id)
    el.classList.toggle('self',id===room.id)
    cap.textContent=i+1+(id===room.id?' · You':'')
+   if(id===room.id&&!el.querySelector('.preview')){
+     const preview=document.createElement('button')
+     preview.className='preview'
+     preview.textContent='Turn on camera'
+     preview.onclick=()=>$('cam').click()
+     el.append(preview)
+   }
    $('people').append(el)
  })
  $('people').dataset.count=ids.length
- $('network').textContent=room.code?ids.length+' / 5':'Solo · 1–5'
+ $('network').textContent=room.code?ids.length+' / 5':'Solo'
  if(state)course.update(state,ids.length,false)
  if(room.host&&state&&ids.length>1)room.emit('frame',{revision,value:state})
 }
@@ -74,6 +81,11 @@ function setup(){
        $(id).setAttribute('aria-pressed',on)
        $(id).textContent=(id==='cam'?'Camera':'Mic')+(on?' on':' off')
        $(id).disabled=busy
+     }
+     const preview=$('people').querySelector('.preview')
+     if(preview){
+       preview.hidden=cam
+       preview.disabled=busy
      }
      if(error||mediaError)notice(error)
      mediaError=error

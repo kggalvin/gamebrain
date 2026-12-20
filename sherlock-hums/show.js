@@ -1,12 +1,12 @@
 import {AntVoices} from './earshot.mjs?v=e1652c58446c'
 import {inNest,nestIndex} from './colony.mjs?v=307e5605548a'
 import {rooms,roomIndex} from './scenes.mjs?v=cr2'
-import {FilmStage,foley} from './cinema-stage.js?v=cr2'
+import {FilmStage,foley} from './cinema-stage.js?v=cr3'
 import {StageCameras,portraitFeed} from './stage-camera.js?v=cr2'
 import {Parlour} from './parlour.js?v=cr2'
-import * as bill from './playbill.js?v=cr2'
+import * as bill from './playbill.js?v=cr3'
 import {publicMurder} from './murder.mjs?v=307e5605548a'
-import {call,disconnect} from './transport.js?v=cr2'
+import {call,disconnect} from './transport.js?v=cr3'
 import {Voices,greetings} from './voices.js?v=96dde2dd0d50'
 import {Mesh} from './mesh.js?v=e1652c58446c'
 import {Choir} from './choir.js?v=96dde2dd0d50'
@@ -19,7 +19,7 @@ const wire=document.documentElement.hasAttribute('data-wire')
 // Register controls immediately, even when the portrait mesh is still in flight.
 let cameras,parlour,filmStage
 import {fetchEdition} from './bulletin.mjs?v=cr2'
-import {scripts,programmeOrder} from './cinema.mjs?v=cr2'
+import {scripts,programmeOrder} from './cinema.mjs?v=cr3'
 const piece=document.documentElement.dataset.piece
 const farm=document.documentElement.hasAttribute('data-ants')
 const chooser=farm?'ants':piece||(wire?'murder':'mystery')

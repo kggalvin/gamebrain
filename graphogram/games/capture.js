@@ -13,7 +13,7 @@ const safe=new Set(`host join demo solo start leave invite inviteAI invitePerson
   jamPower jamMonitor jamPreset jamTest mode mask palette extra extra-left extra-right swap echo
   playShapes input scene film filmMove roomSets pickSet resetProps bulletin fetchNews
   surprise expand size treatment another return edit discard send hold blackout once live output mono
-  enable full line swap spot clear`.split(/\s+/))
+  enable full line swap spot clear filmHair newsWindow section`.split(/\s+/))
 
 function action(control,game) {
   const {dataset,id}=control

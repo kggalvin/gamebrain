@@ -1,4 +1,4 @@
-import {plates,art} from './green-wear-art.js'
+import {plates,art} from './green-wear-art.js?v=2'
 
 const ns='http://www.w3.org/2000/svg'
 export const wearables=['Glasses','Moustaches','Hair','Hats','Clothes','Props'].flatMap(name=>

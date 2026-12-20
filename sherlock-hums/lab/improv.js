@@ -43,14 +43,34 @@ export function mount(root,send,n,prompt,{studio=false}={}){
    root.append(library)
    library.append(index)
    index.insertAdjacentHTML('afterbegin','<form method="dialog"><button aria-label="Close exercise index">×</button></form>')
-   $('pass').textContent='Shuffle'
+   $('pass').textContent='Pick a random match'
    $('matches').before($('pass'))
    $('speak').insertAdjacentHTML('beforebegin','<button id="human" aria-pressed="false">Humans only</button>')
    $('human').onclick=()=>start(current.card,!current.humanOnly)
-   lineInput.placeholder='Your line (optional)'
-   $('partner').nextElementSibling.textContent='Pass anytime. The cast sees your lines and the exercises you play.'
+   lineInput.placeholder='Or type your reply'
+   $('title').insertAdjacentHTML('afterend','<h4 class="step" id="taskLabel">Your task</h4>')
+   $('task').nextElementSibling.id='alternate'
+   $('answer').before(Object.assign(document.createElement('h4'),{id:'cueLabel',className:'step'}))
+   $('offers').insertAdjacentHTML('beforebegin','<p id="respond"></p>')
+   const options=document.createElement('details')
+   options.id='options'
+   options.innerHTML='<summary>Partner settings</summary><div class="choices"></div>'
+   $('partner').nextElementSibling.remove()
+   root.querySelector('.catalogue>div').append(options)
+   options.querySelector('.choices').append($('human'),$('ai'))
+   options.append($('partner'),$('alternate'))
    $('speak').textContent='Read aloud'
+   $('cueLabel').after($('speak'))
+   lineInput.oninput=()=>updateButton()
+   $('indexTitle').textContent='Choose an exercise'
+   search.placeholder='Find a game, skill or teacher'
+   filter.options[0].textContent='All collections'
    $('ai').textContent='On-device AI'
+ }
+ function updateButton(){
+   if(!studio)return
+   $('nextOffer').textContent=working?'Waiting…':lineInput.value.trim()?'Send reply →':current?.humanOnly?'Next turn →':'Next cue →'
+   $('nextOffer').disabled=working
  }
  function listCards(){
    list.replaceChildren()
@@ -62,7 +82,7 @@ export function mount(root,send,n,prompt,{studio=false}={}){
      filtered.push(c)
      const b=document.createElement('button'),small=document.createElement('small')
      b.textContent=c.name
-     small.textContent=c.focus+' · solo / '+c.min+'+'
+     small.textContent=c.focus+' · Solo or '+c.min+'+ players'
      b.append(small);b.onclick=()=>start(c);list.append(b)
    }
    $('matches').textContent=filtered.length?filtered.length+(filtered.length===1?' exercise':' exercises'):'No matches'
@@ -112,6 +132,7 @@ export function mount(root,send,n,prompt,{studio=false}={}){
  function partner(){
    const humans=!!current?.humanOnly
    $('ai').textContent=session?.paired||(!session&&configured())?'Paired AI':'On-device AI'
+   if(studio)$('options').querySelector('summary').textContent='Partner settings · '+(humans?'People only':session?.paired?'Paired AI':session?'On-device AI':'Scripted')
    $('ai').disabled=humans||(!session&&!configured()&&!window.LanguageModel)
    $('ai').setAttribute('aria-pressed',!!session)
    $('partner').textContent=humans?'Take turns. No generated offers.':session?.paired?'Paired AI receives the exercise and your next line.':session?'On-device AI partner':configured()?'Enable paired AI to share the exercise and your next line with the server.':
@@ -153,7 +174,7 @@ export function mount(root,send,n,prompt,{studio=false}={}){
    publicLine('improv',line)
    let cue=v.humanOnly?'':reply(v.card,v.beat,line).slice(0,250)
    if(model&&!v.humanOnly){
-     working=true;$('partner').textContent='Thinking…'
+     working=true;updateButton();$('partner').textContent='Thinking…'
      const finish=model.paired?null:beginAI('improv')
      try{
        const out=await model.prompt([$('task').textContent,v.cue,line||'Offer a change.'].join('\n'),{signal:AbortSignal.timeout(12000)})
@@ -164,11 +185,12 @@ export function mount(root,send,n,prompt,{studio=false}={}){
        finish?.('error','browser')
        if(alive&&model===session)$('partner').textContent='Using a rule-based offer this turn.'
      }
-     working=false
+     working=false;updateButton()
    }
    if(alive&&current===v&&session===model){
      send({card:v.card,beat:v.beat+1,line,cue,humanOnly:!!v.humanOnly})
      if(lineInput.value.trim()===line)e.target.reset()
+     updateButton()
    }
  }
  return {
@@ -178,6 +200,10 @@ export function mount(root,send,n,prompt,{studio=false}={}){
    change:shuffle,
    update(v,count=n,audible=true){
      if(!validCard(v))return
+     if(studio&&current?.card.name!==v.card.name){
+       lineInput.value=''
+       $('alternate').open=false
+     }
      const modeChanged=!!current?.humanOnly!==!!v.humanOnly
      current=v
      if(modeChanged)resetModel()
@@ -190,8 +216,14 @@ export function mount(root,send,n,prompt,{studio=false}={}){
      $('answer').textContent=v.cue?'Understudy — '+v.cue:''
      if(studio){
        $('human').setAttribute('aria-pressed',!!v.humanOnly)
-       $('nextOffer').textContent=v.humanOnly?'Next turn':'Next offer'
-       if(v.humanOnly)$('answer').textContent='Turn '+(v.beat+1)
+       $('human').textContent=v.humanOnly?'Add a scene partner':'People only'
+       $('taskLabel').textContent=solo?'Your task':'Group task'
+       $('respond').textContent=v.humanOnly?'Take turns acting it out.':'Respond out loud or act it out. Then tap Next cue.'
+       $('line').textContent=v.line?'Last reply · '+v.line:''
+       $('cueLabel').textContent=v.humanOnly?'Turn '+(v.beat+1):'Partner says · '+v.beat
+       $('answer').textContent=v.humanOnly?'Play the scene together.':v.cue
+       $('speak').hidden=v.humanOnly
+       updateButton()
      }
      prompt(c.name,$('task').textContent,v.beat?v.cue:'')
      if(audible)speak(!v.beat?$('task').textContent:v.humanOnly?v.line:v.cue)

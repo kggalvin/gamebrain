@@ -1,5 +1,5 @@
 import {rooms,objects} from './scenes.mjs?v=cr2'
-import * as film from './cinema.mjs?v=cr2'
+import * as film from './cinema.mjs?v=cr3'
 import * as ants from './colony.mjs?v=307e5605548a'
 import * as murder from './murder.mjs?v=307e5605548a'
 // The Bureau never receives media. It responds to player choices, reactions and elapsed time.

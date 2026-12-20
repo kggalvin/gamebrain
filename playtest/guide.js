@@ -24,8 +24,8 @@ export const guides = {
     ['A separate solo instrument on Morphazoid. Use touch or a mouse and speakers. No camera, mic or language model.', 'Return to Game Deck to leave feedback.'],
     ['Show a single curved stroke near the ladle. Time the first sound.', 'Try stirring by holding one spot for players with limited reach.']),
   green: guide(
-    ['Turn on your camera. Pick one of 24 sets, such as the newsroom.', 'Drag and resize yourself. Try a hat, glasses or a moustache.', 'Pass a prop to a friend. Line up the cast, swap places or spotlight one person.'],
-    ['One to five players share a stage over PeerJS and WebRTC. The mic is optional.', 'MediaPipe cuts out the background and tracks facial landmarks locally with Face Landmarker. A fallback crop can include some background. More than 15 accessories include hats, glasses and clothes. No chat model.'],
+    ['Turn on your camera. Pick one of 90 sets, such as the newsroom.', 'Drag and resize yourself. Try a hat, glasses or a moustache.', 'Pass a prop to a friend. Line up the cast, swap places or spotlight one person.'],
+    ['One to five players share a stage over PeerJS and WebRTC. The mic is optional.', 'MediaPipe cuts out the background and tracks facial landmarks locally with Face Landmarker. A fallback crop can include some background. 30 accessories include museum photographs and theatrical wigs. No chat model.'],
     ['Pass one prop around the cast. Watch for missed handoffs.', 'Try a hat and glasses together. Check the fit when you lean or turn.']),
   shape: guide(
     ['Turn on the camera.', 'Fit the outline before the snap.', 'In Tag, take turns making the next outline.'],
@@ -33,7 +33,7 @@ export const guides = {
     ['Compare the snap heard on two phones with the frame that scores.', 'Try the same outline seated, standing and in low light.']),
   film: guide(
     ['Pick a scene and press Read solo or Direct.', 'Press Action. Read the big line and play the italic direction.', 'In comedy, choose the next move. Use Back to try another.'],
-    [stage, '15 scripts, layered photos, MediaPipe face fitting and Web Audio effects. The news desk masks the background and keeps your clothes and hair. Weather scenes can fetch a city forecast from Open-Meteo.'],
+    [stage, '15 scripts, layered photos, MediaPipe face fitting and Web Audio effects. Live from My House has two anchors. The director can put a cast member in the inset with Shot. Change Hair for a wig. Weather scenes can fetch a city forecast from Open-Meteo.'],
     ['Place lines near the camera. Compare eye contact between takes.', 'Let one actor call for a pause without losing the current line.']),
   strings: guide(
     ['Turn on sound.', 'Show your hands or drag a dot.', 'Stretch a line, then pluck it.'],
@@ -44,8 +44,8 @@ export const guides = {
     [lab, 'Canvas draws twelve experiments, including photo collage and Night press. Each loads only the tracking it uses. The Understudy can use a language model.'],
     ['Let the next player choose the experiment. Check that the call and camera survive every switch.']),
   doll: guide(
-    ['Show a hand or drag a control point.', 'Move the palm to carry the puppet.', 'Lift individual fingers to pull its strings.'],
-    [duet, 'MediaPipe tracks two hands per camera. Canvas draws simulated joints. The middle finger controls the head, the outer pair the wrists and the other two the knees.'],
+    ['Show a hand or drag a control point. Choose + Hand for a second puppet.', 'Move the palm to carry the puppet.', 'Lift individual fingers to pull its strings.'],
+    ['Two cameras share silent video and hand positions over WebRTC. Mirror adds a stand-in.', 'MediaPipe tracks up to two hands per camera. Canvas draws simulated joints. The middle finger controls the head, the outer pair the wrists and the other two the knees.'],
     ['Try one lifted finger at a time. Record how often the wrong limb follows.', 'Cross hands in the middle to check for swapped puppets.']),
   trail: guide(
     ['Let your ant walk. Turn to change direction.', 'Switch on your mic to talk as you pass.', 'Leave a note for the next ant.'],
@@ -68,7 +68,7 @@ export const guides = {
     [stage, 'Six scripted acts use rotating roles, voice clips and a group vote. Stand-ins take turns by rule.'],
     ['Compare two short acts with the full run. Ask when players wanted to switch roles.']),
   improv: guide(
-    ['Choose an exercise.', 'Read its rule and play one turn.', 'Trade lines with a friend or ask for the next offer.'],
+    ['Choose an exercise.', 'Read its rule and play one turn.', 'Trade lines with a friend or tap Next cue.'],
     [lab, cards, offer, gateway],
     ['Try the same opening with a person and a model. Count replies that give the next actor something specific to do.', 'Test a one-minute version of a team exercise.']),
   mafia: guide(
@@ -76,7 +76,7 @@ export const guides = {
     [lab, 'Scripted seats fill the group to five to eight players. The host deals roles and sends each player an individual view. Code resolves the night and the vote.'],
     ['Check a spectator screen for leaked roles during the first night.', 'Compare timed discussion with a ready vote.']),
   semantic: guide(
-    ['Type a line or dictate it.', 'Send it to cue the room.', 'Try tones, Hold and Blackout.'],
+    ['Type a line or choose Speak, then Live cues.', 'Watch the tags change as you talk. The room gets the finished phrase.', 'Check recent lines and compare local clues with AI tags.'],
     [lab, 'Text rules tag tone, intent and story. Web Audio and color follow the tags. The model receives a submitted line and returns a small set of labels.', gateway, 'Live speech uses immediate local tags. You can opt into AI for a single live session. The browser may use a speech service.'],
     ['Read the same line twice with different intentions. Ask the actor which cue fit.', 'Compare audience reactions to immediate and slow color changes.']),
   charades: guide(

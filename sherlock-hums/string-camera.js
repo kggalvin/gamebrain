@@ -82,13 +82,13 @@ export function stringCamera(source,mode,onHands,onError){
    if(!portrait||mode!=='person')mask.clearRect(0,0,size,size)
    // The body segmenter often omits detached fingers. Include the palm and
    // each tracked finger, keeping the real camera texture inside the outline.
-   traceHands(mask,hands,false)
+   const visible=onHands(hands,labels)
+   traceHands(mask,visible??hands,false)
    mask.globalCompositeOperation='source-in'
    mask.drawImage(frame.canvas,0,0)
    mask.globalCompositeOperation='source-over'
    white(output)
    output.drawImage(mask.canvas,0,0)
-   onHands(hands,labels)
  }
  const stop=trackHands(v,paint,failed,prepare)
  setMode(mode)

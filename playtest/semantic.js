@@ -1,13 +1,16 @@
 import {Room} from '../sherlock-hums/lab/room.js?v=3'
 import {ask,configured} from './ai.js'
 import {publicLine} from './interaction.js'
-import {tones,aiTags,startScore,apply,conduct,stageCue,validFrame} from './semantic-scene.mjs'
+import {tones,tags,localReading,aiTags,startScore,apply,conduct,stageCue,validFrame} from './semantic-scene.mjs?v=4'
+import {speechSession} from './semantic-speech.mjs'
 import {Atmosphere,rosette} from './semantic-instruments.js'
 
 const $=id=>document.getElementById(id)
 const notice=msg=>$('notice').textContent=msg
 const music=new Atmosphere()
 const people=new Map()
+const recent=[]
+let preview=null
 let room,score,frame,recognition,connected=false,revision=0,mediaIssue=''
 
 function emit(){
@@ -22,8 +25,7 @@ function render(next){
   const root=document.body
   root.dataset.mode=frame.mode
   for (const [name,value] of [['ink',tone.ink],['wash',tone.hex],['line',tone.line]])root.style.setProperty('--'+name,value)
-  for (const key of ['tone','intent','story'])$(key).textContent=frame.cue[key]
-  $('mark').textContent=tone.mark
+  showCaption()
   $('mode').textContent=frame.mode+' · '+String(frame.seq).padStart(2,'0')
   for (const key of ['hold','blackout'])$(key).setAttribute('aria-pressed',frame.mode===key)
   if(frame.mode==='live'||frame.mode!==previous?.mode){
@@ -36,30 +38,75 @@ $('output').onchange=()=>{
   $('monitor').hidden=!$('output').checked
   emit()
 }
-function showCaption(seat,words){
-  $('speaker').textContent=seat?'Player '+seat+' · Last line':'Last line'
-  $('quote').textContent=words||'Type a line or speak to change the light and sound.'
-  $('quote').scrollTop=0
+// Only a committed frame drives the room, stage output and sound. Partial
+// speech temporarily replaces the score readout on this device alone.
+function showCaption(){
+  const line=preview||recent[0]
+  const held=!preview&&frame.mode!=='live'
+  const cue=preview?.cue||frame.cue
+  $('score').toggleAttribute('data-preview',!!preview)
+  $('cueTitle').textContent=preview?'Preview · only you':'Scene cues'
+  for(const key of ['tone','intent','story']){
+    $(key).textContent=cue[key]
+    $(key+'Clue').textContent=held||!line?'':line.model?'Local · '+line.cue[key]:line.clues[key]
+  }
+  $('mark').textContent=tones[cue.tone].mark
+  $('speaker').textContent=line?[line.speaker,preview?'Interim':line.model?'AI':'Local',held?'Queued':''].filter(Boolean).join(' · '):'Last line'
+  $('quote').setAttribute('aria-live',preview?'off':'polite')
+  $('quote').textContent=line?.text||'Type a line or speak to change the light and sound.'
+  $('quote').scrollTop=preview?$('quote').scrollHeight:0
+}
+function showHistory(){
+  $('recent').hidden=!recent.length
+  $('history').replaceChildren(...recent.map(line=>{
+    const li=document.createElement('li')
+    const label=document.createElement('b'),words=document.createElement('span'),summary=document.createElement('small')
+    label.textContent=line.speaker+(line.model?' · AI':' · Local')
+    words.textContent=line.text
+    const cue=line.model||line.cue
+    summary.textContent=[cue.tone,cue.intent,cue.story].join(' · ')
+    li.append(label,words,summary)
+    return li
+  }))
+}
+function clearLines(){
+  recent.length=0
+  showHistory()
+}
+$('clear').onclick=()=>{invalidate();clearLines();showCaption();analysisStatus()}
+function remember(line){
+  if(!Number.isInteger(line?.seat)||line.seat<1||line.seat>room.ids.length)return
+  if(typeof line.turn!=='string'||!/^[0-9a-f-]{1,40}$/.test(line.turn))return
+  const {seat,turn,text}=line
+  if(typeof text==='string'&&text.trim()&&text.length<=360){
+    const mine=room.ids[seat-1]===room.id
+    if(!mine){invalidate();analysisStatus()}
+    const speaker=(mine?'You · ':'')+'Player '+seat
+    recent.unshift({turn,seat,speaker,text,...localReading(text)})
+    recent.length=Math.min(recent.length,5)
+  }else if(recent[0]?.turn===turn&&recent[0].seat===seat){
+    recent[0].model=tags(line.model)
+  }else return
+  showHistory()
 }
 function publish(line){
   const view=validFrame(score)
+  if(line)remember(line)
   render(view)
-  if(line)showCaption(line.seat,line.text)
   if(room.ids.length>1)room.emit('frame',line?{...view,line}:view)
 }
 function accept(who,action){
   if(!apply(score,who,action))return
-  publish(action.kind==='line'?{seat:room.ids.indexOf(who)+1,text:action.text}:null)
+  const seat=room.ids.indexOf(who)+1,turn=action.turn
+  publish(action.kind==='line'?{seat,turn,text:action.text}:{seat,turn,model:score.next})
 }
 function receive(type,data,from){
   if(room.host&&type==='action')accept(from,data)
   if(!room.host&&type==='frame'&&from===room.ids[0]){
     const next=validFrame(data)
-    if(!next||next.seq<frame.seq)return
+    if(!next||next.seq<=frame.seq)return
+    if(data.line)remember(data.line)
     render(next)
-    const line=data.line
-    if(Number.isInteger(line?.seat)&&line.seat>0&&line.seat<=room.ids.length&&
-      typeof line.text==='string'&&line.text.length<=360)showCaption(line.seat,line.text)
   }
 }
 function send(action){
@@ -73,7 +120,7 @@ for (const key of ['hold','blackout'])$(key).onclick=()=>{
 }
 
 function analysisStatus(message){
-  $('analysis').textContent=message||($('ai').checked?'AI + local tags':'Local tags')
+  $('analysis').textContent=message||((recognition?liveModel:$('ai').checked)?'AI + local tags':'Local tags')
 }
 function settings(){
   const enabled=configured()
@@ -84,7 +131,7 @@ function settings(){
     'Set up the AI gateway in Game Deck to enable model tags. Local tags work without a model.'
   analysisStatus()
 }
-$('ai').onchange=()=>{revision++;analysisStatus()}
+$('ai').onchange=()=>{invalidate();analysisStatus()}
 $('settings').onclick=()=>{settings();$('options').showModal()}
 $('mono').onchange=()=>$('people').classList.toggle('mono',$('mono').checked)
 $('sound').onclick=async()=>{
@@ -98,24 +145,38 @@ $('sound').onclick=async()=>{
   finally{$('sound').disabled=false}
 }
 
-let liveModel=false, lastRequest=-Infinity, dictated=false
-async function speakLine(line,automatic=false){
+let liveModel=false, lastRequest=-Infinity, dictated=false, pendingModel
+function invalidate(){
+  clearTimeout(pendingModel)
+  return ++revision
+}
+function speakLine(line,automatic=false){
   const text=line.trim().slice(0,360)
   if(!text||(!room.host&&!connected))return
-  const token=++revision,turn=crypto.randomUUID()
+  const token=invalidate(),turn=crypto.randomUUID()
   send({kind:'line',turn,text})
   if(!automatic&&!dictated)publicLine('semantic',text)
-  if(automatic ? !liveModel || !configured() || performance.now()-lastRequest<3200 : !$('ai').checked){
-    analysisStatus(automatic?'Live · Local tags':'')
+  if(automatic ? !liveModel || !configured() : !$('ai').checked){
+    analysisStatus(automatic?'Local tags':'')
     return
   }
-  if(automatic)lastRequest=performance.now()
-  analysisStatus('Local tags · Asking AI…')
-  let cue
-  try{cue=aiTags(await ask('semantic',{text}))}catch{}
-  if(revision!==token || (automatic ? !liveModel : !$('ai').checked))return
-  if(cue)send({kind:'refine',turn,cue})
-  analysisStatus(cue?'AI tags':'Local tags · AI unavailable')
+  // Keep the existing live request rate, but let the last line in a
+  // burst get a reading instead of silently dropping it during cooldown.
+  async function refine(){
+    if(revision!==token)return
+    if(automatic)lastRequest=performance.now()
+    analysisStatus('Local tags · Asking AI…')
+    let cue
+    try{cue=aiTags(await ask('semantic',{text}))}catch{}
+    if(revision!==token || (automatic ? !liveModel : !$('ai').checked))return
+    if(cue)send({kind:'refine',turn,cue})
+    analysisStatus(cue?'AI tags':'Local tags · AI unavailable')
+  }
+  const delay=3200-(performance.now()-lastRequest)
+  if(automatic&&delay>0){
+    analysisStatus('Local tags · AI queued')
+    pendingModel=setTimeout(refine,delay)
+  }else refine()
 }
 $('lines').onsubmit=e=>{
   e.preventDefault()
@@ -127,48 +188,49 @@ $('lines').onsubmit=e=>{
 
 const Speech=window.SpeechRecognition||window.webkitSpeechRecognition
 function stopSpeech(){
-  if(!recognition)return
-  liveModel=false
-  const previous=recognition
-  recognition=null
-  try{previous.abort()}catch{}
-  $('speak').textContent='Speak'
-  $('speak').classList.remove('listening')
-  analysisStatus()
+  recognition?.stop()
 }
 function startSpeech(handsfree){
   $('speechDialog').close()
   stopSpeech()
   liveModel=handsfree && configured() && $('liveModel').checked
   $('liveModel').checked=false
-  const speech=recognition=new Speech()
-  speech.lang='en-US'
-  speech.continuous=handsfree
-  speech.interimResults=false
-  speech.onresult=e=>{
-    if(speech!==recognition)return
-    for(let i=e.resultIndex;i<e.results.length;i++){
-      const result=e.results[i]
-      if(!result.isFinal)continue
-      const text=result[0].transcript.trim()
+  lastRequest=-Infinity
+  recognition=speechSession(Speech,{
+    live:handsfree,
+    state:message=>$('speechState').textContent=message,
+    preview(words){
+      const text=words.slice(0,360)
+      preview=text?{speaker:'You',text,...localReading(text)}:null
+      showCaption()
+    },
+    final(text){
+      preview=null
       if(handsfree)speakLine(text,true)
       else{
         dictated=true
         $('words').value=[$('words').value,text].join(' ').trim().slice(0,360)
         $('words').focus()
       }
+    },
+    finish(reason){
+      if(liveModel)invalidate()
+      liveModel=false
+      recognition=null
+      preview=null
+      $('speechState').textContent=''
+      $('speak').textContent='Speak'
+      $('speak').classList.remove('listening')
+      if(reason)notice(reason)
+      showCaption()
+      analysisStatus()
     }
-  }
-  speech.onend=()=>{if(speech===recognition)stopSpeech()}
-  speech.onerror=()=>{
-    if(speech!==recognition)return
-    stopSpeech()
-    notice('Speech unavailable. Check microphone permission or type your line.')
-  }
+  })
   $('speak').textContent=liveModel?'Stop live AI':handsfree?'Stop live mic':'Stop dictation'
   $('speak').classList.add('listening')
   notice('')
-  try{speech.start()}catch{stopSpeech();notice('Speech could not start. Use the text input.')}
+  analysisStatus()
+  recognition.start()
 }
 $('speak').onclick=()=>{
   if(recognition)stopSpeech()
@@ -244,8 +306,10 @@ function roomControls(busy=false){
 }
 function setup(){
   connected=false
+  clearLines()
+  dictated=false
   score=startScore()
-  revision++
+  invalidate()
   room=new Room({
     roster,stream,receive,status:notice,
     media({mic,cam,busy,error}){
@@ -276,13 +340,12 @@ function setup(){
   },'gamebrain-semantic-v1')
   roster(room.ids)
   render(validFrame(score))
-  showCaption()
   roomControls()
 }
 function openRoom(code){
   stopSpeech()
   if(code)room.close('Joining…')
-  else{ score=startScore();render(validFrame(score));showCaption();revision++ }
+  else{ clearLines();score=startScore();render(validFrame(score));invalidate() }
   room.open(code)
   roomControls(true)
 }
@@ -309,5 +372,5 @@ if(/^[A-Z]{3}$/.test(code||'')){
   $('door').showModal()
   history.replaceState(null,'',location.pathname)
 }
-window.onpagehide=()=>{stopSpeech();revision++;room.close();resize.disconnect();music.close()}
+window.onpagehide=()=>{stopSpeech();invalidate();room.close();resize.disconnect();music.close()}
 window.onpageshow=e=>{if(e.persisted)location.reload()}

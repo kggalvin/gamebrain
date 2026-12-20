@@ -1,5 +1,5 @@
-import {places} from './green-places.js'
-import {wearables} from './green-wear.js'
+import {places} from './green-places.js?v=2'
+import {wearables} from './green-wear.js?v=2'
 
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v))
 const group=id=>wearables.find(item=>item.id===id)?.group

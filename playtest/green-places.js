@@ -1,4 +1,7 @@
 // Shared by Green Screen and Cold Read. Sources and frame IDs are in docs/green-places.md.
+import {polySets} from './poly-sets.js'
+import {artSets} from './art-sets.js'
+
 function place(id,label,group,src='./places/'+id+'.webp',options={}){
   return {id,label,group,url:new URL(src,import.meta.url).href,...options}
 }
@@ -29,6 +32,8 @@ export const places=[
   place('earthrise','Earthrise','Orbit'),
   place('aurora','Aurora','Orbit'),
 
+  ...polySets,
+  ...artSets,
   place('workshop','Locomotive works','Archive','../sherlock-hums/shop.jpg',{zoom:1.23}),
   place('manor','Drawing room','Archive','../sherlock-hums/salon.jpg',{zoom:1.12}),
   place('highlands','Callander','Archive','../sherlock-hums/heath.jpg',{zoom:1.12}),

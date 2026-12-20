@@ -1,6 +1,7 @@
 // The browser only knows the address of a restricted game adapter and a
 // temporary pairing code. The actual LiteLLM model key lives on the server.
 import {beginAI} from './interaction.js'
+import {aiTags} from './semantic-scene.mjs'
 
 const key = 'gamebrain.gateway.v1'
 export function connection() {
@@ -44,7 +45,12 @@ export async function ask(task, input) {
       return null
     }
     const text = typeof result.text === 'string' ? result.text.trim() : ''
-    finish(text ? 'ok' : 'empty', result.model, text)
+    // The live mic may be feeding Semantic Systems. Only validated stage
+    // directions can be shared, even if a gateway echoes a transcript.
+    if (task === 'semantic') {
+      const cue = aiTags(text)
+      finish(cue ? 'ok' : 'empty', result.model, cue && [cue.tone, cue.intent, cue.story].join(' / '))
+    } else finish(text ? 'ok' : 'empty', result.model, text)
     return text || null
   } catch { finish('error') }
   return null

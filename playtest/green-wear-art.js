@@ -1,4 +1,5 @@
-import {wigs,hairAlphaFilter} from './green-wear-hair.js'
+import {wigs,wigImage} from './green-wear-hair.js?v=2'
+import {photoPieces,photoImage} from './green-wear-photos.js'
 // Drawn in units of 1/200 head width. The same plates fit the camera
 // and the wardrobe browser.
 const repeat=(n,draw)=>Array.from({length:n},(_,i)=>draw(i)).join('')
@@ -151,35 +152,44 @@ const props={
 }
 const checks='<pattern id="~checks" width="13" height="13" patternUnits="userSpaceOnUse"><path fill="#23190f" fill-opacity=".31" d="M0 7H3V4H6V1H9V4H12V7H9V10H6V13H3V10H0Z"/></pattern>'
 const plate=(id,label,group,anchor,bounds,markup)=>({id,label,group,anchor,bounds,markup})
+const photoGroup=group=>photoPieces.filter(p=>p.group===group).map(p=>({
+ ...p,bounds:[p.x,p.y,p.width,p.height].join(' ')
+}))
 export const plates=[
  plate('dinner','Dinner jacket','Clothes','neck','-255 -30 510 316',coat('dinner')),
  plate('hound','Houndstooth','Clothes','neck','-255 -30 510 316',coat('hound')),
  plate('ruff','Lace ruff','Clothes','neck','-255 -45 510 295',coat('ruff')),
- ...wigs.map(({id,label,src,x,y,width,height})=>{
-   const rect=[x,y,width,height].map(v=>200*v)
-   return plate(id,label,'Hair','hair',rect.join(' '),
-     `<image href="${src}" filter="url(#~hairAlpha)" x="${rect[0]}" y="${rect[1]}" width="${rect[2]}" height="${rect[3]}" preserveAspectRatio="none"/>`)
- }),
+ ...photoGroup('Clothes'),
+ ...wigs.map(wig=>({
+   id:wig.id,label:wig.label,group:'Hair',anchor:'hair',wig,
+   bounds:[wig.x,wig.y,wig.width,wig.height].map(v=>200*v).join(' ')
+ })),
  plate('fedora','Felt fedora','Hats','brow','-155 -112 310 140',hat('fedora')),
  plate('silk','Silk topper','Hats','brow','-155 -177 310 210',hat('silk')),
  plate('beret','Wool beret','Hats','brow','-146 -128 256 144',hat('beret')),
+ ...photoGroup('Hats'),
  plate('oxford','Wire rims','Glasses','eyes','-110 -43 220 86',glasses('oxford')),
  plate('pilot','Aviators','Glasses','eyes','-110 -43 220 86',glasses('pilot')),
  plate('club','Tortoiseshell','Glasses','eyes','-110 -43 220 86',glasses('club')),
+ ...photoGroup('Glasses'),
  plate('pencil','Pencil','Moustaches','lip','-54 -12 108 28',whiskers('pencil')),
  plate('walrus','Walrus','Moustaches','lip','-65 -14 130 48',whiskers('walrus')),
  plate('waxed','Waxed','Moustaches','lip','-88 -31 176 50',whiskers('waxed')),
  plate('briar','Briar pipe','Props','mouth','-10 -13 165 78',props.briar),
  plate('rose','Lapel rose','Props','lapel','-51 -35 105 105',props.rose),
  plate('medal','Medal','Props','lapel','-40 -48 80 126',props.medal),
- plate('radio','Radio mic','Props','mic','-69 -83 138 268',props.radio)
+ plate('radio','Radio mic','Props','mic','-69 -83 138 268',props.radio),
+ ...photoGroup('Props')
 ]
 
 // Each DOM instance has an independent paint namespace, even if two seats
 // have the same outfit or the picker is open at the same time.
 let serial=0
 export function art(item){
+ const key='gw'+ ++serial+'-'
+ if(item.wig)return wigImage(item.wig,key+'wig',200,0)
+ if(item.photo)return photoImage(item,key+'photo')
  const refs=new Set(Array.from(item.markup.matchAll(/#~(\w+)/g),m=>m[1]))
- const defs=Array.from(refs,id=>id==='checks'?checks:id==='hairAlpha'?hairAlphaFilter('~hairAlpha'):gradient(id)).join('')
- return (`<defs>${defs}</defs>`+item.markup).replaceAll('~','gw'+ ++serial+'-')
+ const defs=Array.from(refs,id=>id==='checks'?checks:gradient(id)).join('')
+ return (`<defs>${defs}</defs>`+item.markup).replaceAll('~',key)
 }

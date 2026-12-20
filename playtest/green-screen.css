@@ -99,7 +99,15 @@ dialog p{margin-bottom:16px}
 @media(max-width:370px){.arrange button{font-size:12px;padding:7px 6px}}
 
 @media(max-width:930px) and (min-height:600px){
- .set{position:sticky;top:0;background:#131614;z-index:2;padding:7px 0}
- #rack{max-height:clamp(170px,calc(100dvh - 57vw - 330px),54dvh)}
+ .set{display:contents}
+ #stage{position:sticky;top:0;z-index:3}
+ #rack{max-height:clamp(210px,calc(100dvh - 53vw - 190px),62dvh)}
+ .tray button{scroll-margin-top:8px}
  .readout{margin-bottom:6px}
 }
+#filters{display:flex;gap:6px;padding:12px 14px 0}
+#filters :is(input,select){min-width:0;height:38px;border-radius:6px;border:1px solid #515952;background:#131614;color:var(--fg);font:14px Arial,sans-serif;padding:0 9px}
+#section{max-width:46%;cursor:pointer}
+#findSet{flex:1;cursor:text}
+#rack>button{margin:18px 0}
+@media(max-width:380px){#filters{padding-inline:9px}}

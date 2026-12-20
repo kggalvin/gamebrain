@@ -135,3 +135,30 @@ dialog input[type=checkbox]{vertical-align:middle;margin:0 7px 1px 0;height:18px
  dd{font-size:20px}
 }
 @media(prefers-reduced-motion:reduce){body{transition:none}}
+
+/* Live evidence stays close to the tag it explains. */
+dt{display:flex;align-items:baseline;justify-content:space-between;gap:6px;opacity:1}
+dt small{font:500 15px/1.3 Body,sans-serif;text-transform:none;letter-spacing:-.01em;color:var(--line);overflow-wrap:anywhere}
+#score[data-preview] #cueTitle,#score[data-preview] #speaker{color:var(--line)}
+#score[data-preview] #quote{font-style:italic}
+#speechState{font:500 14px/1.3 Body,sans-serif}
+#speechState:not(:empty)::after{content:" · "}
+footer button{flex-shrink:0}
+#recent{padding:10px 0 28px;border-top:1px solid var(--wire)}
+#recent .bar{margin-bottom:6px}
+#history{padding:0;margin:0;list-style:none}
+#history li{display:grid;grid-template-columns:10em minmax(0,1fr) 17em;gap:12px;align-items:baseline;padding:10px 0;border-top:1px solid var(--wire)}
+#history b{font:12px/1.3 Mono,monospace;text-transform:uppercase}
+#history span{overflow-wrap:anywhere}
+#history small{color:var(--line);font-size:14px;text-align:right}
+@media(max-width:800px){
+ dt{display:block}
+ dt small{display:block;font-size:13px;min-height:1.3em;padding-right:6px}
+ dt small:empty{min-height:0}
+ #history li{grid-template-columns:1fr auto;gap:4px}
+ #history span{grid-column:span 2;grid-row:2}
+ #history small{font-size:12px}
+ #history b{font-size:11px}
+ #speechState{display:block}
+ #speechState:not(:empty)::after{content:none}
+}

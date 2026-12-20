@@ -27,7 +27,8 @@ function publicText(raw) {
   if(typeof raw!=='string'||raw.length>500)return ''
   const line=raw.normalize('NFKC').replace(/[\s\p{Cc}\p{Cf}]+/gu,' ').trim()
   if(/[:/\\]{2}|[#@]|[?&]\w+=|\b(?:https?|www|localhost|invite|pass(?:word|code)|bearer|secret|authorization|token|api[\s_-]?key|room[\s_-]?code|my name is)\b|[\w-]+\.[a-z]{2,}\b|[a-z0-9_-]{20,}|(?:\d[\s()-]*){5}/i.test(line))return ''
-  if(/\b[A-Z]{3,8}\b|^[a-zA-Z]{3}$|\b(?:sk-|gh[pousr]_|github_pat_)/.test(line))return ''
+  if(/\b[A-Z]{3,8}\b|^[a-zA-Z]{3}$/.test(line))return ''
+  if(/\b(?:sk-|nvapi-|gh[pousr]_|github_pat_)|\b(?:join|room|code)\W+[a-z]{3}\b/i.test(line))return ''
   return line.slice(0,360)
 }
 

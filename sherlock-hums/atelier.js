@@ -1,4 +1,4 @@
-import {wigs,hairAlphaFilter} from '../playtest/green-wear-hair.js'
+import {wigs,wigImage} from '../playtest/green-wear-hair.js?v=2'
 import {sets} from './scenes.mjs?v=cr2'
 const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
 const path=(d,f='#171712',s='#191614')=>`<path d="${d}" fill="${f}" stroke="${s}"/>`
@@ -88,7 +88,7 @@ export function dress(a,k,shift,hair=''){
    const coat=document.createElement('div');coat.className='wardrobe'
    const wig=wigs.find(w=>w.id===style)
    const filter='hair-'+a.id
-   const topper=wig?`<defs>${hairAlphaFilter(filter)}</defs><image filter="url(#${filter})" href="${wig.src}" x="${50+41*wig.x}" y="${41*wig.y}" width="${41*wig.width}" height="${41*wig.height}"/>`:style?'':hats[k]||''
+   const topper=wig?wigImage(wig,filter):style?'':hats[k]||''
    coat.innerHTML=`<svg viewBox="0 0 100 100" stroke="#15120f" stroke-width=".43" stroke-linejoin="round"><g transform="translate(0 7)">${topper}</g>${k==='news'?'':clothing(k)}</svg>`
    a.el.append(coat);a.el.dataset.costume=k;a.el.dataset.hair=style
  }

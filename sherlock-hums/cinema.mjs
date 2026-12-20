@@ -1,5 +1,5 @@
 // A script is a list of still shots. Role index, blocking, dialogue, optional sound.
-import {wigs} from '../playtest/green-wear-hair.js'
+import {wigs} from '../playtest/green-wear-hair.js?v=2'
 import {specials,edition,checkEdition} from './bulletin.mjs?v=cr2'
 import {comedies} from './comedy.mjs?v=cr2'
 const sources={

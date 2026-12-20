@@ -7,9 +7,9 @@
 <title>Green Screen · Game Deck</title>
 <link rel="icon" href="./green.svg">
 <link rel="stylesheet" href="./green-wear.css">
-<link rel="stylesheet" href="./green-screen.css">
+<link rel="stylesheet" href="./green-screen.css?v=2">
 <script type="module" src="../graphogram/games/feedback.js?v=4"></script>
-<script type="module" src="./green-screen.js"></script>
+<script type="module" src="./green-screen.js?v=2"></script>
 </head>
 <body>
 <header>
@@ -45,6 +45,10 @@
   <nav aria-label="Collection" id="tabs">
    <button aria-pressed="true">Sets</button><button aria-pressed="false">Wardrobe</button><button aria-pressed="false">Props</button>
   </nav>
+  <div id="filters">
+   <input type="search" id="findSet" aria-label="Search sets" placeholder="Search sets" autocomplete="off">
+   <select id="section" aria-label="Filter sets"><option value="">All sets</option></select>
+  </div>
   <div id="rack" tabindex="0"></div>
   <footer><span id="look">No accessories</span><button id="clear" disabled>Clear look</button></footer>
  </aside>

@@ -1,5 +1,5 @@
-import {wigs} from '../playtest/green-wear-hair.js'
-import {scripts,programmeOrder} from './cinema.mjs?v=cr2'
+import {wigs} from '../playtest/green-wear-hair.js?v=2'
+import {scripts,programmeOrder} from './cinema.mjs?v=cr3'
 import {btn,line,esc,guest,programme,renderBoard,renderFile} from './ui.js?v=307e5605548a'
 import {stories} from './scenes.mjs?v=cr2'
 const games=[

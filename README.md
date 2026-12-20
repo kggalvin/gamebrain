@@ -4,10 +4,13 @@ Game Brain is the shared engine for rooms, media, AI interactions and playtests.
 
 [Game Deck](https://kggalvin.github.io/gamebrain/playtest/) has 19 games. Open **outta body** to try another 12 camera experiments. Use a gear for instructions, the technology behind a game, ideas for a next test and results.
 
-- [Green Screen](https://kggalvin.github.io/gamebrain/playtest/green-screen.html) puts one to five people in the same photograph. Choose a set, dress up, swap places and pass a prop. See [photo credits](docs/green-places.md).
+- [Green Screen](https://kggalvin.github.io/gamebrain/playtest/green-screen.html) puts one to five people on the same stage. Search 90 sets, try 30 accessories, swap places and pass a prop. See [locations](docs/green-places.md), [panoramas](docs/poly-sets.md), [museum scenery](docs/art-sets.md) and [wig designs](docs/hair.md) and [photographed costumes](playtest/green-wear-photos/README.md).
+- [Cold Read](https://kggalvin.github.io/gamebrain/playtest/cold-read.html?scene=news) has 15 scripts. In Live from My House, the director can move a cast member into the inset with **Shot**. Use **Hair** for wigs. The desk starts with your own clothes and hair.
+- [Improv Studio](https://kggalvin.github.io/gamebrain/playtest/improv.html) offers 48 exercises. Respond aloud or in movement, then choose **Next cue**. You can also type a reply and send it.
+- [Marionettes](https://kggalvin.github.io/gamebrain/playtest/marionettes.html) starts silent with one puppet. Use **+ Hand** for a second and **Mirror** for a stand-in.
 - [Dunno](https://kggalvin.github.io/gamebrain/playtest/dunno.html) plays five questions with Alec Tribeck from Neptune.
 - [Charades](https://kggalvin.github.io/gamebrain/playtest/charades.html) accepts your own list of prompts.
-- [Semantic Systems](https://kggalvin.github.io/gamebrain/playtest/semantic.html) turns lines into color, sound and cues.
+- [Semantic Systems](https://kggalvin.github.io/gamebrain/playtest/semantic.html) turns lines into color, sound and cues. Select **Speak** then **Live cues** for interim captions and local clues. The room sees only finished phrases. Browser recognition may rely on a speech service.
 - [outta body](https://kggalvin.github.io/gamebrain/playtest/outta-body.html) keeps your camera live when you change exercises within the room. You can also use the manual controls.
 - [Ant Farm](https://kggalvin.github.io/gamebrain/playtest/ant-farm.html) lets you hear people as they pass.
 
@@ -30,6 +33,7 @@ The host’s browser keeps each timeline separately from ratings. Times indicate
 Answers are stored per browser. You can also exchange answer files. Free text travels with shared answers. The aggregate design brief excludes notes, identities and media. It goes to a model only when a paired tester chooses to send it. A game can be played without configuring any model. The paired server prefers NVIDIA by default and can use any chat model the key can access, including other providers.
 
 - [Rubric and observation sheet](docs/rubric.md)
+- [How to record a tab](docs/recording.md)
 - [Shared tools, creator workflow and theater integrations](docs/tool-inventory.md)
 - [Optional LiteLLM companion](server/README.md) and [prompt definitions](server/prompts.mjs)
 

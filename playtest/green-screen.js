@@ -1,7 +1,7 @@
 import {GreenRoom} from './green-room.js'
-import {places} from './green-places.js'
-import {wearables,itemPreview,Fitting} from './green-wear.js'
-import {cast,change,frameValid} from './green-stage.mjs'
+import {places} from './green-places.js?v=2'
+import {wearables,itemPreview,Fitting} from './green-wear.js?v=2'
+import {cast,change,frameValid} from './green-stage.mjs?v=2'
 
 const $=id=>document.getElementById(id)
 const actors=new Map()
@@ -171,10 +171,22 @@ function start(){
   roster(room.ids)
 }
 
+for(const group of new Set(places.map(p=>p.group)))$('section').add(new Option(group,group))
+$('section').options[0].textContent='All '+places.length
+$('section').onchange=$('findSet').oninput=()=>rack()
 function rack(){
   const sets=tab==='Sets'
-  const choices=sets?places:wearables.filter(w=>(w.group==='Props')===(tab==='Props'))
+  $('filters').hidden=!sets
+  const term=$('findSet').value.trim().toLowerCase()
+  const choices=sets?places.filter(p=>(!$('section').value||$('section').value===p.group)&&
+    [p.label,p.group,p.artist,p.id].join(' ').toLowerCase().includes(term)):wearables.filter(w=>(w.group==='Props')===(tab==='Props'))
   $('rack').replaceChildren()
+  if(!choices.length){
+    const reset=document.createElement('button')
+    reset.textContent='No matches · Reset search'
+    reset.onclick=()=>{$('findSet').value=$('section').value='';rack()}
+    $('rack').append(reset)
+  }
   for(const group of new Set(choices.map(c=>c.group))){
     const heading=document.createElement('h3')
     heading.textContent=group
@@ -189,6 +201,8 @@ function rack(){
         const img=new Image()
         img.loading='lazy'
         img.alt=''
+        if(choice.artist)button.title=choice.artist
+        img.decoding='async'
         img.src=choice.url
         img.style.transform='scale('+(choice.zoom||1)+')'
         button.firstChild.append(img)

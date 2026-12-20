@@ -3,13 +3,14 @@ import assert from 'node:assert/strict'
 import {existsSync} from 'node:fs'
 import {cast,change,frameValid} from '../playtest/green-stage.mjs'
 import {places} from '../playtest/green-places.js'
+import {photoPieces} from '../playtest/green-wear-photos.js'
 import {wigs} from '../playtest/green-wear-hair.js'
 import {wearables} from '../playtest/green-wear.js'
 
 test('Each set and hair plate is local and each rack ID is unique',()=>{
   for(const list of [places,wearables])assert.equal(new Set(list.map(p=>p.id)).size,list.length)
-  for(const url of [...places.map(p=>p.url),...wigs.map(w=>w.src)])assert.ok(existsSync(new URL(url)),url)
-  assert.ok(places.length>=24&&wearables.length>=22)
+  for(const url of [...places.map(p=>p.url),...[...wigs,...photoPieces].map(w=>w.src)])assert.ok(existsSync(new URL(url)),url)
+  assert.ok(places.length>=90&&wearables.length>=30)
 })
 test('Changing the set preserves roles and appearance, and guests can exchange props',()=>{
   const s=cast(['a','b'])

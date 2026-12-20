@@ -1,5 +1,5 @@
 import {PropShelf} from './parlour.js?v=cr2'
-import {dress,undress,photo,scenery} from './atelier.js?v=cr2'
+import {dress,undress,photo,scenery} from './atelier.js?v=cr3'
 import {filmProps,sets} from './scenes.mjs?v=cr2'
 import {comedySets} from './comedy-sets.js?v=cr2'
 const newsLens=[[28,48,87,0],[72,48,87,0]]

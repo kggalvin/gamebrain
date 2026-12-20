@@ -4,6 +4,8 @@
 
 The Newsroom image was generated for Game Deck. Its desk can be layered in front of the presenters.
 
+The full rack also includes [30 panoramic locations](poly-sets.md), [36 Art Institute of Chicago works](art-sets.md) and [photographed clothing and wigs](../playtest/green-wear-photos/README.md). Search by label, collection or artist in Green Screen.
+
 ## Poly Haven
 
 These photographic backplates come from the downloadable [Poly Haven](https://polyhaven.com/) assets under [CC0](https://polyhaven.com/license). The local copies are 1600-pixel-wide WebP conversions of the listed JPG frames.

@@ -1,7 +1,8 @@
-import {session} from './hand-room.js?v=307e5605548a'
+import {session} from './hand-room.js?v=doll2'
 import {Puppet,figure} from './marionette.mjs?v=307e5605548a'
 import {names,drawCreature} from './menagerie.mjs?v=307e5605548a'
-import {Instrument,clamp,flip,inks} from './strings.mjs?v=307e5605548a'
+import {PuppetHands} from './puppet-hands.mjs'
+import {clamp,flip,inks} from './strings.mjs?v=307e5605548a'
 
 const $=id=>document.getElementById(id)
 const stage=$('stage'),g=$('wires').getContext('2d')
@@ -11,8 +12,8 @@ const dyes=[
  ['#a5ff47','#a940fc','#00ecdd','#f1fbff','#0d0c24'],
  ['#4f4f4f','#888888','#bbbaba','#ffffff','#0a0a0a']
 ]
-const sound=new Instrument(),actors=[],last=[],levels=[]
-let drag,previous=0,sent=0,partner=[1,10],cast=[0,5],mirror=true
+const actors=[],reversed=[]
+let drag,previous=0,sent=0,partner=[1,10],cast=[0,5],mirror=false
 const costumes=[...names,'Bird mask','Moon surveyor']
 function drawn(side,two){
  return [0,1].map(i=>{
@@ -24,17 +25,17 @@ function drawn(side,two){
  })
 }
 const room=session({
- label:'marionettes-1',localFirst:true,reset(){drag=null},
+ label:'marionettes-2',Tracker:PuppetHands,solo:'Solo',localFirst:true,reset(){drag=null},
  cast(ids){
    if(Array.isArray(ids)&&ids.length===2&&ids.every(i=>Number.isInteger(i)&&costumes[i]))partner=ids
  }
-},sound,drawn)
+},null,drawn)
 for(const [i,select] of [...document.querySelectorAll('.role')].entries()){
  costumes.forEach((name,id)=>select.add(new Option(name,id)))
  select.value=(i<2?cast:partner)[i%2]
  select.onchange=()=>{(i<2?cast:partner)[i%2]=Number(select.value)}
 }
-$('extra').onclick=()=>room.paper(!room.local[1])
+$('extra').onclick=()=>room.paper(!room.two)
 $('echo').onclick=()=>{mirror=!mirror;$('echo').setAttribute('aria-pressed',mirror);$('echo').textContent=mirror?'Mirror on':'Mirror off'}
 $('palette').onchange=()=>{
  const [a,b,c,p,k]=dyes[+$('palette').value]
@@ -46,7 +47,6 @@ const point=e=>{
 }
 stage.onpointerdown=e=>{
  if(e.button!==0||!e.isPrimary)return
- room.audible()
  if(room.read(performance.now()).liveCam)return
  const [x,y]=point(e)
  let best=Infinity
@@ -150,18 +150,19 @@ function draw(now){
  const right=side==='right',second=room.paired?other:mirror?local.map(h=>h&&flip(h)):[null,null]
  const hands=right?[...second,...local]:[...local,...second],ids=right?[...partner,...cast]:[...cast,...partner]
  const count=hands.filter(Boolean).length
- const key=[room.paired,liveCam,mirror,side,...hands.map(Boolean),...partner].join()
+ const key=[room.paired,liveCam,mirror,room.two,side,...hands.map(Boolean),...partner].join()
  if(key!==stage.dataset.key){
    stage.dataset.key=key;stage.dataset.hands=hands.map((h,i)=>h?i+1:'').join('')
    stage.dataset.strings=count*5
-   $('extra').hidden=liveCam;$('extra').textContent=local[1]?'− Hand':'+ Hand'
+   $('extra').textContent=room.two?'− Hand':'+ Hand'
+   $('extra').setAttribute('aria-pressed',room.two)
    $('echo').hidden=room.paired
-   $('hint').textContent=liveCam?local.some(Boolean)?'Curl each finger separately. Show a second hand to add a puppet.':'Show one or two hands, fingertips pointing down.':'Drag a dot to pull a string. Drag the palm to travel.'
+   $('hint').textContent=liveCam?local.some(Boolean)?room.two?'Show both hands, fingertips down.':'Curl each finger. Tap + Hand for a second puppet.':'Show a hand, fingertips pointing down.':'Drag a dot to pull a string. Drag the palm to travel.'
    $('theirs').parentElement.parentElement.hidden=!second.some(Boolean)
    $('mine').textContent=right?'B':'A';$('theirs').textContent=right?'A':'B'
    document.querySelectorAll('.role').forEach((s,i)=>{
      s.disabled=i>1&&room.paired
-     s.parentElement.hidden=i<2?!local[i]&&i===1:!second[i%2]
+     s.parentElement.hidden=i<2?!room.two&&i===1:!second[i%2]
      if(i>1)s.value=partner[i%2]
    })
  }
@@ -181,15 +182,12 @@ function draw(now){
    if((j>=2)===right?!liveCam:!room.paired||drawing)paper(tips,shade[j<2?0:1],'AB'[j>>1]+(1+j%2),shade)
  })
  for(let j=0;j<4;j++){
-   const tips=scaled[j],p=actors[j]??=new Puppet(tips?.[2][0]??500)
-   for(let f=0;f<5;f++){
-     const i=5*j+f,v=tips?.[f]
-     const d=v&&last[i]?Math.abs(v[1]-last[i][1]):0
-     levels[i]=Math.max((levels[i]||0)*Math.exp(-dt*8),d>4?clamp(d/18):0);last[i]=v
-     sound.play(i,v&&levels[i]>.015?{pitch:164.81*2**(([0,4,7,12,14][f]+[0,-5,7,12][j])/12),light:1-v[1]/425}:null,levels[i],$('voice').value)
-   }
+   const tips=scaled[j]
    if(!tips){actors[j]=null;continue}
-   const rev=tips[0][0]>tips[4][0]
+   // A curled finger crossing the pinky must not reverse all five strings.
+   if(!actors[j])reversed[j]=tips[0][0]>tips[4][0]
+   const p=actors[j]??=new Puppet(tips[2][0])
+   const rev=reversed[j]
    p.advance(dt,rev?tips.slice().reverse():tips)
    const scale=count>3?.68:count>2?.82:1
    const center=p.nodes[0],offset=(1-scale)*190+((j%2)*35)
