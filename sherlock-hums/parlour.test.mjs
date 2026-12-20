@@ -50,7 +50,7 @@ test('The host can change the room and premise without changing the deal',()=>{
 })
 
 test('All scripts support two to eight readers, props and actor cues',()=>{
- assert.equal(scripts.length,12)
+ assert.equal(scripts.length,15)
  for(let n=2;n<=8;n++){
    const {r,p,act}=room(n,'film')
    const current=()=>view(r,p,start).show
@@ -63,7 +63,7 @@ test('All scripts support two to eight readers, props and actor cues',()=>{
      const total=Math.max(n,script.roles.length)
      assert.equal(s.roles.length,total)
      assert.equal(s.count,script.lines.length+total-script.roles.length)
-     assert.equal(filmProps[s.set].length,2)
+     assert.equal(filmProps[s.set].length,s.set==='news'?0:2)
      for(const item of filmProps[s.set]){
        const wearer=r.players[1].id
        act(1,'prop',{action:'wear',item,wearer,rev:r.props[item].rev})

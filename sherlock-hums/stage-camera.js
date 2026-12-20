@@ -33,6 +33,11 @@ export class StageCameras extends Portraits {
      const badge=seat.el.querySelector('.matteStatus')
      if(badge)badge.textContent=state==='fallback'?'Fixed crop':state==='loading'?'Masking…':''
    }
+   // A plain news desk needs no face fitting until someone chooses a wig.
+   if(seat.el.closest('.movie[data-set=news]')&&!seat.el.dataset.hair){
+     if(seat.fitTime)this.clearFit(seat)
+     return state
+   }
    // Fall back to the outline while the local face fit warms up.
    if(seat.el.closest('.movie,.parlour[data-set]')&&state!=='loading'){
      this.measure(seat)
@@ -71,7 +76,7 @@ export class StageCameras extends Portraits {
    if(candidates.some(s=>(s.lastMeasure||0)<(seat.lastMeasure||0)))return
    try{
      if(!this.fitter){
-       this.fitter=new Worker(new URL('./costume-worker.js?v=307e5605548a',import.meta.url))
+       this.fitter=new Worker(new URL('./costume-worker.js?v=cr2',import.meta.url))
        this.fitter.onerror=()=>this.stopFit(true)
        this.fitter.onmessage=({data})=>{
          const job=this.measuring

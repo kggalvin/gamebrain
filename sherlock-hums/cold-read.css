@@ -45,3 +45,67 @@ body.filmHome:before{display:block;opacity:.085;z-index:2}
  .filmHome .wordmark,.filmHome footer,.filmHome .actions button{font-size:11px}
  .filmHome #studio .bar h2{font-size:28px}
 }
+
+/* The same repertoire is available before the call and in the director's chair. */
+.filmHome .showcase{grid-template-columns:minmax(0,1fr) auto;column-gap:2rem}
+.filmChoice{width:min(100%,490px);min-width:0}
+.filmHome .scenePicker{width:100%;height:auto;min-height:46px;padding:.58em 1.4em .58em .65em;border:1px solid #8a7462;color:#ffe8c2;background:#191716;border-radius:0;font:600 16px/1.35 Sans,sans-serif;cursor:pointer;text-overflow:ellipsis}
+.filmHome .scenePicker:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.filmHome #firstScene{font:italic clamp(18px,2.2vw,29px)/1.16 Georgia,serif;background:#10100f}
+.filmHome .scenePicker :is(option,optgroup){font:normal 16px/1.4 Sans,sans-serif}
+.filmSource{font:400 13px/1.4 Sans,sans-serif;color:#cabbaa;margin:.65em 0 .8em;overflow-wrap:anywhere}
+.filmSource a{text-decoration:underline;text-underline-offset:3px;text-decoration-color:#967962}
+.filmSource a:hover{color:white}
+.filmHome .forkMoves{display:flex;gap:6px;flex-wrap:wrap;margin:1em 0}
+.filmHome .forkMoves button{flex:1 1 7rem;min-height:44px;font-weight:bold;font-size:.98rem}
+.filmHome #director[data-phase=rolling] .filmSource{margin:1.2em 0 0;border-top:1px solid #55473f;padding-top:.75em}
+.filmHome .stage,#studio .floor,.filmHome #board{min-width:0}
+.filmHome .agents .mono{display:none}
+.filmHome .agents #tick{display:block}
+@media(max-width:760px){
+ .filmHome .showcase{gap:14px}
+ .filmHome .filmChoice{width:100%}
+ .filmHome .filmSource{font-size:12px;margin-bottom:0}
+ .filmHome .start{width:100%}
+ .filmHome #director{max-width:94vw}
+}
+
+/* Desk and room use the very same exposure. Mask the bottom of the camera
+   at the back edge of the glass, leaving the real shirt and hair visible. */
+#studio #tiles.movie[data-set=news]{
+ aspect-ratio:16/9;container-type:inline-size;isolation:isolate;background:#0b2d52;
+ --plate:url(./newsroom.png) center/100% 100% no-repeat;
+ --grade:none;--stock:transparent;--blend:normal
+}
+#studio #tiles.movie[data-set=news]::before{inset:0;background:var(--plate)}
+#studio #tiles.movie[data-set=news]::after{
+ background:var(--plate);z-index:6;pointer-events:none;
+ clip-path:polygon(0 82.9%,12% 81.5%,33% 80.5%,50% 80%,68% 80.5%,88% 81.5%,100% 82.9%,100% 100%,0 100%)
+}
+#studio #tiles.movie[data-set=news] :is(.mask,.caption,.slate,.tag,.object){display:none}
+#studio #tiles.movie[data-set=news] .tile:not(:has(.cutout:not([hidden]))) .wardrobe{display:none}
+#studio #tiles.movie[data-set=news] .tile:not([data-slot="0"],[data-slot="1"]){visibility:hidden}
+#studio #tiles.movie[data-set=news] .surround{z-index:9;font-family:Sans,Arial,sans-serif}
+#studio #tiles.movie[data-set=news] .cutout{filter:none}
+#studio #tiles.movie[data-set=news]:not(:has(.inset)):not(:has(.tile[data-slot="0"] .cutout:not([hidden])):has(.tile[data-slot="1"] .cutout:not([hidden]))) .tile{left:50%}
+.broadcastBug,.broadcastLine{position:absolute;display:flex;align-items:stretch;color:#fff}
+.broadcastBug{top:5.6%;left:4%;font:700 1.8cqw/1 Sans,sans-serif;letter-spacing:.12em}
+.broadcastBug b{background:#dd1735;padding:.57em .78em}
+.broadcastBug time{background:#092449ee;letter-spacing:.04em;padding:.57em .67em;font-variant-numeric:tabular-nums}
+.broadcastLine{bottom:6%;left:4%;right:4%;box-shadow:0 .8cqw 2cqw #05143155;border-bottom:.36cqw solid #327dca}
+.broadcastLine strong{display:grid;place-items:center;background:#0a274e;color:white;font:800 2.5cqw/1 Sans,sans-serif;letter-spacing:-.04em;padding:0 1em;border-left:.7cqw solid #ed253b}
+.broadcastLine span{min-width:0;flex:1;background:linear-gradient(110deg,#fff,#edf2fcf7);color:#0a2340;font:650 2.65cqw/1.12 Sans,sans-serif;padding:.55em .75em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.02em}
+#studio #tiles.movie[data-set=news] .tile.inset{
+ visibility:visible;overflow:hidden;border:.36cqw solid white;box-shadow:0 .45cqw 2cqw #05143199;
+ background:#093866 url(./newsroom.png) 15% 30%/auto 165% no-repeat
+}
+#studio #tiles.movie[data-set=news] .tile.inset .caption{
+ display:block;bottom:0;left:0;transform:none;border-radius:0;background:#092449;color:white;
+ padding:.45em .8em;font:700 1.62cqw/1 Sans,sans-serif;letter-spacing:.04em;text-transform:uppercase
+}
+#studio #tiles.movie[data-set=news] .tile.inset:not(:has(.cutout:not([hidden])))::before{
+ content:'Audio only';position:absolute;inset:0;background:#00162f88;color:white;
+ display:grid;place-items:center;font:600 2cqw/1 Sans,sans-serif
+}
+#director label.shotPicker{display:flex;gap:1em;align-items:center;margin:.6em 0;font:600 14px Sans,sans-serif}
+#director .shotPicker select{width:100%;min-width:0;flex:1;padding:.58em;background:#242321;color:#fff;border:1px solid #756d62;font:400 16px Sans,sans-serif}

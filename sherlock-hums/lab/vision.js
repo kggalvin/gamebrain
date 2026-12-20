@@ -7,7 +7,7 @@ async function open(kind){
  const files=await lib.FilesetResolver.forVisionTasks(base.slice(0,-1))
  const path='https://storage.googleapis.com/mediapipe-models/'
  const names={
-  face:['FaceLandmarker',path+'face_landmarker/face_landmarker/float16/1/face_landmarker.task'],
+  face:['FaceLandmarker',new URL('../../playtest/green-wear-face.task',self.location.href).href],
   pose:['PoseLandmarker',path+'pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task'],
   hand:['HandLandmarker',base+'hand_landmarker.task']
  }

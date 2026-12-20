@@ -1,12 +1,12 @@
 import {AntVoices} from './earshot.mjs?v=e1652c58446c'
 import {inNest,nestIndex} from './colony.mjs?v=307e5605548a'
-import {rooms,roomIndex} from './scenes.mjs?v=307e5605548a'
-import {FilmStage,foley} from './cinema-stage.js?v=307e5605548a'
-import {StageCameras,portraitFeed} from './stage-camera.js?v=307e5605548a'
-import {Parlour} from './parlour.js?v=e1652c58446c'
-import * as bill from './playbill.js?v=e1652c58446c'
+import {rooms,roomIndex} from './scenes.mjs?v=cr2'
+import {FilmStage,foley} from './cinema-stage.js?v=cr2'
+import {StageCameras,portraitFeed} from './stage-camera.js?v=cr2'
+import {Parlour} from './parlour.js?v=cr2'
+import * as bill from './playbill.js?v=cr2'
 import {publicMurder} from './murder.mjs?v=307e5605548a'
-import {call,disconnect} from './transport.js?v=307e5605548a'
+import {call,disconnect} from './transport.js?v=cr2'
 import {Voices,greetings} from './voices.js?v=96dde2dd0d50'
 import {Mesh} from './mesh.js?v=e1652c58446c'
 import {Choir} from './choir.js?v=96dde2dd0d50'
@@ -18,8 +18,8 @@ import * as original from './art.js?v=995bac9b348a'
 const wire=document.documentElement.hasAttribute('data-wire')
 // Register controls immediately, even when the portrait mesh is still in flight.
 let cameras,parlour,filmStage
-import {fetchEdition} from './bulletin.mjs?v=307e5605548a'
-import {scripts} from './cinema.mjs?v=307e5605548a'
+import {fetchEdition} from './bulletin.mjs?v=cr2'
+import {scripts,programmeOrder} from './cinema.mjs?v=cr2'
 const piece=document.documentElement.dataset.piece
 const farm=document.documentElement.hasAttribute('data-ants')
 const chooser=farm?'ants':piece||(wire?'murder':'mystery')
@@ -32,12 +32,27 @@ const filmHome=chooser==='film'
 if(filmHome){
  document.body.classList.add('filmHome')
  $('showname').innerHTML='<span>Cold Read</span>'
- document.title='Cold Read · gamebrain'
- document.querySelector('.genre').textContent='1–8 players'
+ document.title='Cold Read · Game Deck'
+ const initial=scripts.findIndex(script=>script.set===new URLSearchParams(location.search).get('scene'))
+ const choice=document.createElement('div')
+ choice.className='filmChoice'
+ choice.innerHTML=bill.scenePicker('firstScene',initial<0?programmeOrder[0]:initial)+'<div id="sceneCredit"></div>'
+ document.querySelector('.genre').replaceWith(choice)
+ const label=()=>{$('sceneCredit').innerHTML=bill.filmSource(scripts[+$('firstScene').value])}
+ $('firstScene').onchange=()=>{label();rememberScene(+$('firstScene').value)}
+ label()
  document.querySelector('#front footer').innerHTML='<span>Camera &amp; mic optional · No recording</span>'
  document.querySelector('#front [data-do=host]').firstChild.textContent='Direct '
  document.querySelector('#front [data-do=demo]').firstChild.textContent='Read solo '
  $('playClip').hidden=true
+}
+function rememberScene(i){
+ if(!filmHome||!scripts[i])return
+ $('firstScene').value=String(i)
+ $('sceneCredit').innerHTML=bill.filmSource(scripts[i])
+ const url=new URL(location.href)
+ url.searchParams.set('scene',scripts[i].set)
+ history.replaceState(null,'',url)
 }
 const art=wire?import('./wire-art.js?v=f1d4902175fa').catch(()=>original):Promise.resolve(original)
 let portrait,bureau
@@ -195,9 +210,7 @@ async function connect(op,name,code){
     onLocal:st=>{local=st;if(antVoices)routeAntMic();tools();if(st.error)toast(st.error)}})
   update(result);schedule(100);
   if(nestHome&&['demo','create'].includes(op))await command('setRoom',{setting:nestIndex})
-  const initialSet=new URLSearchParams(location.search).get('scene')
-  const scene=scripts.findIndex(c=>c.set===initialSet)
-  if(filmHome&&op==='demo'&&scene>=0)await command('cut',{action:'select',scene})
+  if(filmHome&&op==='demo')await command('cut',{action:'select',scene:+$('firstScene').value})
   if(!farm&&!s.show?.murder)choir.sting('join')
  }catch(err){if(op==='resume'&&[401,404].includes(err.status))stash(null);toast(err.message)}finally{joining=false;if(submit){submit.disabled=false;submit.textContent=caption}}
 }
@@ -765,6 +778,13 @@ document.addEventListener('change',async e=>{
  if(e.target.id==='aiPersona'){voices.stop();aiSample()}
  if(e.target.id==='standin')selectStandin(e.target.value)
  if(e.target.id==='casePick')command('select',{index:+e.target.value})
+ if(e.target.id==='filmHair')command('hair',{style:e.target.value})
+ if(e.target.id==='newsWindow')command('cut',{action:'shot',window:e.target.value})
+ if(e.target.id==='filmPick'){
+   const scene=+e.target.value
+   if(await command('cut',{action:'select',scene}))rememberScene(scene)
+   else if($('filmPick'))$('filmPick').value=s.show.script
+ }
 })
 document.addEventListener('keydown',e=>{
  if(e.key==='Enter'&&e.target.id==='answer'&&!e.isComposing){
@@ -868,6 +888,7 @@ document.addEventListener('click',async e=>{
    finally{el.disabled=false;el.textContent='Prepare bulletin'}
    return
  }
+ if(k==='filmMove')return admin()?command('cut',{action:'next',pick:+v}):command('submit',{pick:+v})
  if(k==='film')return command('cut',{action:v})
  if(k==='scene')return command('cut',{action:'select',scene:+v})
  if(k==='roomSets')return modal('rooms','Scene',
@@ -879,6 +900,11 @@ document.addEventListener('click',async e=>{
  if(k==='hum')return command('invoke',{kind:'wonder'})
  if(k==='note'){choir.sing(+v);return command('note',{pitch:+v})}
  if(k==='bot'&&farm){if(await command('bot'))close();return}
+ if(filmHome&&k==='start'){
+   const scene=+$('firstScene').value
+   if(await command('start',{fill:s.players.length===1}))await command('cut',{action:'select',scene})
+   return
+ }
  if(k==='bot'||k==='start')return command(k,{persona:$('standin')?.value||s.standins?.[0]?.name,fill:s.players.length===1&&s.format!=='murder'})
  if(k==='pick')return command('pick',{kind:v})
  if(k==='done')return command('done',{line:$('answer')?.value})

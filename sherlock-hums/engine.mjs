@@ -1,5 +1,5 @@
-import {rooms,objects} from './scenes.mjs?v=307e5605548a'
-import * as film from './cinema.mjs?v=307e5605548a'
+import {rooms,objects} from './scenes.mjs?v=cr2'
+import * as film from './cinema.mjs?v=cr2'
 import * as ants from './colony.mjs?v=307e5605548a'
 import * as murder from './murder.mjs?v=307e5605548a'
 // The Bureau never receives media. It responds to player choices, reactions and elapsed time.
@@ -36,6 +36,7 @@ function returnProp(item){
 }
 function moveProp(r,p,b){
   check(r.props&&objects.includes(b.item),'That prop is unavailable.')
+  check(!r.take?.film||film.scripts[r.take.script].set!=='news','This set has no props.')
   const item=r.props[b.item]
   check(item.rev===b.rev,'Someone moved it first.')
   const canDress=id=>id===p.id||crew(r).some(q=>q.id===id&&q.bot)
@@ -271,7 +272,7 @@ export function change(r,p,b,now){
     }
     return
   }
-  if(r.take&&['submit','cut','pass'].includes(cmd)){
+  if(r.take&&(['submit','cut','pass'].includes(cmd)||(r.take.film&&cmd==='hair'))){
     step();if(cmd==='cut')host()
     try{programmes.get(r.format).command(r,p,b,now)}catch(e){throw new Fault(e.message)}
     if(r.take?.film&&cmd==='cut'&&b.action==='select'){

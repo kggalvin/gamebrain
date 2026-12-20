@@ -5,7 +5,7 @@ async function load(){
  const {FilesetResolver,FaceLandmarker}=await import('./hand-vision/vision_bundle.mjs')
  const files=await FilesetResolver.forVisionTasks(new URL('./hand-vision',self.location.href).href)
  return FaceLandmarker.createFromOptions(files,{
-   baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',delegate:'CPU'},
+   baseOptions:{modelAssetPath:new URL('../playtest/green-wear-face.task',self.location.href).href,delegate:'CPU'},
    runningMode:'IMAGE',minFaceDetectionConfidence:.46,minFacePresenceConfidence:.46
  })
 }

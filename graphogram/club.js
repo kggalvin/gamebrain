@@ -30,7 +30,7 @@ const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="c
 for(const el of document.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.dataset.icon)
 const btn=(label,action,cls='btn',v='')=>'<button class="'+cls+'" data-do="'+action+'" data-val="'+esc(v)+'">'+esc(label)+'</button>'
 const streams=new Map(),tally=new Set()
-let s,room,stage,local={},mode='circle',speaking=null,audible=true,puzzle=null,chatter=0,playOnConnect=false
+let s,room,stage,local={},mode='across',speaking=null,audible=true,puzzle=null,chatter=0,playOnConnect=false
 let panel='',status='',noticeTimer,warned=false,rejoinTimer
 let preview=null,previewTimer,lastSpeech=null,speechRequest=0
 const get=id=>s?.seats.find(q=>q.id===id)
@@ -210,7 +210,7 @@ function dragHint(){
  markup($('dragHint'),icon('drag')+text)
 }
 const phone=matchMedia('(max-width:620px), (max-width:950px) and (max-height:520px) and (pointer:coarse)')
-let desktopView='circle',desktopPanel=true
+let desktopView='across',desktopPanel=false
 function adaptLayout(){
  const small=phone.matches
  document.documentElement.classList.toggle('phone',small)
@@ -747,7 +747,7 @@ function help(){
   '<p>Under Connections, choose a chat number to type privately or play Blind Spot. When you have two or more agents, try Hear agents together for a local sound check. Only the selected agent listens for your speech. All human seats with Send enabled can still hear you when your mic is on.</p>'+
   '<h3>Room audio</h3><p>Everyone opens the room. Speak to all gives you the floor. Tap Mic to participate. End restores private lines with mics off. Bell, Knock and Count in play on every device with sound enabled.</p>'+
   '<h3>Voices</h3><p>Tap Hear, turn on your mic and wait for Listening. Say “tell me a story” or “give me a dare,” then pause. English speech recognition runs on your device while connected to an agent. Switch it off in Settings. You can also type, or hum one steady note for a story or clue.</p>'+
-  '<p>If you pair a model in Play Test, agent questions and transcripts go to that server. Otherwise the agent improvises locally. It can make things up. Its short conversation memory clears when you disconnect from it. Models download on first use. See Settings for sizes and controls.</p>'+
+  '<p>If you pair a model in Game Deck, agent questions and transcripts go to that server. Otherwise the agent improvises locally. It can make things up. Its short conversation memory clears when you disconnect from it. Models download on first use. See Settings for sizes and controls.</p>'+
   '<h3>Point of view</h3><p>In Across, drag the panorama to turn or move YOU on the circle below. The two views move together. You can select a number in either view. Each arrow moves 15° around the circle. Hold Shift for 5° steps. Both lower corners of each frame sit on the thin ring. The view starts on the arc between them. Near sets the width there and Far sets it at the opposite portrait. Both use the distance between those points as 100%. Hosts can drag agents in Circle. To see two overlap, drag one onto another and look Across. Re-space restores even spacing.</p>'+
   '<h3>Appearance</h3><p>Avatar size starts at 150% and ranges from 70% to 180%. Shoulder spacing follows the circle in both views. The wall in Across shows the colors behind the heads in Circle, including your own field of view and any overlaps. Turn on the grid to see the curve of the room.</p><p>Balanced blends the seat colors as you move. Additive mixes light, Subtractive mixes paints and Multiply stacks tinted layers. Overlap light has the strongest effect where everyone’s view intersects.</p><p>Wireframe uses detailed portraits in the seat palette. Bright uses simpler faces. On phones, tap the caret below the circle for settings and chat. Camera video switches every live cutout between Color and B&amp;W. Appearance settings only affect your view.</p>'+
   '<h3>Camera and mic</h3><p>Everyone sees your camera cutout and a live volume meter whenever your mic is on, even when you have no connections. Parts of your background may show. Only people you send to can hear you. Other players see the lines move with your volume. Closing your last connection switches your mic off. Headphones help keep other voices out of your mic.</p>'+
@@ -796,7 +796,7 @@ function rejoin(){
  // Let the broker release the previous host ID before a new election.
  rejoinTimer=setTimeout(()=>{
    stage=createStage()
-   setView('circle')
+   setView(mode)
    demo(true)
  },1400)
 }

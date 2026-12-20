@@ -13,9 +13,13 @@ export const sets={
  customs:{photo:'customs',props:['apple','glass'],costumes:['rail','fedora','rail'],lens:[[17,34,93,0],[51,48,109,0],[84,23,66,0]]},
  news:{photo:'telescope',props:['pencil','letter'],costumes:['bob','storm'],lens:[[25,41,93,0],[76,29,80,0]]},
  mirror:{photo:'salon',props:['fan','comb'],costumes:['sun','plumage'],lens:[[50,49,100,0],[85,21,71,8]]},
+ diamond:{photo:'shop',props:['microphone','baseball'],marks:[[.5,.634],[.906,.792]],costumes:['booth','coach'],lens:[[25,38,88,5],[75,36,88,-5]]},
+ removal:{photo:'salon',props:['hat','cup'],marks:[[.14,.824],[.87,.84]],costumes:['porter','hauler'],lens:[[24,29,64,-8],[76,38,86,8]]},
+ council:{photo:'heath',props:['gavel','pencil'],marks:[[.105,.768],[.895,.768]],costumes:['chair','resident','minutes'],lens:[[18,29,80,0],[50,37,86,0],[82,29,80,0]]},
  nest:{photo:'heath',props:['apple','letter'],costumes:['ant','ant'],lens:[[24,36,83,0],[72,36,83,0]]}
 }
-export const filmProps=Object.fromEntries(Object.entries(sets).map(([k,v])=>[k,v.props]))
+// Sherlock's Dead Air still uses its props. Cold Read's news desk is bare.
+export const filmProps=Object.fromEntries(Object.entries(sets).map(([k,v])=>[k,k==='news'?[]:v.props]))
 export const rooms=[
  ['Music room','A guest killed the pianist at midnight.','rose','watch'],
  ['Dressing room','A guest stabbed the magician backstage.','comb','ticket'],

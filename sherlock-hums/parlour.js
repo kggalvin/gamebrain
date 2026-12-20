@@ -1,10 +1,29 @@
 import {Procession,nest} from './nest.js?v=e1652c58446c'
-import {dress,undress,scenery,photo} from './atelier.js?v=307e5605548a'
-import {sets,stories,common,rooms,roomIndex} from './scenes.mjs?v=307e5605548a'
+import {dress,undress,scenery,photo} from './atelier.js?v=cr2'
+import {sets,stories,common,rooms,roomIndex} from './scenes.mjs?v=cr2'
 import {backdrop,table} from './salon.js?v=307e5605548a'
 const ink='#181815',paper='#fffef6'
 const svg=(view,body)=>'<svg viewBox="'+view+'" aria-hidden="true" fill="'+paper+'" stroke="'+ink+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">'+body+'</svg>'
 const props={
+ microphone:{name:'Broadcast microphone',width:.109,art:svg('0 0 100 164',
+  '<path fill="#212a29" d="M43 100H57V142Q80 144 88 155V161H12V155Q21 144 43 142Z"/>'+
+  '<path d="M47 115V143M23 153Q46 144 72 152" fill="none" stroke="#cfb794"/>'+
+  '<path fill="#bca785" d="M5 55H14V87C14 120 86 120 86 87V55H95V87C95 131 5 131 5 87Z"/>'+
+  '<rect x="17" y="3" width="66" height="100" rx="30" fill="#e4d5af"/><rect x="23" y="9" width="54" height="88" rx="24" fill="#182622"/>'+
+  '<path d="M28 25H72M24 32H76M24 39H76M24 46H76M24 53H76M24 60H76M24 67H76M24 74H76M27 81H73" stroke="#e4d5af" stroke-width="3"/>'+
+  '<path d="M47 7H53V96H47Z" fill="#cab894"/><rect x="12" y="40" width="76" height="27" fill="#a42f18"/>'+
+  '<text x="50" y="60" text-anchor="middle" stroke="none" font-family="Georgia,serif" font-weight="bold" font-size="19" letter-spacing="3">AM</text><circle cx="9" cy="75" r="6"/><circle cx="91" cy="75" r="6"/>')},
+ baseball:{name:'Baseball',width:.091,art:svg('0 0 100 100',
+  '<circle cx="50" cy="50" r="47" fill="#f8efd2"/><path d="M94 34A46 46 0 0 1 13 76Q75 106 94 34" fill="#d1b98e" stroke="none"/>'+
+  '<g transform="rotate(-34 50 50)" stroke="#a62e18" fill="none"><path d="M27 10Q54 50 27 90M73 10Q46 50 73 90"/>'+
+  Array.from({length:11},(_,i)=>{
+    const t=i/10,x=27+54*t*(1-t),y=11+78*t,d=3.5-7*t
+    return `<path d="M${x-4} ${y+d}l8 ${-2*d}m${92-2*x} 0l8 ${2*d}"/>`
+  }).join('')+'</g>')},
+ gavel:{name:'Council gavel',width:.153,art:svg('0 0 158 128',
+  '<g transform="rotate(31 57 46)"><path d="M47 41H92L100 37H157Q165 46 157 55H100L92 51H47Z" fill="#562e20"/><path d="M107 41H156" stroke="#cca671"/>'+
+  '<path fill="#4b2d25" d="M28 5H86V19H82V73H86V87H28V73H32V19H28Z"/><path d="M27 16H87V22H27ZM27 70H87V76H27Z" fill="#886753"/>'+
+  '<path d="M32 32H82V60H32Z" fill="#daa759"/><path stroke="#f2cd90" d="M40 7V14M40 24V68M40 78V85M46 35V57" stroke-width="3"/></g>')},
  bag:{name:'Black leather handbag',width:.138,art:svg('0 0 160 123',
  '<path d="M51 46C43 -7 117 -7 109 46" fill="none" stroke-width="9"/><path d="M51 45C45 -6 116 -5 109 45" fill="none" stroke="white"/>'+
  '<path d="M26 37H134L155 91L146 115H14L5 91Z" fill="#222"/><path d="M9 91Q80 126 151 91M21 67H139L86 84H74Z" fill="none" stroke="white" stroke-width="1.3"/>'+
@@ -162,6 +181,11 @@ export class PropShelf{
    if(key==='glass')place(el,cx-sign*.49*size,cy+size*1.39,size*1.23)
    if(key==='comb')place(el,cx+.03*w,Math.max(.065,cy+size*.22),.83*size)
    if(key==='watch')place(el,cx,y-.47*w,w*.28)
+   if(['microphone','baseball','gavel'].includes(key)){
+     const width=w*(key==='gavel'?.46:key==='baseball'?.31:.29)
+     const px=clamp(cx+(cx<.5?1:-1)*w*.28,width*.55,1-width*.55)
+     place(el,px,y-.53*w,width)
+   }
    if(key==='rose')place(el,cx+sign*w*.25,y-.44*w,w*.4)
    if(['letter','pencil','ticket','cup','apple','fan','bag'].includes(key)){
      const width=w*(key==='apple'?.37:key==='cup'?.46:.52)

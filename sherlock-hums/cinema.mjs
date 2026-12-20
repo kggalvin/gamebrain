@@ -1,8 +1,16 @@
 // A script is a list of still shots. Role index, blocking, dialogue, optional sound.
-import {specials,edition,checkEdition} from './bulletin.mjs?v=307e5605548a'
+import {wigs} from '../playtest/green-wear-hair.js'
+import {specials,edition,checkEdition} from './bulletin.mjs?v=cr2'
+import {comedies} from './comedy.mjs?v=cr2'
+const sources={
+ verona:['Adapted from William Shakespeare, Romeo and Juliet, II.ii · First printed 1597','https://www.folger.edu/explore/shakespeares-works/romeo-and-juliet/an-introduction-to-this-text/'],
+ heath:['Adapted from William Shakespeare, Macbeth, I.i · First printed 1623','https://www.folger.edu/explore/shakespeares-works/macbeth/an-introduction-to-this-text/'],
+ salon:['Adapted from Oscar Wilde, The Importance of Being Earnest, Act I · First staged 1895','https://www.londonmuseum.org.uk/collections/v/object-67347/the-importance-of-being-earnest/'],
+ diamond:['A new take on Abbott & Costello’s Who’s on First? · Radio debut 1938 · New dialogue 2026','https://baseballhall.org/discover/short-stops/greatest-baseball-skit']
+}
 export const scripts=[
  {title:'Romeo & Juliet',set:'verona',roles:['Juliet','Romeo'],
-  note:'After Shakespeare · II.ii',lines:[
+  note:'Verona · A name overheard below a balcony.',lines:[
    [0,'Look down into the street.','O Romeo, Romeo! Wherefore art thou Romeo?','bell'],
    [0,'Test the words under your breath.','Deny thy father and refuse thy name.'],
    [1,'Stay hidden. Ask the audience.','Shall I hear more, or shall I speak at this?'],
@@ -51,7 +59,7 @@ export const scripts=[
    [1,'Close your eyes. Hold very still.','Tell me when it catches up.']
   ]},
  {title:'The Handbag',set:'salon',roles:['Lady Bracknell','Jack'],
-  note:'After Oscar Wilde · The Importance of Being Earnest, Act I',
+  note:'A marriage interview. Produce the handbag.',
   chorus:['We kept the receipt.','I recall the stitching.','There was a label.','It was very good leather.','It went with everything.','I carried it myself.'],
   lines:[
    [0,'Fold your hands. Interview a prospective son-in-law.','Now, Mr Worthing. Your parents?'],
@@ -69,7 +77,7 @@ export const scripts=[
    [0,'Look from the bag to the audience.','You propose to introduce me to the luggage?']
   ]},
  {title:'Three Witches',set:'heath',roles:['First Witch','Second Witch','Third Witch'],
-  note:'After Shakespeare · Macbeth, Act I · A storm on the heath',
+  note:'A storm on the heath. Raise a cup to a stranger.',
   chorus:['A drum under the ground.','I smelt the iron.','The horses turned.','The moon was out at noon.','I saw a crown of flies.'],
   lines:[
    [0,'Lift the cup. Listen to it.','When shall we three meet again?','thunder'],
@@ -160,8 +168,17 @@ export const scripts=[
    [2,'Stamp the desk again.','Welcome back.','knock'],
    [1,'Slip the apple into your pocket.','I’d get the season ticket.']
   ]}
- ,...specials
-]
+ ,...specials,...comedies
+].map(script=>{
+ const {set}=script
+ const [credit,source]=sources[set]||['Original dialogue · Cold Read · 2026']
+ const section=['diamond','removal','council','salon','window','shop','customs'].includes(set)?'Comedy':
+   ['mirror','news'].includes(set)?'Studio':'Drama'
+ return {...script,credit,source,section}
+})
+// Preserve room and deep-link identifiers when we change the order on screen.
+export const programmeOrder=['diamond','removal','council','salon','window','shop','customs','news','mirror','verona','train','lighthouse','observatory','heath','ship']
+ .map(set=>scripts.findIndex(s=>s.set===set))
 function mark(r,now){
  const t=r.take
  r.current='film-'+r.round+'-'+ ++t.revision
@@ -183,28 +200,52 @@ function scriptOf(r){
  const inserts=players.slice(script.roles.length).map((_,j)=>[j+script.roles.length,'Speak to the lens, then turn away.',
    (script.chorus||(t.script?['I found the pencil.','That train ran empty.','I heard him buy the tickets.','She wore a veil.','I saw her board.','I know that address.']:
     ['Someone is in the garden.','Keep the shutters closed.','That boy has come before.','I heard a name.','The gate is open.','I will say nothing.']))[j]])
- return {...script,players,lines:[...script.lines.slice(0,4),...inserts,...script.lines.slice(4)]}
+ const lines=[...script.lines.slice(0,4),...inserts,...script.lines.slice(4)]
+ const after=script.fork?script.fork.at+inserts.length:null
+ if(script.fork&&Number.isInteger(t.pick)){
+   const branch=script.fork.options[t.pick].lines
+   lines.splice(after+1,branch.length,...branch)
+ }
+ const choices=after===t.index?script.fork.options.map(q=>q.label):null
+ return {...script,players,lines,choices}
 }
 export function command(r,p,b,now){
- const t=r.take,{players,lines}=scriptOf(r)
+ const t=r.take,{players,lines,choices}=scriptOf(r)
+ function advance(){
+   if(b.pick!==undefined&&(!choices||!Number.isInteger(b.pick)||b.pick<0||b.pick>=choices.length))
+     throw Error('Choose an action on the current cue.')
+   if(choices)t.pick=b.pick??0
+   t.index++
+ }
+ if(b.op==='hair'&&!t.finished){
+   if(!['','own'].includes(b.style)&&!wigs.some(w=>w.id===b.style))throw Error('Choose hair from the rack.')
+   t.hair??={}
+   t.hair[p.id]=b.style
+   return
+ }
  if(b.op==='cut'){
    if(b.action==='select'&&Number.isInteger(b.scene)&&b.scene>=0&&b.scene<scripts.length){
-     t.script=b.scene;t.index=-1;t.finished=false
+     t.script=b.scene;t.index=-1;t.finished=false;delete t.pick;delete t.window;delete t.hair
+   }else if(b.action==='shot'&&scripts[t.script].set==='news'&&!t.finished){
+     if(b.window!==''&&!players.includes(b.window))throw Error('Choose a cast member.')
+     t.window=b.window||null
+     // Keep the current line, time and sound cue intact while cutting cameras.
+     return
    }else if(b.action==='bulletin'&&scripts[t.script].set==='news'&&t.index<0){
      t.edition=checkEdition(b.edition,now)
    }else if(b.action==='rotate'&&t.index<0)t.offset=(t.offset+1)%players.length
    else if(b.action==='back'&&t.index>=0){t.index--;t.finished=false}
-   else if(b.action==='reset'){t.index=-1;t.finished=false}
-   else if(b.action==='next'&&!t.finished)t.index++
+   else if(b.action==='reset'){t.index=-1;t.finished=false;delete t.pick}
+   else if(b.action==='next'&&!t.finished)advance()
    else throw Error('Choose a scene.')
- }else if(b.op==='submit'&&players[lines[t.index]?.[0]]===p.id)t.index++
+ }else if(b.op==='submit'&&players[lines[t.index]?.[0]]===p.id)advance()
  else throw Error('The current actor or director can advance.')
  t.finished=t.index>=lines.length
  mark(r,now)
 }
 export function view(r){
- const {title,set,note,roles,players,lines}=scriptOf(r),t=r.take
+ const {title,set,note,credit,source,roles,players,lines,choices}=scriptOf(r),t=r.take
  const [seat,direction,text,sound]=lines[t.index]||[]
- return {...t,title,set,note,leads:roles.length,roles:players.map((id,i)=>({id,name:roles[i]||'Witness '+(i-roles.length+1)})),
+ return {...t,title,set,note,credit,source,choices,leads:roles.length,roles:players.map((id,i)=>({id,name:roles[i]||(set==='news'?'Reporter ':'Witness ')+(i-roles.length+1)})),
   direction,text,sound,actor:players[seat],count:lines.length,answers:[]}
 }

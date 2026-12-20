@@ -1,6 +1,7 @@
-import {scripts} from './cinema.mjs?v=307e5605548a'
+import {wigs} from '../playtest/green-wear-hair.js'
+import {scripts,programmeOrder} from './cinema.mjs?v=cr2'
 import {btn,line,esc,guest,programme,renderBoard,renderFile} from './ui.js?v=307e5605548a'
-import {stories} from './scenes.mjs?v=307e5605548a'
+import {stories} from './scenes.mjs?v=cr2'
 const games=[
  ['murder','Midnight Murder','Find the killer'],
  ['shoulder','Over Your Shoulder','Catch a lie'],
@@ -11,7 +12,7 @@ const games=[
  ['show','Just Between Us Chatbots','Improv in six acts']
 ]
 const instructions={
- film:'Choose a scene. Read your cue and pass the line. The host can recast or change scenes.',
+ film:'Pick a scene and press Action. Read the big line and act out the italics. At a choice, tap your move. Back lets the director try another ending.',
  murder:'One player committed the crime. Show your alibi or fake one. Two people claim the same prop. Check the witness clue, question them and vote. The culprit escapes on a tie.',
  shoulder:'Choose a gift. When the agents return, mime it. Check the other player’s mime against your agent’s claim. Tap your agent to switch shoulders. Correct guess +2. Clear mime +1.',
  mystery:'Tell a truth, take a dare or pass. Each turn clears a suspect. Vote for the one left.',
@@ -89,23 +90,57 @@ function shoulder(s,stage,host){
    '<div class="claim"><b>'+esc(who)+'</b> “'+esc(m.claim)+'.”</div>'+
    (t.submitted?tag(m.vote||'Passed'):line(btn('Trust','submit','btn primary',0),btn('Bluff','submit','btn bordered',1))+pass())
 }
+export function scenePicker(id,selected){
+ const groups=['Comedy','Studio','Drama']
+ return '<select class="scenePicker" aria-label="Choose a scene" id="'+id+'">'+groups.map(group=>
+   '<optgroup label="'+group+'">'+programmeOrder.filter(i=>scripts[i].section===group).map(i=>
+     '<option value="'+i+'"'+(i===selected?' selected':'')+'>'+esc(scripts[i].title)+' · '+scripts[i].roles.length+' parts</option>'
+   ).join('')+'</optgroup>').join('')+'</select>'
+}
+export function filmSource(t){
+ const source=t.source?'<a target="_blank" rel="noopener noreferrer" href="'+esc(t.source)+'">'+esc(t.credit)+' ↗</a>':esc(t.credit)
+ const report=t.set==='news'&&t.edition?'<br>'+esc(t.note):''
+ return '<div class="filmSource">'+source+report+'</div>'
+}
+function hairPicker(s){
+ const selection=s.show.hair?.[s.me]
+ const choices=s.show.set==='news'?[{id:'',label:'My hair'}]:
+   [{id:'',label:'Scene costume'},{id:'own',label:'My hair'}]
+ return '<label class="shotPicker">Hair<select id="filmHair">'+choices.concat(wigs).map(w=>
+   '<option value="'+w.id+'"'+(selection===w.id?' selected':'')+'>'+esc(w.label)+'</option>'
+ ).join('')+'</select></label>'
+}
+function shotPicker(s){
+ const t=s.show
+ if(t.set!=='news')return ''
+ return '<label class="shotPicker">Shot<select id="newsWindow"><option value="">Two anchors</option>'+
+   t.roles.map(q=>'<option value="'+esc(q.id)+'"'+(t.window===q.id?' selected':'')+'>Inset · '+esc(guest(s,q.id).name)+' ('+esc(q.name)+')</option>').join('')+
+   '</select></label>'
+}
 export function board(s,stage){
  const host=!stage&&s.host===s.me,t=s.show
  if(t?.ants)return ''
  if(s.paused)return title('Paused')+sub('Call still live.')+(host?btn('Resume','pause'):'')
  if(t?.film){
+   const shot=(host?shotPicker(s):'')+(stage?'':hairPicker(s))
    const cast=t.roles.map((role,i)=>'<div class="player"><span>'+esc(role.name)+'</span><b>'+esc(role.id===s.me?'You':guest(s,role.id).name)+'</b></div>').join('')
-   if(t.finished)return title('Cut.')+sub(t.title)+(host?btn('Another take','film','btn primary','reset'):'')+cast
-   if(s.phase==='casting')return (host?'<div class="scripts">'+scripts.map((script,i)=>
-     '<button class="candidate'+(t.script===i?' selected':'')+'" data-do="scene" data-val="'+i+'" aria-pressed="'+(t.script===i)+'">'+
-     esc(script.title)+'<small>'+script.roles.length+' parts</small></button>').join('')+'</div>':title(t.title))+
-    sub(t.note)+(t.set==='news'?((host?btn('Load news & weather','bulletin','btn bordered'):'')+'<p class="micro"><a target="_blank" rel="noopener" href="https://open-meteo.com/">Weather by Open-Meteo</a> · <a target="_blank" rel="noopener" href="https://spaceflightnewsapi.net/">Spaceflight News API</a></p>'):'')+(t.standIn?tag("One extra AI reader"):"")+cast+(host?line(btn('Recast','film','btn bordered','rotate'),btn('Action','film','btn primary','next')):sub('Waiting for action.'))
+   if(t.finished)return title(t.title)+filmSource(t)+(host?btn('Another take','film','btn primary','reset'):'')+cast
+   if(s.phase==='casting'){
+     const bulletin=t.set==='news'?
+      (host?btn('Load news & weather','bulletin','btn bordered'):'')+
+      '<p class="micro"><a target="_blank" rel="noopener" href="https://open-meteo.com/">Open-Meteo</a> · <a target="_blank" rel="noopener" href="https://spaceflightnewsapi.net/">Spaceflight News API</a></p>':''
+     return (host?scenePicker('filmPick',t.script):title(t.title))+
+       filmSource(t)+(t.set==='news'&&t.edition?'':sub(t.note))+shot+bulletin+
+       (t.standIn?tag("One extra AI reader"):"")+cast+
+       (host?line(btn('Recast','film','btn bordered','rotate'),btn('Action','film','btn primary','next')):sub('Waiting for action.'))
+   }
    const mine=t.actor===s.me&&!stage,role=t.roles.find(q=>q.id===t.actor),next=t.index===t.count-1?'Cut':'Next line'
+   const moves=t.choices&&(host||mine)?'<div class="forkMoves">'+t.choices.map((label,i)=>btn(label,'filmMove','btn primary',i)).join('')+'</div>':''
    return tag((t.index+1)+' / '+t.count+' · '+role.name)+title(mine?'Your line':guest(s,t.actor).name)+
     '<blockquote>'+esc(t.text)+'</blockquote><p><i>'+esc(t.direction)+'</i></p>'+
-    (t.sound?tag('Sound · '+t.sound):'')+
-    line(host?btn('Back','film','btn bordered','back'):'',host?btn(next,'film','btn primary','next'):mine?btn(next,'submit'):'')+
-    (host?btn('Change scene','film','link','reset'):'')
+    (t.sound?tag('Sound · '+t.sound):'')+moves+
+    line(host?btn('Back','film','btn bordered','back'):'',moves?'':host?btn(next,'film','btn primary','next'):mine?btn(next,'submit'):'')+
+    shot+(host?btn('Change scene','film','link','reset'):'')+filmSource(t)
  }
  if(s.phase==='lobby'){
    if((s.format==='film')&&host)return title('Cast')+

@@ -1,4 +1,5 @@
-import {sets} from './scenes.mjs?v=307e5605548a'
+import {wigs,hairAlphaFilter} from '../playtest/green-wear-hair.js'
+import {sets} from './scenes.mjs?v=cr2'
 const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
 const path=(d,f='#171712',s='#191614')=>`<path d="${d}" fill="${f}" stroke="${s}"/>`
 const lines=d=>path(d,'none')
@@ -9,6 +10,20 @@ const plume=repeat(11,i=>path(`M37 1Q${-4+i*2} -34 ${7+i*3} ${i-15}Q22 -26 37 1`
 const curls=repeat(19,i=>`<g transform="rotate(${i*12-108} 50 22)">${path('M45 0q-4 -13 7 -10q9 4 0 14Z','#352118')+lines('M48 -5q8 -4 2 5')}</g>`)
 const wool=path('M26 6Q32 -25 66 -12L75 6Z','#373831')+path('M25 -1Q45 -4 75 0V10Q44 5 25 10Z','#e2e0c6')+repeat(22,i=>lines(`M${26+2.2*i} .3v6`))
 const hats={
+ booth:path('M22 25C18 -24 83 -24 78 25H74C76 -18 24 -18 26 25Z','#262620')+
+   path('M24 13Q28 -12 61 -6L75 7L57 0 30 2Z','#36261f')+
+   [22,78].map(x=>`<g transform="translate(${x} 28)"><ellipse rx="6" ry="12" fill="#17211e"/><ellipse rx="3" ry="9" fill="#c7955a"/>${lines('M0 -6V6M-2 -5V5M2 -5V5')}</g>`).join(''),
+ coach:path('M23 9Q26 -15 50 -15Q77 -15 77 10Z','#963520')+lines('M37 6Q34 -6 50 -15Q66 -6 63 6')+
+   path('M23 7Q50 -1 77 8Q67 16 50 14Q33 11 8 16Q13 11 23 7Z','#1e3f39')+pearl(50,-15,1.7)+
+   path('M46 -8H54V-6H51V1H54V3H46V1H49V-6H46Z','#fff7dc','none'),
+ porter:hair,
+ hauler:path('M25 7Q17 -5 38 -13Q72 -22 88 6L68 8Z','#4c4a43')+
+   path('M29 6L87 6Q72 17 28 10Z')+lines('M28 1Q55 -12 81 -1M54 -12Q53 -2 45 5'),
+ chair:path('M24 20Q19 -20 50 -11Q86 -24 77 26L65 1L58 6L53 1Q31 10 29 5Z','#b9b9ad')+
+   repeat(7,i=>path(`M${30+i*3} 3q8 -12 18 -11`,'none','#74756b')),
+ minutes:path('M18 44Q8 5 29 -7Q47 -22 70 -4Q82 4 82 39L71 43Q76 12 40 1Q20 16 29 41Z','#352118')+
+   repeat(9,i=>path(`M${34+i*3} -5Q${76+i} 10 ${73+i} 39`,'none','#885c3a'))+
+   repeat(7,i=>path(`M${32+i} ${i-7}Q${11+i} 17 ${19+i} 40`,'none','#885c3a')),
  pearl:hair+repeat(14,i=>pearl(29+i*3,6-10*Math.sin(Math.PI*i/13),1.8)),
  plume:plume+path('M20 -7Q36 -14 64 -9L88 2 63 6 14 2Z','#45162a'),
  rail:peak('#2c3039',pearl(50,-4,3)),navy:peak('#fffceb',pearl(50,-5,3)),
@@ -30,6 +45,24 @@ const hats={
  sun:repeat(30,i=>`<g transform="rotate(${i*8-116} 50 26)">${path('M47 1L48 -24 53 0Z',i%2?'#ea862d':'#fad761')}</g>`)+curls
 }
 function clothing(k){
+ if(k==='coach')return path('M0 104Q3 78 28 74L37 67L50 79L63 67L72 74Q97 78 100 104Z','#fff5d4')+
+   repeat(15,i=>path(`M${8+i*6} ${84-11*Math.sin(i*Math.PI/14)}V104`,'none','#33534f'))+
+   path('M31 71L36 66L50 77L64 66L69 71L52 83V104H48V83Z','#aa321b')+
+   pearl(50,85)+pearl(50,95)
+ if(k==='booth'||k==='porter'||k==='hauler'){
+   const shirt=path('M0 104Q7 77 29 72L36 67L50 79L64 67L72 72Q93 75 100 104Z','#ece7d5')
+   const braces=path('M12 79L20 75L32 104H24ZM88 79L80 75L68 104H76Z',k==='booth'?'#24433f':'#322f2e')
+   return shirt+braces+path('M35 67L30 72L38 85L50 78L62 85L70 72L65 67L50 78Z','#fffdec')+
+     (k==='hauler'?path('M32 76L50 80L67 76L52 86L66 97L47 91Z'):
+     path('M39 75L50 78L61 75V85L50 82L39 85Z',k==='booth'?'#ac2b1c':'#302b26'))+
+     pearl(50,90,1.2)+pearl(50,96,1.2)
+ }
+ if(k==='resident')return path('M2 104L9 81L23 76Q15 54 31 63Q47 78 50 77Q60 72 69 63Q85 54 77 76L90 81L98 104Z','#495444')+
+   path('M25 62Q50 81 75 62L65 75L50 83L35 75Z','#29302b')+lines('M50 82V104M17 81L22 104M83 81L78 104')+
+   path('M36 76L37 94M65 76L64 99','none','#f1e4b4')
+ if(k==='chair'||k==='minutes')return path('M1 104Q6 78 27 75L33 68L50 77L67 68L73 75Q94 78 99 104Z',k==='chair'?'#1a2343':'#4f2238')+
+   path('M33 68L50 77L67 68L50 104Z','#e5edf3')+lines('M28 75L21 83L30 84L26 88L44 104M72 75L79 83L70 84L74 88L56 104')+
+   (k==='chair'?path('M42 75L58 75L53 82L58 104H42L47 82Z','#aa342a'):pearl(50,78,3))
  const high=['pearl','plume','thorns','root','sun'].includes(k)
  const cape=path('M1 104Q6 78 29 76L31 67 50 81 69 67 72 75Q98 78 100 104Z',k==='storm'||k==='bob'?'#123692':k==='oilskin'?'#b07112':'#1e1b19')
  if(high)return cape+repeat(46,i=>{
@@ -44,14 +77,20 @@ export function undress(a){
  a.el.querySelector('.wardrobe')?.remove()
  a.el.style.removeProperty('--roll')
  delete a.el.dataset.costume
+ delete a.el.dataset.hair
  a.adjust=null
 }
-export function dress(a,k,shift){
- if(a.el.dataset.costume!==k){
+const sceneHair={chair:'silver',minutes:'blunt',porter:'coil',cravat:'wave',bun:'powder',bob:'bouffant'}
+export function dress(a,k,shift,hair=''){
+ const style=hair||(a.el.closest('.movie')&&sceneHair[k])||''
+ if(a.el.dataset.costume!==k||a.el.dataset.hair!==style){
    undress(a)
    const coat=document.createElement('div');coat.className='wardrobe'
-   coat.innerHTML=`<svg viewBox="0 0 100 100" stroke="#15120f" stroke-width=".43" stroke-linejoin="round"><g transform="translate(0 7)">${hats[k]||''}</g>${clothing(k)}</svg>`
-   a.el.append(coat);a.el.dataset.costume=k
+   const wig=wigs.find(w=>w.id===style)
+   const filter='hair-'+a.id
+   const topper=wig?`<defs>${hairAlphaFilter(filter)}</defs><image filter="url(#${filter})" href="${wig.src}" x="${50+41*wig.x}" y="${41*wig.y}" width="${41*wig.width}" height="${41*wig.height}"/>`:style?'':hats[k]||''
+   coat.innerHTML=`<svg viewBox="0 0 100 100" stroke="#15120f" stroke-width=".43" stroke-linejoin="round"><g transform="translate(0 7)">${topper}</g>${k==='news'?'':clothing(k)}</svg>`
+   a.el.append(coat);a.el.dataset.costume=k;a.el.dataset.hair=style
  }
  const coat=a.el.querySelector('.wardrobe')
  a.adjust=()=>{

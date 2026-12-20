@@ -1,6 +1,6 @@
 export const specials=[
- {title:'Live from My House',set:'news',roles:['Anchor','Weather'],
-  note:'Studio rehearsal · Load a bulletin or read the fictional edition.',
+ {title:'Live from My House',set:'news',roles:['Anchor 1','Anchor 2'],
+  note:'Turn on Cam to sit at the desk. Read the fictional edition or load a bulletin.',
   chorus:['Our signal is coming through the pipes.','The neighbours have turned their chairs around.','We are receiving a second moon.','The phone lines are open.','The rain has reached the stairs.','Someone has unplugged the sea.'],
   lines:[
    [0,'Look just beyond the lens.','Live from my house. We begin with a rehearsal.','dial'],
@@ -44,7 +44,7 @@ export function edition(script,input){
  lines[2][2]=weather?.line||'No weather report on the wire. Here is what I can see from the window…'
  const note=[custom?'Local story · supplied by the director':headline?'Spaceflight News API · '+headline.by+' · '+stamp(headline.at):'',weather?'Open-Meteo · '+stamp(weather.at):''].filter(Boolean).join(' / ')
  lines[1][1]=note
- if(weather)lines[2][1]='Open-Meteo · '+stamp(weather.at)+' · Point at an imaginary map.'
+ if(weather)lines[2][1]='Open-Meteo · '+stamp(weather.at)+' · Look straight into the camera.'
  return {...script,note,lines}
 }
 const condition=c=>c===0?'clear skies':c===1?'mostly clear skies':c===2?'a few clouds':c===3?'overcast skies':c<50?'fog':c<=57?'drizzle':c<=67?'rain':c<80?'snow':c<=82?'rain showers':c<=86?'snow showers':'thunderstorms'
