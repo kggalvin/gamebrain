@@ -1,0 +1,1 @@
+{"name":"gamebrain","private":true,"type":"module","scripts":{"test":"node --test tests/*.test.mjs graphogram/tests/*.test.mjs sherlock-hums/*.test.mjs"}}
