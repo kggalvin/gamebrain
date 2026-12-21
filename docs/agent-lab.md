@@ -41,3 +41,7 @@ The [runner](../scripts/rehearse.mjs) used fictional inputs only. A through G ar
 ## Next decision
 
 Repeat with human partners using the [scorecard](agent-scorecard.md). Keep the same role, switch model order between participants, hide labels and ask which take made them want another turn. Log speech onset to first audible response separately. Treat a private fact reaching the wrong seat as a release blocker. Require reliable gains on previously unseen roles before considering a fine-tune. Rehearsal data does not automatically train or deploy models.
+
+## Compare takes offline
+
+For private synthetic runs made with `GAMEBRAIN_TRIAL_TEXT=1`, pipe the lab JSONL through [the reading room generator](../scripts/reading-room.mjs). Save its HTML outside the repository. The file contains fictional dialogue. It works locally and makes no network requests. A player chooses a preferred take before seeing the condition, median latency and optional critic rating. Exported choices contain anonymous pair IDs, the tested factor and a choice. Use the [full report](lab-dials.md) to check how often incomplete pairs were excluded.

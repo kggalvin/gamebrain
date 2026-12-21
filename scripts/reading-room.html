@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Character Lab · Reading room</title>
+<style>
+*{box-sizing:border-box}
+body{font:17px/1.4 system-ui,sans-serif;background:#f6f4ef;color:#17191c;margin:0 auto;padding:16px 5vw 64px;max-width:1280px}
+header,footer,nav{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+header{padding:10px 0 17px;border-bottom:2px solid}
+h1{font:normal clamp(38px,6vw,68px)/1.05 Georgia,serif;letter-spacing:-.04em;max-width:930px;margin:24px 0}
+button,select{font:inherit;border:1px solid #777;padding:9px 14px;background:none;cursor:pointer;color:inherit}
+button:focus-visible,select:focus-visible{outline:3px solid #3956d3}
+button:hover,button[aria-pressed=true]{background:#15171d;color:white}
+#sheet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:#a8a49c;margin:22px 0}
+#sheet>*{padding:17px;overflow-wrap:anywhere}
+#sheet .speaker{background:#201f1d;color:white;padding:9px 17px}
+#sheet blockquote{grid-column:1/-1;text-align:center;margin:0;font-weight:500;background:#dedbd4}
+#sheet p{margin:0;background:white;font:24px/1.27 Georgia,serif}
+small{display:block;color:#484848}
+#context{padding:16px 0;border-block:1px solid #999;margin:18px 0}
+#context p{margin:6px 0}
+footer{margin:24px 0}
+@media(max-width:620px){body{font-size:14px;padding-inline:12px}#sheet p{font-size:18px}#sheet>*{padding:10px}button,select{padding:10px}}
+</style>
+</head>
+<body>
+<header><b>Character Lab　/　Reading room</b><span id="count"></span></header>
+<h1 id="scene"></h1>
+<nav><strong id="who"></strong><select id="pick" aria-label="Choose a comparison"></select></nav>
+<div id="sheet"></div>
+<p>Who listened and gave you a reason to take another turn?</p>
+<nav id="vote">
+ <button data-v="0">Left</button><button data-v="1">Right</button><button data-v="2">Both</button><button data-v="3">Neither</button>
+ <button id="next">Next pair →</button>
+</nav>
+<div id="context" hidden></div>
+<footer><span id="progress"></span><button id="save">Download choices</button></footer>
+<small>Private synthetic dialogue. Only pairs with all six replies appear. A vote reveals the acting direction, median reply time and optional automated scores. Choices stay in this browser when local storage is available. This file sends nothing.</small>
+<script>
+const pairs=/*PAIR_DATA*/[]
+const get=id=>document.getElementById(id)
+const key='gamebrain.reading-room.v1'
+let choices={}
+try{choices=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{}
+function el(parent,tag,txt,cls=''){
+ const e=document.createElement(tag)
+ e.className=cls;e.textContent=txt;parent.append(e)
+}
+const pick=get('pick')
+pairs.forEach((p,i)=>pick.add(new Option((i+1)+' · '+p.name,String(i))))
+get('count').textContent=pairs.length+' complete pairs out of <!-- COUNT -->'
+function current(){return pairs[pick.selectedIndex]}
+function view(){
+ const p=current(),sheet=get('sheet'),ctx=get('context'),chosen=choices[p.id]
+ sheet.replaceChildren();ctx.replaceChildren()
+ get('scene').textContent=p.scene
+ get('who').textContent='Two takes with '+p.name
+ for(const side of ['Left','Right'])el(sheet,'div',side,'speaker')
+ for(let i=0;i<3;i++){
+   if(i)el(sheet,'blockquote','You　'+[p.move,p.check][i-1])
+   for(const t of p.takes)el(sheet,'p',t.lines[i])
+ }
+ for(const b of document.querySelectorAll('[data-v]'))b.setAttribute('aria-pressed',String(chosen===+b.dataset.v))
+ ctx.hidden=chosen==null
+ if(!ctx.hidden){
+   el(ctx,'b',p.factor+'　'+p.contrast)
+   p.takes.forEach((t,i)=>el(ctx,'p',(i?'Right':'Left')+' · '+(t.condition==='base'?'first setting':'second setting')+
+      ' · '+(t.time/1000).toFixed(2)+' s'+(t.score?' · Humor '+t.score[0]+' / Mystery '+t.score[1]+' / Tactics '+t.score[2]:' · Unrated')))
+   el(ctx,'small','Automated scores use a five-point scale. Tactics measures how the role adapts.')
+ }
+ const voted=pairs.filter(p=>choices[p.id]!=null)
+ const changed=voted.filter(p=>p.takes[choices[p.id]]?.condition==='changed').length
+ get('progress').textContent=voted.length+' reviewed · '+changed+' preferred the second setting'
+}
+pick.onchange=view
+for(const b of document.querySelectorAll('[data-v]'))b.onclick=()=>{
+ choices[current().id]=+b.dataset.v
+ try{localStorage.setItem(key,JSON.stringify(choices))}catch{get('save').textContent='Save before closing'}
+ view()
+}
+get('next').onclick=()=>{
+ pick.selectedIndex=(pick.selectedIndex+1)%pairs.length;view();window.scrollTo(0,0)
+}
+get('save').onclick=()=>{
+ const list=pairs.filter(p=>choices[p.id]!=null).map(p=>({id:p.id,factor:p.factor,
+  choice:p.takes[choices[p.id]]?.condition||['both','neither'][choices[p.id]-2]}))
+ const a=document.createElement('a')
+ a.download='reading-room.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(list)],{type:'application/json'}))
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+if(pairs.length)view()
+</script>
+</body>
+</html>
