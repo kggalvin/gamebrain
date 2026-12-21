@@ -80,7 +80,7 @@ export function prepare(body) {
   let {prompt}=tasks[task]
   const schema={...fields}
   if(task==='character'&&Object.hasOwn(input,'pace'))schema.pace=10
-  if(task==='character'&&Object.hasOwn(input,'kit'))schema.kit=4096
+  if(task==='character'&&Object.hasOwn(input,'kit'))schema.kit=6400
   if(['character','cue','trivia'].includes(task) && Object.hasOwn(input,'context'))schema.context=420
   if(['character','cue','trivia','improv'].includes(task) && Object.hasOwn(input,'memory'))schema.memory=2400
   if (Object.keys(input).length !== Object.keys(schema).length) return null
@@ -108,6 +108,11 @@ export function prepare(body) {
       if(!direction)return null
       prompt=labRole
       data.kit={motive:kit.motive,voice:kit.voice}
+      if(kit.direction||kit.history){
+        if(kit.direction)data.kit.direction=kit.direction
+        if(kit.history)data.kit.history=kit.history
+        direction+=' Treat direction as private acting notes and history as earlier events. Play one relevant detail through a choice. Never recite the notes. The current partner’s correction takes precedence. Respect their requested form and exact objects before adding flourishes. '
+      }
     }else direction=characters[data.seat]
   }else if(task==='cue'){
     if(data.context?.startsWith('Act as ')&&cast.has(data.game)){

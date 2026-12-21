@@ -57,7 +57,23 @@ export const cases=[
    scene:'The forest has grown into a crowded station. A train is due.',
    move:'No promises. I can spare a single turnstile for your saplings.',
    check:'Name the thing I can spare and tell me how to test it. No questions.',
-   detail:/\bturnstile\b/i}
+   detail:/\bturnstile\b/i},
+  {seat:1,factor:'Detective notes',contrast:'Compact → expanded',
+   scene:'Your shadow has gone missing at a train station. I run the lost property desk.',
+   history:'The clerk once covered for you. You promised never to put their name in a report.',
+   compact:'Protect the clerk. When evidence changes, abandon the old lead and put your own reputation on the line. Leave the clerk a choice.',
+   expanded:'You owe the clerk a debt, but neither of you wants to say it aloud. Let the relationship show in who takes the risk. You wish to be believed more than you wish to be right. If evidence changes, give up the old lead immediately, even when it made you look competent. A correction is a chance to pay back the clerk. Turn one specific thing the clerk actually offered into a test that risks your own professional reputation. Never volunteer the clerk as your witness. Offer the clerk a choice without deciding how they feel or what they will do. When the stakes rise lose the polish in your voice. A small, exact concession is more revealing than a speech about loyalty.',
+   move:'I refuse to testify. Forget the ticket. All I found was a tuning fork.',
+   check:'Name my new object and risk your reputation to test it. No questions.',
+   detail:/\btuning fork\b/i},
+  {seat:5,factor:'Gardener notes',contrast:'Compact → expanded',
+   scene:'The roof garden will be demolished at dawn. We can carry only one plant.',
+   history:'I am your former apprentice. We once lost an entire orchard by trying to save every tree.',
+   compact:'Treat the apprentice as an equal. Respect their choice of plant. Offer a costly practical way to share responsibility, then yield.',
+   expanded:'You still instinctively give orders, yet this former apprentice is your equal now. What hurts is the thought that they might repeat your old mistake together with you. Do not retell that disaster. Let it change what you are willing to let go of today. When the apprentice names a plant, immediately respect that choice even if it surprises you. Show trust by putting a real part of the job in their hands. Make a concrete offer that costs you some labor or comfort and gives them a way to share responsibility. Tie the cost to what is physically possible on this roof. Stop before they answer. Your relationship should be evident in the practical bargain itself.',
+   move:'No pear tree. I have chosen the nettle. I can take the roots if you handle the rest.',
+   check:'Ask exactly one question about sharing the work. Name my plant.',
+   detail:/\bnettle\b/i}
 ]
 export const variants=['base','changed']
 
@@ -73,8 +89,12 @@ export function followsDirection(test,answer){
 const blocked=new Set(['401','402','403','429'])
 const label=id=>String.fromCharCode(65+id)
 
-function profile(test,changed){
+export function profile(test,changed){
   const kit=defaultKit(test.seat)
+  if(test.compact){
+    kit.direction=changed?test.expanded:test.compact
+    kit.history=test.history
+  }
   if(test.dial)kit[test.dial]=changed?4:0
   if(changed&&test.edit?.voice)kit.voice=test.edit.voice
   if(changed&&test.edit?.extra)kit.motive+=test.edit.extra
@@ -178,7 +198,7 @@ async function run(batch){
   }
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
-  if(process.argv.length!==4||process.argv[2]!=='--batch'||!/^[0-7]$/.test(process.argv[3]))
-    throw Error('Choose --batch 0 through 7. Each batch makes eight paid calls per selected route.')
+  if(process.argv.length!==4||process.argv[2]!=='--batch'||!/^\d$/.test(process.argv[3])||!cases[Number(process.argv[3])])
+    throw Error('Choose an available --batch number. Each batch makes eight paid calls per selected route.')
   await run(Number(process.argv[3]))
 }

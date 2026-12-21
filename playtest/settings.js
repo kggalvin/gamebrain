@@ -132,7 +132,7 @@ gateway.onclick=()=>{
  const status=make('p')
  status.setAttribute('role','status')
  if(link){
-   info.append(make('strong','Paired until '+new Date(link.until).toLocaleTimeString()),make('p',link.url),make('p','Chat models are selected on the server.'))
+   info.append(make('strong','Paired until '+new Date(link.until).toLocaleTimeString()),make('p',link.url),make('p',link.voiceOnly?'Voice only. Character Lab uses on-device dialogue.':'Chat models are selected on the server.'))
  }else{
    info.append(make('p','Pair with a trusted Game Deck server. LiteLLM can use any chat model available to the key. Requests may go to another provider. The model key stays on the server. Local servers may need browser permission for local network access.'))
    info.append(make('p','Paired games can start a scene automatically. They send the current line or transcript, public game details and recent generated dialogue. Remember can include earlier turns you choose to share. Semantic Systems has a separate switch for live speech.','muted'))

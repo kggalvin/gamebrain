@@ -9,7 +9,7 @@ export function connection() {
     const x = JSON.parse(sessionStorage.getItem(key))
     if (x?.until > Date.now() && allowed(x.url) && x.code) {
       const {url,code,until} = x
-      const link = {url,code,until}
+      const link = {url,code,until,...(x.voiceOnly===true?{voiceOnly:true}:{})}
       // Drop the route list saved by earlier clients without breaking a session.
       if ('models' in x) sessionStorage.setItem(key,JSON.stringify(link))
       return link
@@ -23,7 +23,7 @@ function allowed(url) {
   return !u.username && !u.password && !u.search && !u.hash &&
     (u.protocol === 'https:' || (u.protocol === 'http:' && ['localhost','127.0.0.1','[::1]'].includes(u.hostname)))
 }
-export const configured = () => !!connection()
+export const configured = () => {const link=connection();return !!link&&!link.voiceOnly}
 export function disconnect() { sessionStorage.removeItem(key) }
 async function request({url,code}, path, payload, signal) {
   const timeout = AbortSignal.timeout(payload.task==='semantic'?15500:9000)
@@ -40,13 +40,14 @@ export async function pair(url, code) {
   const data = await request({url,code}, '/pair', {})
   // Older adapters returned a list. Only check that a route is available.
   const count = data.modelCount ?? (Array.isArray(data.models) ? data.models.length : 0)
-  if (!Number.isInteger(count) || count<1 || typeof data.session !== 'string' || !data.session ||
+  const voiceOnly=data.voiceOnly===true&&count===0
+  if (!Number.isInteger(count) || (!voiceOnly&&count<1) || typeof data.session !== 'string' || !data.session ||
       !Number.isFinite(data.seconds) || data.seconds<=0) throw Error('No available models.')
-  sessionStorage.setItem(key, JSON.stringify({url,code:data.session,until:Date.now()+Math.min(data.seconds,14400)*1000}))
+  sessionStorage.setItem(key, JSON.stringify({url,code:data.session,until:Date.now()+Math.min(data.seconds,14400)*1000,...(voiceOnly?{voiceOnly:true}:{})}))
 }
 export async function ask(task, input, {signal}={}) {
   const link = connection()
-  if (!link) return null
+  if (!link||link.voiceOnly) return null
   const finish = beginAI(task)
   try {
     const result = await request(link, '/respond', {task,input}, signal)

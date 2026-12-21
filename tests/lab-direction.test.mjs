@@ -6,7 +6,7 @@ import {cases,followsDirection} from '../scripts/lab-trial.mjs'
 
 test('only mystery, continuity and repair request a single question',()=>{
   for(const scene of cases){
-    const asks=['Mystery','Continuity','Repair'].includes(scene.factor)
+    const asks=['Mystery','Continuity','Repair','Gardener notes'].includes(scene.factor)
     assert.equal(followsDirection(scene,'How do we repay the ferryman?'),asks)
     assert.equal(followsDirection(scene,'I will repay the ferryman.'),!asks)
     assert.equal(followsDirection(scene,''),false)

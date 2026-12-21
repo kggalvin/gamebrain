@@ -40,3 +40,23 @@ test('take metrics exclude dialogue and separate directions, human marks and AI 
   assert.equal(JSON.stringify(saved).includes('private'),false)
   assert.equal(saved.critic,undefined)
 })
+
+test('extended roles keep user writing separate and preserve only authored continuity on export',()=>{
+  const rich={...role,kit:{...role.kit,direction:'Trust the clerk.\nReturn the deed.',history:'We owe a debt.'}}
+  const card=cardFor(rich)
+  assert.deepEqual(roleFrom(card),rich)
+  const memory=new GameMemory('test')
+  memory.record('A private rehearsal.','Another turn.')
+  const input=labInput(rich,'The case is closed.',memory,'Another turn.','quick')
+  const [directions,scene]=prepare({task:'character',input}).messages
+  assert.doesNotMatch(directions.content,/clerk|deed|owe a debt/)
+  assert.match(scene.content,/Trust the clerk/)
+  assert.match(scene.content,/We owe a debt/)
+  assert.match(scene.content,/private rehearsal/)
+  assert.doesNotMatch(JSON.stringify(card),/private rehearsal/)
+  for(const [key,v] of [['direction','x'.repeat(1801)],['history','x'.repeat(601)],['history',false],['direction',' ']]){
+    const bad={...rich.kit,[key]:v}
+    assert.equal(validRole({...role,kit:bad}),false)
+    assert.equal(prepare({task:'character',input:{...input,kit:JSON.stringify(bad)}}),null)
+  }
+})

@@ -151,3 +151,52 @@ footer{margin-top:22px;border-top:1px solid var(--hair);padding-bottom:2rem}
   .dial label{font-size:.9rem}
   .actions button{padding-inline:8px}
 }
+#library{border-top:2px solid;padding:12px 0 8px}
+.shelf{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto auto auto;gap:10px;align-items:end}
+.shelf label{min-width:0}
+.shelf button,.shelf select{height:42px;width:100%}
+#saveCharacter{background:var(--ink);color:#fff}
+#saveCharacter:hover:enabled{background:var(--accent);color:var(--ink)}
+#newCharacter{background:var(--accent)}
+#newCharacter:hover{color:var(--ink);background:#baf330}
+.shelfInfo{min-height:2rem;font-size:.87rem;color:var(--mute);margin-top:4px}
+#libraryStatus[data-dirty]::before{content:"";display:inline-block;width:.54rem;height:.54rem;border-radius:50%;margin-right:7px;background:#c94a20}
+.shelfInfo .link{font-size:.87rem;min-height:30px}
+#libraryStatus[data-error]{color:#9c3112;font-weight:620}
+#editor>.title+label{margin-top:0}
+details{border-top:1px solid var(--hair);padding:7px 0}
+summary{cursor:pointer;font-size:.95rem;font-weight:640;padding:5px 0}
+#notes{margin-top:14px}
+details small{float:right}
+details label{display:block;margin:8px 0}
+#changes select{display:inline-block;max-width:100%;margin:0 6px}
+#changes summary{font-size:.9rem}
+#diff{font-size:.9rem;max-height:21rem;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap}
+#diff p{display:grid;grid-template-columns:8rem 1fr 1fr;gap:14px;padding:9px 4px;border-top:1px solid var(--hair)}
+#diff p:first-child{font-weight:660}
+#diff p span:first-child{text-transform:capitalize}
+#diff p span:last-child{background:#e4f9ae}
+#notes + fieldset{margin-top:4px}
+#messages{max-height:27rem}
+@media(max-width:960px){
+  .shelf{grid-template-columns:minmax(0,1fr) auto auto}
+  .shelf label:first-child{grid-column:span 2}
+  .shelf label:nth-child(2){max-width:12rem}
+}
+@media(max-width:540px){
+  .shelf{grid-template-columns:auto minmax(0,1.4fr) minmax(0,1.1fr);gap:7px}
+  .shelf button{font-size:.9rem;padding-inline:4px}
+  .shelf label:nth-child(2){max-width:none}
+  #saveCharacter:has(+[hidden]){grid-column:span 2}
+  #changes select{display:block;margin:4px 0}
+  #diff p{grid-template-columns:1fr 1fr;gap:5px}
+  #diff p span:first-child{grid-column:span 2}
+  .shelfInfo .link,summary{min-height:40px}
+  summary{padding-top:10px}
+}
+#booth{border-top:1px solid var(--hair);margin-top:12px;padding:10px 0;font-size:.92rem}
+#booth summary{cursor:pointer;font-weight:640}
+#booth input,#booth audio{width:100%;margin-top:6px}
+#booth button{margin:8px 0;font-size:.92rem;padding:6px 10px}
+#reading,#effectStatus{white-space:pre-line;overflow-wrap:anywhere;line-height:1.4}
+#reading{margin-bottom:12px}

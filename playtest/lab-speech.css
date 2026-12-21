@@ -1,0 +1,19 @@
+#speech{
+  font-size:.83rem;line-height:1.4;color:var(--mute);
+  padding:8px 0 10px;border-top:1px solid var(--hair)
+}
+.speechBar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;color:var(--ink)}
+.speechBar :is(select,button){padding:4px 8px;min-height:34px;font-size:.93rem}
+#speechMode{background:transparent}
+#speechVoice{flex:1 0 9rem;max-width:100%;text-overflow:ellipsis}
+#speechNotice,#speechStatus:not(:empty){margin-top:6px}
+#speechStatus{color:var(--ink);font-variant-numeric:tabular-nums}
+#speech:has(#speechStop:enabled) #speechStatus{padding-left:9px;border-left:4px solid var(--accent)}
+@media(max-width:790px){
+  .speechBar :is(select,button){min-height:42px}
+  .speechBar select{font-size:16px}
+}
+@media(max-width:520px){
+  #speechMode{flex:1}
+  #speechVoice{flex-basis:100%}
+}

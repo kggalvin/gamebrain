@@ -1,0 +1,23 @@
+#dictation{
+  font-size:.83rem;line-height:1.4;color:var(--mute);
+  padding:7px 0 10px;border-top:1px solid var(--hair)
+}
+.dictationBar{display:flex;align-items:center;gap:6px 9px;flex-wrap:wrap;margin-top:6px}
+#dictate,#dictationMode,#dictationProvider{
+  color:var(--ink);font-size:.93rem;padding:4px 8px;min-height:34px;background:transparent
+}
+#dictate{min-width:5.3rem}
+#dictate:hover{color:white;background:var(--ink)}
+#dictation:has(#dictationMode:disabled) #dictate{background:var(--accent);color:var(--ink)}
+#dictationStats{font-size:.79rem}
+#dictationStats:empty{display:none}
+#dictationState:not(:empty){
+  margin-top:7px;color:var(--ink);font-size:.94rem;overflow-wrap:anywhere
+}
+#dictation:has(#dictationMode:disabled) #dictationState{
+  padding-left:9px;border-left:4px solid var(--accent)
+}
+@media(max-width:790px){
+  #dictate,#dictationMode,#dictationProvider{min-height:42px}
+  #dictationMode,#dictationProvider{font-size:16px}
+}

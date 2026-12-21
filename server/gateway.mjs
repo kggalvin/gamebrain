@@ -8,6 +8,7 @@ import {join,resolve} from 'node:path'
 import {tmpdir} from 'node:os'
 import {pathToFileURL} from 'node:url'
 import {prepare,textFor} from './prompts.mjs'
+import {speechConfig,voiceRequest,synthesize} from './speech.mjs'
 
 const local = '127.0.0.1'
 const defaultOrigins = ['https://kggalvin.github.io','http://127.0.0.1:8000','http://localhost:8000']
@@ -59,8 +60,9 @@ export function configFromEnv(env) {
   if (![...models,...fastModels,...semanticModels,...labModels,...deliberateModels,...defaultSampling,...lowEffort].every(validAlias)) throw Error()
   if (env.GAMEBRAIN_LITELLM_KEY && env.GAMEBRAIN_KEY_FILE) throw Error()
   const key = env.GAMEBRAIN_KEY_FILE ? readFileSync(env.GAMEBRAIN_KEY_FILE,'utf8').trim() : env.GAMEBRAIN_LITELLM_KEY
-  if (!key || !/^[!-~]{1,2048}$/.test(key)) throw Error()
-  return {port, origins, models, fastModels, semanticModels, labModels, deliberateModels, defaultSampling, lowEffort, key, base:url.href.replace(/\/+$/,'')}
+  const voiceConfig=env.GAMEBRAIN_VOICE_CONFIG
+  if (key?!/^[!-~]{1,2048}$/.test(key):!speechConfig(voiceConfig)?.key) throw Error()
+  return {port, origins, models, fastModels, semanticModels, labModels, deliberateModels, defaultSampling, lowEffort, key, voiceConfig, base:url.href.replace(/\/+$/,'')}
 }
 
 // Different gateways accept different sampling controls. Keep provider
@@ -127,10 +129,12 @@ function allowance(limit,clock) {
   }
 }
 
-export function createGateway(config,{clock=Date.now, timeout=7700, semanticTimeout=timeout===7700?14000:timeout, used=()=>{}}={}) {
+export function createGateway(config,{clock=Date.now, timeout=7700, semanticTimeout=timeout===7700?14000:timeout, used=()=>{},voiceFetch=fetch}={}) {
   let pending=null, pairing=false, active=0, cache, expiry=0
   const sessions=new Map()
   const attempts=allowance(20,clock), global=allowance(60,clock)
+  const media=allowance(16,clock)
+  let sounding=0
   function issueCode() {
     pending={code:random(),until:clock()+600000}
     return pending.code
@@ -201,8 +205,11 @@ export function createGateway(config,{clock=Date.now, timeout=7700, semanticTime
     pairing=true
     const invitation=pending
     let models
-    try { models=await available(signal) }
-    catch { throw new Failure(503) }
+    try { models=config.key?await available(signal):[] }
+    catch {
+      if(!speechConfig(config.voiceConfig)?.key)throw new Failure(503)
+      models=[]
+    }
     finally { pairing=false }
     if (signal.aborted || pending!==invitation || invitation.until<=clock()) throw new Failure(401)
     pending=null
@@ -210,8 +217,9 @@ export function createGateway(config,{clock=Date.now, timeout=7700, semanticTime
     for (const [token,s] of sessions) if(s.until<=clock()) sessions.delete(token)
     if (sessions.size>=12) sessions.delete(sessions.keys().next().value)
     const session=random()
-    sessions.set(session,{origin,until:clock()+seconds*1000,budget:allowance(20,clock),remaining:300})
-    return {session,modelCount:models.length,seconds}
+    sessions.set(session,{origin,until:clock()+seconds*1000,budget:allowance(20,clock),remaining:300,
+      chat:!!models.length,limits:{'/speech':80,'/effect':8,'/scribe':40}})
+    return {session,modelCount:models.length,seconds,...(models.length?{}:{voiceOnly:true})}
   }
 
   async function handle(req,res) {
@@ -221,7 +229,8 @@ export function createGateway(config,{clock=Date.now, timeout=7700, semanticTime
         !config.origins.includes(origin)) throw new Failure(403)
     res.setHeader('Access-Control-Allow-Origin',origin)
     res.setHeader('Vary','Origin')
-    if (!['/pair','/respond'].includes(req.url)) throw new Failure(404)
+    const voicePath=['/voices','/speech','/effect','/scribe'].includes(req.url)
+    if (!voicePath&&!['/pair','/respond'].includes(req.url)) throw new Failure(404)
     if (req.method==='OPTIONS') {
       if (req.headers['access-control-request-method']!=='POST') throw new Failure(405)
       res.setHeader('Access-Control-Allow-Methods','POST')
@@ -234,7 +243,7 @@ export function createGateway(config,{clock=Date.now, timeout=7700, semanticTime
     if (!/^application\/json(?:;|$)/i.test(req.headers['content-type']||'') || req.headers['content-encoding']) throw new Failure(415)
     const code=/^Bearer ([A-Za-z0-9_-]{43})$/.exec(authorization)?.[1]
     if (!code) throw new Failure(401)
-    const limit=req.url==='/pair'?64:32768
+    const limit=req.url==='/pair'?64:voicePath?2048:32768
     if (Number(req.headers['content-length'])>limit) throw new Failure(413)
     let body
     try{body=await json(req,limit)}
@@ -248,6 +257,24 @@ export function createGateway(config,{clock=Date.now, timeout=7700, semanticTime
     }
     const session=sessions.get(code)
     if (!session || session.origin!==origin || session.until<=clock()) throw new Failure(401)
+    if(voicePath){
+      const request=voiceRequest(config,req.url,body)
+      if(!request)throw new Failure(400)
+      if(request.data)return response(res,200,request.data)
+      if(sounding>=2||!(session.limits[req.url]>0))throw new Failure(429)
+      media()
+      session.limits[req.url]--
+      sounding++
+      try{
+        const result=await synthesize(request,signal,voiceFetch)
+        if(res.destroyed)return
+        if(result.data)return response(res,200,result.data)
+        res.writeHead(200,{'Content-Type':'audio/mpeg','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'})
+        return res.end(result.audio)
+      }catch{throw new Failure(503)}
+      finally{sounding--}
+    }
+    if(!session.chat)throw new Failure(403)
     const payload=prepare(body)
     if (!payload) throw new Failure(400)
     if (active>=3 || session.remaining<=0) throw new Failure(429)

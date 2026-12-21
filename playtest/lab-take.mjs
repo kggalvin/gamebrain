@@ -23,7 +23,8 @@ export function cardFor(role){
     name,description:kit.motive,personality:kit.voice,scenario:scene,
     first_mes:'',mes_example:'',creator_notes:'',system_prompt:'',post_history_instructions:'',
     alternate_greetings:[],tags:[],creator:'',character_version:'1',
-    extensions:{gamebrain:{seat,humor,mystery,intelligence}}
+    extensions:{gamebrain:{seat,humor,mystery,intelligence,
+      ...(kit.direction?{direction:kit.direction}:{}),...(kit.history?{history:kit.history}:{})}}
   }}
 }
 export function roleFrom(card){
@@ -37,6 +38,7 @@ export function roleFrom(card){
   kit.voice=personality||'Use an economical conversational voice.'
   if(levels)for(const k of dimensions)kit[k]=levels[k]
   else for(const k of dimensions)kit[k]=2
+  for(const k of ['direction','history'])if(levels&&Object.hasOwn(levels,k))kit[k]=levels[k]
   const role={seat,name,scene:scenario??'',kit}
   return validRole(role)?role:null
 }

@@ -56,3 +56,22 @@ Repeat with human partners using the [scorecard](agent-scorecard.md). Keep the s
 ## Compare takes offline
 
 For private synthetic runs made with `GAMEBRAIN_TRIAL_TEXT=1`, pipe the lab JSONL through [the reading room generator](../scripts/reading-room.mjs). Save its HTML outside the repository. The file contains fictional dialogue. It works locally and makes no network requests. A player chooses a preferred take before seeing the condition, median latency and optional critic rating. Exported choices contain anonymous pair IDs, the tested factor and a choice. Use the [full report](lab-dials.md) to check how often incomplete pairs were excluded.
+
+## Do more detailed notes help?
+
+[The length comparison](acting-notes.md) used four actor routes, two roles and two repeats. Each actor received both versions of the same direction. The longer notes developed the same relationship and the cost of a choice. Both conditions had identical authored history, dialogue rules, scene and partner inputs. The two takes generated their own histories. We held the automated reviewer out of the acting cast in this study. No human preference labels are included.
+
+| Notes | Delivered | Median | Within three seconds | Last line passes all three checks |
+| --- | ---: | ---: | ---: | ---: |
+| Compact | 48/48 | 2.25 s | 31/48 | 4/16 |
+| Expanded | 47/48 | 1.75 s | 33/48 | 4/16 |
+
+One actor request timed out. One review was interrupted while resuming a batch and one was unusable. Thirteen pairs had both reviews and all dialogue. Five of these belonged to the detective, whose mean tactical score moved from 3.00 to 2.80. The gardener moved from 3.38 to 2.88 across eight pairs. Timing is sensitive to server load. With two scenes there is no basis for recommending a universal prompt length.
+
+The detective prompt asked the actor to name an object. Several actors gave the object a new name. A literal match missed those creative choices. Next time, ask the actor to repeat the exact noun when that matters, and judge the creative use separately. A longer brief is useful to describe a relationship, a promise and how a character changes under pressure. Keep the immediate cue short.
+
+## How results change the game
+
+1. Save a version before changing a direction. Change one thing. Choose the same scene and refuse the same offer again. Keep both takes with their timings, human ratings and optional separate automated review.
+2. Use [blind reader preferences](taste.md) on synthetic exchanges to check which version makes people want to answer. Include ties, neither and missing replies. Reviewer agreement and the cost of extra waiting matter.
+3. Repeat a promising change on an unfamiliar role and on a fallback route. Keep timing, name matching and human taste separate. Change a default only after reviewing the failures and the paired comparisons. There is no automatic training, public upload of local ratings or promotion of a route.

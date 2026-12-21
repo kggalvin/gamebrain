@@ -8,6 +8,8 @@
 <title>Character Lab · Game Deck</title>
 <link rel="icon" href="../graphogram/games/gamebrain.svg?v=2">
 <link rel="stylesheet" href="./character-lab.css">
+<link rel="stylesheet" href="./lab-dictation.css">
+<link rel="stylesheet" href="./lab-speech.css">
 <script type="module" src="./character-lab.js"></script>
 </head>
 <body>
@@ -32,18 +34,49 @@
 </header>
 <main>
   <noscript>Turn on JavaScript to rehearse with a character.</noscript>
+  <section id="library" aria-label="Character library">
+    <div class="shelf">
+      <label>Character
+        <select id="portrait">
+          <option value="draft" hidden>Unsaved character</option>
+          <optgroup id="mine" label="Saved on this device"></optgroup>
+          <optgroup id="templates" label="Starting roles"></optgroup>
+        </select>
+      </label>
+      <label>Version<select id="version"></select></label>
+      <button type="button" id="newCharacter">+ New</button>
+      <button type="button" id="saveCharacter">Save character</button>
+      <button type="button" id="fork" hidden>Save as new</button>
+    </div>
+    <div class="row shelfInfo">
+      <span id="libraryStatus" role="status"></span>
+      <button type="button" class="link" id="deleteCharacter" hidden>Delete character</button>
+    </div>
+    <details id="changes" hidden>
+      <summary>Compare versions</summary>
+      <label>Compare the editor with <select id="baseline"></select></label>
+      <div id="diff"></div>
+    </details>
+  </section>
   <div class="bench">
     <section aria-labelledby="roleHeading" id="editor">
       <div class="row title">
-        <h2 id="roleHeading">Edit role</h2>
-        <button id="reset" type="button" class="link">Reset</button>
+        <h2 id="roleHeading">Character</h2>
+        <button id="reset" type="button" class="link">Revert edits</button>
       </div>
-      <div class="pair">
-        <label>Starting role<select id="portrait"></select></label>
-        <label>Name<input type="text" id="name" maxlength="40" autocomplete="off"></label>
-      </div>
-      <label>Motive<textarea id="motive" rows="6" maxlength="400" placeholder="What does this character want? What could change their mind?"></textarea></label>
+      <label>Name<input type="text" id="name" maxlength="40" autocomplete="off" placeholder="Character name"></label>
+      <label>Motive<textarea id="motive" rows="4" maxlength="400" placeholder="What does this character want? What could change their mind?"></textarea></label>
       <label>Voice<textarea id="voice" rows="2" maxlength="180" placeholder="How do they sound when challenged?"></textarea></label>
+      <details id="notes">
+        <summary>Direction &amp; memory <small id="notesState">Optional</small></summary>
+        <label>Acting direction <small id="directionCount"></small>
+          <textarea id="direction" rows="6" maxlength="1800" placeholder="Who do they trust? Which skills do they hide? What would make them change tactics?"></textarea>
+        </label>
+        <label>Remember between takes <small id="historyCount"></small>
+          <textarea id="history" rows="3" maxlength="600" placeholder="Write a few facts or promises that should carry into each rehearsal."></textarea>
+        </label>
+        <p class="hint">Only facts you enter here carry into a new take. Both fields travel with the character in saves, exports and AI requests.</p>
+      </details>
       <fieldset>
         <legend class="sr">Acting directions</legend>
         <div class="dial">
@@ -68,10 +101,10 @@
           <output id="intelligenceValue" for="intelligence"></output>
         </div>
       </fieldset>
-      <p class="hint">Changes to the role apply on the next turn.</p>
+      <p class="hint">Edits apply on the next turn. Saving or exporting includes the situation and any notes in Direction &amp; memory.</p>
       <div class="actions">
-        <button type="button" id="export">Download role ↓</button>
-        <button type="button" id="import">Load role ↑</button>
+        <button type="button" id="export">Export card ↓</button>
+        <button type="button" id="import">Import card ↑</button>
         <input type="file" id="file" accept=".json,application/json" hidden>
       </div>
     </section>
@@ -91,22 +124,36 @@
         </label>
         <button type="button" id="start">New take</button>
       </div>
+      <div id="speech"></div>
       <div id="messages" role="log" aria-label="Current take" tabindex="0"></div>
       <div class="meta">
         <span id="status" role="status"></span>
         <span id="stats"></span>
       </div>
+      <div id="dictation"></div>
       <form id="messageForm">
         <input aria-label="Your reply" type="text" id="message" maxlength="240" placeholder="Your reply…" autocomplete="off">
         <button type="submit" id="send">Send ↑</button>
       </form>
-      <p class="hint">Use fictional details. Each turn includes recent dialogue.</p>
+      <p class="hint">Use fictional details. Each turn includes the character and recent dialogue.</p>
+      <details id="booth">
+        <summary>Intent &amp; sound effects</summary>
+        <p class="hint">Check a typed line before sending it. The paired AI suggests one reading of the scene.</p>
+        <button type="button" id="intent">Read my draft</button>
+        <p id="reading" role="status"></p>
+        <label>Two-second sound cue<input type="text" id="effect" maxlength="160" autocomplete="off" placeholder="A tuning fork rings in an empty station"></label>
+        <p class="hint">Generate sends this description to ElevenLabs through your paired server and uses credits. Replay is local.</p>
+        <button type="button" id="generate">Generate cue</button>
+        <p id="effectStatus" role="status"></p>
+        <audio id="sample" controls hidden preload="none"></audio>
+        <a id="saveEffect" download="theatre-cue.mp3" hidden>Download cue ↓</a>
+      </details>
       <form id="rating" aria-labelledby="ratingHeading">
         <div class="row">
           <h3 id="ratingHeading">Rate this take</h3>
           <button type="button" id="review" class="link" hidden>Ask AI to rate</button>
         </div>
-        <small>1 · Weak &nbsp; 5 · Strong<span id="reviewHint"> &nbsp; AI review sends recent lines.</span></small>
+        <small>Your scores · 1 weak to 5 strong<span id="reviewHint"> &nbsp; AI review sends recent lines.</span></small>
         <p id="reviewNote" role="status"></p>
         <div class="marks">
           <label for="rateHumor">Humor <small>A surprising turn that fits</small></label>
@@ -128,7 +175,7 @@
       <h2 id="compareHeading">Compare takes</h2>
       <button id="clear" type="button" class="link">Clear takes</button>
     </div>
-    <p class="hint">Choose <b>Save take</b> to keep the role, scores, timing and notes on this device. Dialogue stays out of saved takes.</p>
+    <p class="hint"><b>Save take</b> keeps the last character version used, your ratings, any AI scores, timing and notes in this browser. Use them to choose what to change next. Dialogue stays out of saved takes.</p>
     <div class="table" tabindex="0" role="region" aria-labelledby="compareHeading">
       <table>
         <thead><tr>
@@ -143,7 +190,7 @@
   </section>
 </main>
 <footer>
-  <a href="#editor">Back to role ↑</a>
+  <a href="#library">Back to character ↑</a>
   <a href="https://github.com/kggalvin/gamebrain/blob/main/docs/agent-lab.md" target="_blank" rel="noopener noreferrer">Benchmarks ↗</a>
 </footer>
 </body>

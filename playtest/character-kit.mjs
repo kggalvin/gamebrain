@@ -20,19 +20,30 @@ export function defaultKit(seat){
 }
 
 const fields=['motive','voice','humor','mystery','intelligence']
+const optional={direction:1800,history:600}
 const writing=(value,limit)=>typeof value==='string'&&value.length<=limit&&
   /[^\s\p{Cf}]/u.test(value)&&!/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/.test(value)
 const level=value=>Number.isInteger(value)&&value>=0&&value<=4
 
 export function validKit(kit){
   if(!kit||typeof kit!=='object'||Object.getPrototypeOf(kit)!==Object.prototype||
-      Reflect.ownKeys(kit).length!==fields.length)return false
-  for(const key of fields){
+      !fields.every(k=>Object.hasOwn(kit,k)))return false
+  for(const key of Reflect.ownKeys(kit)){
     const field=Object.getOwnPropertyDescriptor(kit,key)
     if(!field?.enumerable||!Object.hasOwn(field,'value'))return false
+    if(!fields.includes(key)&&(!Object.hasOwn(optional,key)||!writing(field.value,optional[key])))return false
   }
   return writing(kit.motive,400)&&writing(kit.voice,180)&&
     level(kit.humor)&&level(kit.mystery)&&level(kit.intelligence)
+}
+
+// The small on-device actor has a 1024-token context. Protect the last
+// exchange, while carrying the start of the optional character notes.
+export function localActingNotes(kit){
+  if(!validKit(kit))return ''
+  const clip=(s,n)=>Array.from(s).slice(0,n).join('')
+  return [kit.direction&&'Playing notes: '+clip(kit.direction,320),
+    kit.history&&'Earlier events: '+clip(kit.history,180)].filter(Boolean).join('\n')
 }
 
 // The same performance can travel to a different model. Keep both authored
