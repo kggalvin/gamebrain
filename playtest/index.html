@@ -6,7 +6,7 @@
 <meta name="description" content="Game Deck has games for one to eight people. Choose a game by group size, solo mode, camera or microphone.">
 <title>Game Deck</title>
 <link rel="icon" href="../graphogram/games/gamebrain.svg?v=2">
-<link rel="stylesheet" href="../graphogram/games/games.css?v=2">
+<link rel="stylesheet" href="../graphogram/games/games.css?v=3">
 <link rel="stylesheet" href="./settings.css?v=3">
 </head>
 <body>
@@ -35,6 +35,16 @@
     <option value="6">6 players</option>
     <option value="7">7 players</option>
     <option value="8">8 players</option>
+   </select>
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+  </label>
+  <label class="series">
+   <select id="collection" aria-label="Collection">
+    <option value="">All games</option>
+    <option value="new">New games</option>
+    <option value="social">Social</option>
+    <option value="atelier">Atelier</option>
+    <option value="signal">Signal</option>
    </select>
    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
   </label>
@@ -224,6 +234,200 @@
    <td class="devices">Both optional</td>
    <td class="rating"><button type="button" data-rate="bots" aria-label="Rate Just Between Us Chatbots" aria-haspopup="dialog"><span aria-hidden="true">☆</span> <span>Rate</span></button></td>
   </tr>
+  <!-- studies -->
+  <tr class="game" id="borrowed-eyes" data-max="8" data-set="social">
+   <th scope="row"><a href="./borrowed-eyes.html"><span class="picture"><img src="./experiments/prints/borrowed-eyes.webp" alt="" loading="lazy"></span>Borrowed Eyes</a></th>
+   <td class="players">1–8</td>
+   <td class="play">Guide a pilot to a wreck only the crew can see.</td>
+   <td class="solo">Trade places with a diver</td>
+   <td class="devices">Both optional</td>
+   <td class="rating"><button type="button" data-rate="borrowed-eyes" aria-label="Rate Borrowed Eyes" aria-haspopup="dialog"><span aria-hidden="true">☆</span> <span>Rate</span></button></td>
+  </tr>
+  <tr class="game" id="hotel-portage" data-max="8" data-set="social">
+   <th scope="row"><a href="./hotel-portage.html"><span class="picture"><img src="./experiments/prints/hotel-portage.webp" alt="" loading="lazy"></span>Hotel Portage</a></th>
+   <td class="players">1–8</td>
+   <td class="play">Pass a passenger between neighboring lifts without a fall.</td>
+   <td class="solo">Run a three-lift hotel</td>
+   <td class="devices">Both optional</td>
+   <td class="rating"><button type="button" data-rate="hotel-portage" aria-label="Rate Hotel Portage" aria-haspopup="dialog"><span aria-hidden="true">☆</span> <span>Rate</span></button></td>
+  </tr>
+  <tr class="game" id="night-council" data-max="8" data-set="social">
+   <th scope="row"><a href="./night-council.html"><span class="picture"><img src="./experiments/prints/night-council.webp" alt="" loading="lazy"></span>Night Council</a></th>
+   <td class="players">1–8</td>
+   <td class="play">Vote on the next move of a shared city walker.</td>
+   <td class="solo">Chair three opinionated voters</td>
+   <td class="devices">Both optional</td>
+   <td class="rating"><button type="button" data-rate="night-council" aria-label="Rate Night Council" aria-haspopup="dialog"><span aria-hidden="true">☆</span> <span>Rate</span></button></td>
+  </tr>
+  <tr class="game" id="velvet-rope" data-max="8" data-set="social">
+   <th scope="row"><a href="./velvet-rope.html"><span class="picture"><img src="./experiments/prints/velvet-rope.webp" alt="" loading="lazy"></span>Velvet Rope</a></th>
+   <td class="players">1–8</td>
+   <td class="play">Find a club with space before the doors close.</td>
+   <td class="solo">Outguess the crowd</td>
+   <td class="devices">Both optional</td>
+   <td class="rating"><button type="button" data-rate="velvet-rope" aria-label="Rate Velvet Rope" aria-haspopup="dialog"><span aria-hidden="true">☆</span> <span>Rate</span></button></td>
+  </tr>
+  <tr class="game" id="face-value" data-max="8" data-set="social">
+   <th scope="row"><a href="./face-value.html"><span class="picture"><img src="./experiments/prints/face-value.webp" alt="" loading="lazy"></span>Face Value</a></th>
+   <td class="players">1–8</td>
+   <td class="play">Bid on living portraits with a budget that lasts eight lots.</td>
+   <td class="solo">Bid against collectors</td>
+   <td class="devices">Both optional</td>
+   <td class="rating"><button type="button" data-rate="face-value" aria-label="Rate Face Value" aria-haspopup="dialog"><span aria-hidden="true">☆</span> <span>Rate</span></button></td>
+  </tr>
+  <tr class="game" id="life-raft" data-max="8" data-set="social">
+   <th scope="row"><a href="./life-raft.html"><span class="picture"><img src="./experiments/prints/life-raft.webp" alt="" loading="lazy"></span>Life Raft</a></th>
+   <td class="players">1–8</td>
+   <td class="play">Catch fish for yourself or plug a leak for everyone.</td>
+   <td class="solo">Share a boat with three rivals</td>
+   <td class="devices">Both optional</td>
+   <td class="rating"><button type="button" data-rate="life-raft" aria-label="Rate Life Raft" aria-haspopup="dialog"><span aria-hidden="true">☆</span> <span>Rate</span></button></td>
+  </tr>
+  <tr class="game" id="horse-trade" data-max="8" data-set="social">
+   <th scope="row"><a href="./horse-trade.html"><span class="picture"><img src="./experiments/prints/horse-trade.webp" alt="" loading="lazy"></span>Horse Trade</a></th>
+   <td class="players">1–8</td>
+   <td class="play">Send one good clockwise and collect pairs to fill orders.</td>
+   <td class="solo">Trade with two merchants</td>
+   <td class="devices">Both optional</td>
+   <td class="rating"><button type="button" data-rate="horse-trade" aria-label="Rate Horse Trade" aria-haspopup="dialog"><span aria-hidden="true">☆</span> <span>Rate</span></button></td>
+  </tr>
+  <tr class="game" id="blot-test" data-max="8" data-set="social">
+   <th scope="row"><a href="./blot-test.html"><span class="picture"><img src="./experiments/prints/blot-test.webp" alt="" loading="lazy"></span>Blot Test</a></th>
+   <td class="players">1–8</td>
+   <td class="play">Describe a private inkblot and find the person with a different print.</td>
+   <td class="solo">Read a witness statement</td>
+   <td class="devices">Both optional</td>
+   <td class="rating"><button type="button" data-rate="blot-test" aria-label="Rate Blot Test" aria-haspopup="dialog"><span aria-hidden="true">☆</span> <span>Rate</span></button></td>
+  </tr>
+  <tr class="game" id="counterpoise" data-max="8" data-set="atelier">
+   <th scope="row"><a href="./counterpoise.html"><span class="picture"><img src="./experiments/prints/counterpoise.webp" alt="" loading="lazy"></span>Counterpoise</a></th>
+   <td class="players">1–8</td>
+   <td class="play">Slide the suspended weights until the bar hangs level.</td>
+   <td class="solo">Balance with a partner</td>
+   <td class="devices">Both optional</td>
+   <td class="rating"><button type="button" data-rate="counterpoise" aria-label="Rate Counterpoise" aria-haspopup="dialog"><span aria-hidden="true">☆</span> <span>Rate</span></button></td>
+  </tr>
+  <tr class="game" id="split-nib" data-max="8" data-set="atelier">
+   <th scope="row"><a href="./split-nib.html"><span class="picture"><img src="./experiments/prints/split-nib.webp" alt="" loading="lazy"></span>Split Nib</a></th>
+   <td class="players">1–8</td>
+   <td class="play">Share a pen and guide it through gold rings as the controls swap.</td>
+   <td class="solo">Trade axes with a bot</td>
+   <td class="devices">Both optional</td>
+   <td class="rating"><button type="button" data-rate="split-nib" aria-label="Rate Split Nib" aria-haspopup="dialog"><span aria-hidden="true">☆</span> <span>Rate</span></button></td>
+  </tr>
+  <tr class="game" id="light-leaks" data-max="8" data-set="atelier">
+   <th scope="row"><a href="./light-leaks.html"><span class="picture"><img src="./experiments/prints/light-leaks.webp" alt="" loading="lazy"></span>Light Leaks</a></th>
+   <td class="players">1–8</td>
+   <td class="play">Mix a stage color by deciding whose light gets into the aperture.</td>
+   <td class="solo">Mix three lamps</td>
+   <td class="devices">Both optional</td>
+   <td class="rating"><button type="button" data-rate="light-leaks" aria-label="Rate Light Leaks" aria-haspopup="dialog"><span aria-hidden="true">☆</span> <span>Rate</span></button></td>
+  </tr>
+  <tr class="game" id="slip-index" data-max="8" data-set="atelier">
+   <th scope="row"><a href="./slip-index.html"><span class="picture"><img src="./experiments/prints/slip-index.webp" alt="" loading="lazy"></span>Slip Index</a></th>
+   <td class="players">1–8</td>
+   <td class="play">Print at the instant your moving notch crosses the red stripe.</td>
+   <td class="solo">Race another press</td>
+   <td class="devices">Both optional</td>
+   <td class="rating"><button type="button" data-rate="slip-index" aria-label="Rate Slip Index" aria-haspopup="dialog"><span aria-hidden="true">☆</span> <span>Rate</span></button></td>
+  </tr>
+  <tr class="game" id="soft-corner" data-max="8" data-set="atelier">
+   <th scope="row"><a href="./soft-corner.html"><span class="picture"><img src="./experiments/prints/soft-corner.webp" alt="" loading="lazy"></span>Soft Corner</a></th>
+   <td class="players">1–8</td>
+   <td class="play">Fold a black dot onto a red seal, then pass the paper.</td>
+   <td class="solo">Share a sheet</td>
+   <td class="devices">Both optional</td>
+   <td class="rating"><button type="button" data-rate="soft-corner" aria-label="Rate Soft Corner" aria-haspopup="dialog"><span aria-hidden="true">☆</span> <span>Rate</span></button></td>
+  </tr>
+  <tr class="game" id="minor-estates" data-max="8" data-set="atelier">
+   <th scope="row"><a href="./minor-estates.html"><span class="picture"><img src="./experiments/prints/minor-estates.webp" alt="" loading="lazy"></span>Minor Estates</a></th>
+   <td class="players">1–8</td>
+   <td class="play">Claim the most dots by moving your flag before the borders freeze.</td>
+   <td class="solo">Play against two cartographers</td>
+   <td class="devices">Both optional</td>
+   <td class="rating"><button type="button" data-rate="minor-estates" aria-label="Rate Minor Estates" aria-haspopup="dialog"><span aria-hidden="true">☆</span> <span>Rate</span></button></td>
+  </tr>
+  <tr class="game" id="unpick" data-max="8" data-set="atelier">
+   <th scope="row"><a href="./unpick.html"><span class="picture"><img src="./experiments/prints/unpick.webp" alt="" loading="lazy"></span>Unpick</a></th>
+   <td class="players">1–8</td>
+   <td class="play">Exchange thread ends together until the loom has no crossings.</td>
+   <td class="solo">With a patient weaver</td>
+   <td class="devices">Both optional</td>
+   <td class="rating"><button type="button" data-rate="unpick" aria-label="Rate Unpick" aria-haspopup="dialog"><span aria-hidden="true">☆</span> <span>Rate</span></button></td>
+  </tr>
+  <tr class="game" id="elbow-room" data-max="8" data-set="atelier">
+   <th scope="row"><a href="./elbow-room.html"><span class="picture"><img src="./experiments/prints/elbow-room.webp" alt="" loading="lazy"></span>Elbow Room</a></th>
+   <td class="players">1–8</td>
+   <td class="play">Turn the mirrors to route a yellow ray into the open ring.</td>
+   <td class="solo">Solve with a helper</td>
+   <td class="devices">Both optional</td>
+   <td class="rating"><button type="button" data-rate="elbow-room" aria-label="Rate Elbow Room" aria-haspopup="dialog"><span aria-hidden="true">☆</span> <span>Rate</span></button></td>
+  </tr>
+  <tr class="game" id="dead-air" data-max="8" data-set="signal">
+   <th scope="row"><a href="./dead-air.html"><span class="picture"><img src="./experiments/prints/dead-air.webp" alt="" loading="lazy"></span>Dead Air</a></th>
+   <td class="players">1–8</td>
+   <td class="play">Stop a hidden clock as close as possible to the announced time.</td>
+   <td class="solo">Race an unseen clock</td>
+   <td class="devices">Both optional</td>
+   <td class="rating"><button type="button" data-rate="dead-air" aria-label="Rate Dead Air" aria-haspopup="dialog"><span aria-hidden="true">☆</span> <span>Rate</span></button></td>
+  </tr>
+  <tr class="game" id="turnstile" data-max="8" data-set="signal">
+   <th scope="row"><a href="./turnstile.html"><span class="picture"><img src="./experiments/prints/turnstile.webp" alt="" loading="lazy"></span>Turnstile</a></th>
+   <td class="players">1–8</td>
+   <td class="play">Catch a passing hand before it leaves your arc and keep the chain alive.</td>
+   <td class="solo">Pass with three partners</td>
+   <td class="devices">Both optional</td>
+   <td class="rating"><button type="button" data-rate="turnstile" aria-label="Rate Turnstile" aria-haspopup="dialog"><span aria-hidden="true">☆</span> <span>Rate</span></button></td>
+  </tr>
+  <tr class="game" id="future-post" data-max="8" data-set="signal">
+   <th scope="row"><a href="./future-post.html"><span class="picture"><img src="./experiments/prints/future-post.webp" alt="" loading="lazy"></span>Future Post</a></th>
+   <td class="players">1–8</td>
+   <td class="play">Choose a travel time and send a note to an opening in the future.</td>
+   <td class="solo">Deliver ten notes</td>
+   <td class="devices">Both optional</td>
+   <td class="rating"><button type="button" data-rate="future-post" aria-label="Rate Future Post" aria-haspopup="dialog"><span aria-hidden="true">☆</span> <span>Rate</span></button></td>
+  </tr>
+  <tr class="game" id="palinode" data-max="8" data-set="signal">
+   <th scope="row"><a href="./palinode.html"><span class="picture"><img src="./experiments/prints/palinode.webp" alt="" loading="lazy"></span>Palinode</a></th>
+   <td class="players">1–8</td>
+   <td class="play">One composer sends three notes and the others play them backward.</td>
+   <td class="solo">Trade phrases with a partner</td>
+   <td class="devices">Both optional</td>
+   <td class="rating"><button type="button" data-rate="palinode" aria-label="Rate Palinode" aria-haspopup="dialog"><span aria-hidden="true">☆</span> <span>Rate</span></button></td>
+  </tr>
+  <tr class="game" id="ratchet-choir" data-max="8" data-set="signal">
+   <th scope="row"><a href="./ratchet-choir.html"><span class="picture"><img src="./experiments/prints/ratchet-choir.webp" alt="" loading="lazy"></span>Ratchet Choir</a></th>
+   <td class="players">1–8</td>
+   <td class="play">Slide your punch card until every note lines up with its socket.</td>
+   <td class="solo">Tune a mechanical quartet</td>
+   <td class="devices">Both optional</td>
+   <td class="rating"><button type="button" data-rate="ratchet-choir" aria-label="Rate Ratchet Choir" aria-haspopup="dialog"><span aria-hidden="true">☆</span> <span>Rate</span></button></td>
+  </tr>
+  <tr class="game" id="bellows" data-max="8" data-set="signal">
+   <th scope="row"><a href="./bellows.html"><span class="picture"><img src="./experiments/prints/bellows.webp" alt="" loading="lazy"></span>Bellows</a></th>
+   <td class="players">1–8</td>
+   <td class="play">Tune the pipes and hold a chord together until the sound takes root.</td>
+   <td class="solo">Tune with two partners</td>
+   <td class="devices">Both optional</td>
+   <td class="rating"><button type="button" data-rate="bellows" aria-label="Rate Bellows" aria-haspopup="dialog"><span aria-hidden="true">☆</span> <span>Rate</span></button></td>
+  </tr>
+  <tr class="game" id="afterimage" data-max="8" data-set="signal">
+   <th scope="row"><a href="./afterimage.html"><span class="picture"><img src="./experiments/prints/afterimage.webp" alt="" loading="lazy"></span>Afterimage</a></th>
+   <td class="players">1–8</td>
+   <td class="play">Watch the shutters, then identify which one opened first or last.</td>
+   <td class="solo">Read four exposures</td>
+   <td class="devices">Both optional</td>
+   <td class="rating"><button type="button" data-rate="afterimage" aria-label="Rate Afterimage" aria-haspopup="dialog"><span aria-hidden="true">☆</span> <span>Rate</span></button></td>
+  </tr>
+  <tr class="game" id="silence-auction" data-max="8" data-set="signal">
+   <th scope="row"><a href="./silence-auction.html"><span class="picture"><img src="./experiments/prints/silence-auction.webp" alt="" loading="lazy"></span>Silence Auction</a></th>
+   <td class="players">1–8</td>
+   <td class="play">Collect a growing prize by being the only voice at the deadline.</td>
+   <td class="solo">Outwait two bidders</td>
+   <td class="devices">Both optional</td>
+   <td class="rating"><button type="button" data-rate="silence-auction" aria-label="Rate Silence Auction" aria-haspopup="dialog"><span aria-hidden="true">☆</span> <span>Rate</span></button></td>
+  </tr>
+  <!-- end studies -->
  </tbody>
 </table>
 <p id="note">Witches Brew opens on Morphazoid. Rate it here. All games work solo. Mafia fills its 5–8 seats with people and bots. Mics are optional. Only Shape Tag needs a camera to score.</p>
@@ -231,6 +435,9 @@
 <script>
 const games = [...document.querySelectorAll('tr.game')]
 const size = document.querySelector('#size')
+const collection = document.querySelector('#collection')
+const picked = new URLSearchParams(location.search).get('collection')
+if (['social','atelier','signal','new'].includes(picked)) collection.value = picked
 const views = document.querySelectorAll('.views button')
 const shuffle = document.querySelector('#surprise')
 const expand = document.querySelector('#expand')
@@ -243,7 +450,11 @@ function showExperiments(open) {
 
 function filterGames() {
   const party = Number(size.value)
-  for (const game of games) game.hidden = Number(game.dataset.max) < party
+  const set = collection.value
+  for (const game of games) {
+    const show = !set || (set === 'new' ? game.dataset.set : game.dataset.set === set)
+    game.hidden = !show || Number(game.dataset.max) < party
+  }
   if (document.querySelector('#assemblage').hidden) showExperiments(false)
   document.querySelector('#count').textContent = games.filter(game => !game.hidden).length + ' games'
 }
@@ -260,12 +471,19 @@ shuffle.onclick = () => {
   choices[Math.floor(Math.random() * choices.length)].querySelector('a').click()
 }
 size.onchange = filterGames
+collection.onchange = () => {
+  const url = new URL(location.href)
+  if (collection.value) url.searchParams.set('collection', collection.value)
+  else url.searchParams.delete('collection')
+  history.replaceState(null,'',url)
+  filterGames()
+}
 window.addEventListener('pageshow', filterGames)
 showExperiments(false)
 filterGames()
 document.querySelector('.tools').hidden = shuffle.hidden = expand.hidden = false
 </script>
-<script type="module" src="../graphogram/games/feedback.js?v=4"></script>
-<script type="module" src="./settings.js?v=11"></script>
+<script type="module" src="../graphogram/games/feedback.js?v=5"></script>
+<script type="module" src="./settings.js?v=12"></script>
 </body>
 </html>

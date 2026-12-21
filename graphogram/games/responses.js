@@ -1,8 +1,8 @@
-import {clean} from './signals.js?v=2'
+import {clean} from './signals.js?v=3'
 import {newCode, validCode} from './inbox.js?v=2'
 
 // Increment when a prototype changes so the previous test remains comparable.
-export const build = '2026.12.20.2'
+export const build = '2026.12.20.3'
 export const prefix = 'gamebrain.response.v1.'
 const invitation = 'gamebrain.playtest.v1'
 const ownKey = game => prefix + 'mine.' + build + '.' + game

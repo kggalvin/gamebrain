@@ -1,4 +1,4 @@
-import {currentInvite,sharing,leaveTest} from './responses.js?v=3'
+import {currentInvite,sharing,leaveTest} from './responses.js?v=4'
 import {streamEvents} from './inbox.js?v=2'
 import {eventRow,playerTitle,recordingDetail} from './timeline.js'
 import {startCapture} from './capture.js'

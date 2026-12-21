@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#fbf5dc">
+<title>Minor Estates · Game Deck</title>
+<link rel="stylesheet" href="./experiments/stage.css?v=1">
+<script type="module" src="./experiments/stage.js?v=1"></script>
+<script type="module" src="../graphogram/games/feedback.js?v=5"></script>
+</head>
+<body data-game="minor-estates" data-collection="atelier" style="--paper:#fbf5dc;--ink:#28251c;--accent:#b43a15">
+<header>
+ <a href="./">← Game Deck</a>
+ <div class="tools">
+  <span id="room">Solo</span>
+  <button id="join">Join</button>
+  <button id="invite">Invite</button>
+  <button id="copy" hidden>Copy link</button>
+  <button id="leave" hidden>Leave</button>
+  <button data-rate="minor-estates" aria-label="Rate Minor Estates" aria-haspopup="dialog">☆ Rate</button>
+ </div>
+</header>
+<main>
+ <section aria-label="Stage">
+  <div>
+   <div class="row" id="readout"><span id="status"></span><span id="clock"></span></div>
+   <canvas id="board" tabindex="0" aria-label="Claim the most dots by moving your flag before the borders freeze." aria-describedby="rules" width="1000" height="625"></canvas>
+   <div id="bar"><div id="progress"></div></div>
+   <div class="controls" id="actions"></div>
+  </div>
+ </section>
+ <aside>
+  <div id="role"></div>
+  <h1>Minor Estates</h1>
+  <p id="rules">Move your numbered flag. Each dot belongs to its nearest flag at the bell. Diamonds count triple. Press Plant flag early for two extra points.</p>
+  <div class="row" id="launch">
+   <button id="start">Start</button>
+   <select id="bots" aria-label="Solo computer players"><option value="1">1 bot</option><option value="2">2 bots</option><option value="3">3 bots</option><option value="4">4 bots</option><option value="5">5 bots</option><option value="6">6 bots</option><option value="7">7 bots</option></select>
+   <span id="waiting" hidden></span>
+  </div>
+  <div id="notice" role="status"></div>
+  <div id="crew"></div>
+  <div id="sensors">
+   <button id="cam" aria-pressed="false">Camera off</button>
+   <button id="mic" aria-pressed="false">Mic off</button>
+   <button id="color">Color</button>
+   <button id="body" hidden aria-pressed="false">Use body</button>
+   <button id="tones">Tones on</button>
+   <button id="listen" hidden>Enable audio</button>
+  </div>
+  <p id="crop" hidden>Fixed crop. Some background may show.</p>
+  <p id="bodyNote" hidden></p>
+  <details>
+   <summary>Controls &amp; room</summary>
+   <p>Move or tap the stage. With the stage focused, arrows move, Shift moves a smaller step and Space taps.</p>
+   <p>Invite someone before starting. Share the link or three letters. A new player takes a seat next round. Bots fill empty seats in solo play.</p>
+   <p>Camera and mic are optional. Everyone in the room receives enabled sound and camera cutouts. Crops can include background. Use body steers with your silhouette.</p>
+  </details>
+ </aside>
+</main>
+<dialog id="door">
+ <form id="enter">
+  <p><label for="code">Room code</label></p>
+  <input id="code" required maxlength="3" pattern="[A-Za-z]{3}" autocomplete="off" autocapitalize="characters">
+  <button>Join</button>
+  <button type="button" id="cancel">Cancel</button>
+ </form>
+</dialog>
+</body>
+</html>

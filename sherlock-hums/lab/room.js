@@ -17,8 +17,9 @@ export class Room{
    this.mesh=new Mesh({selfId:this.id,iceServers,onLocal:ui.media,onStream:ui.stream,
      send:(to,data)=>this.emit('signal',data,to)})
  }
- emit(type,data,to){
+ emit(type,data,to,reliable=false){
    const msg={type,data,to,from:this.id}
+   if(reliable)msg.reliable=true
    if(!this.host)send(this.link,msg)
    else if(type==='frame'&&to!==undefined)send(this.links.get(to),msg)
    else this.distribute(msg)

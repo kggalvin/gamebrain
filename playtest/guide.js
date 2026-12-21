@@ -1,3 +1,4 @@
+import {studyGuides} from './experiments/help.js'
 // Keep instructions usable before camera permission, a model download or a second player.
 const guide = (steps,tech,ideas) => ({steps,tech,ideas})
 const gateway = 'Optional AI uses a configured LiteLLM gateway. Any chat model available to the server key may receive the request.'
@@ -9,6 +10,7 @@ const cards = '48 exercise cards with rules and prompts. Add an exercise or use 
 const offer = 'Play with people or enable an AI partner. Paired AI opens built-in exercises. Remember this scene shares up to four of your exchanges until you change cast or exercise.'
 
 export const guides = {
+  ...studyGuides,
   graph: guide(
     ['Drag YOU around the circle.', 'Tap a player to connect. Tap again to disconnect.', 'Use the mic or type to an agent.'],
     ['PeerJS and WebRTC route voice links. Canvas draws the view. MediaPipe Selfie Segmentation cuts out camera backgrounds.',

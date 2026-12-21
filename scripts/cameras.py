@@ -30,7 +30,7 @@ def run(browser, url):
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(url)
     games = page.locator("tr.game > th > a").evaluate_all("links => links.map(a => a.href)")
-    assert len(games) >= 19
+    assert len(games) == 43
     assert len(set(games)) == len(games)
     for link in games:
         game = link.split("/")[-1].removesuffix(".html")

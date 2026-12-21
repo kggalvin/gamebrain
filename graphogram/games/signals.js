@@ -1,6 +1,8 @@
+import {studies} from './studies.js'
 // These labels are the v1 survey choices. Reuse the same label for the same action across games.
 const entry = (title, ...mechanics) => ({title, mechanics})
 export const games = {
+  ...studies,
   graph: entry('Graphogram', 'Link two voices', 'Move around a circle', 'Talk to an AI'),
   hmm: entry('Sherlock Hmmms', 'Compare clues', 'Spot a lie', 'Vote on a suspect'),
   brew: entry('Witches Brew', 'Stir to make music', 'Change a voice', 'Randomize a spell'),

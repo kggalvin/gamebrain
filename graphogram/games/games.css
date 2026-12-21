@@ -204,3 +204,20 @@ li small{font-size:14px;color:var(--muted)}
  #expand{min-height:0}
  .picture,.game a::before,#expand svg{display:none}
 }
+
+.series select{padding-left:13px}
+.game[data-set] .picture img{width:100%;height:100%;object-fit:contain}
+@media screen and (max-width:675px){
+ .tools{gap:6px;flex-wrap:wrap}
+ .filter{flex-wrap:wrap;gap:8px}
+ .filter .series select{padding-left:9px}
+ .views span{display:none}
+ .views button{padding:0 8px}
+}
+@media screen and (max-width:485px){
+ .tools{display:grid;grid-template-columns:1fr auto}
+ .filter{display:contents}
+ .filter label:first-child{justify-self:start}
+ .filter label.series{grid-area:1/2;justify-self:end}
+ .tools .views{justify-self:end}
+}

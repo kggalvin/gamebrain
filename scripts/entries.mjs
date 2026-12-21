@@ -33,3 +33,5 @@ for(const id of ['sticky-fingers','marionettes','over-your-shoulder','cold-read'
  entry(id,read('graphogram/games/'+id+'.html').replace('<base href="../../sherlock-hums/">','<base href="../sherlock-hums/">')
    .replace(/<body data-tagline="[^"]*">/,`<body ${id==='cold-read'?'class="filmHome" ':''}data-tagline="1–8 players">`))
 }
+
+await import('./studies.mjs')

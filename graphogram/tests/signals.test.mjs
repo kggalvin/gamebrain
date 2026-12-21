@@ -1,3 +1,4 @@
+import {studies} from '../games/studies.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {games, snags, wishes, clean, summarize, brief} from '../games/signals.js'
@@ -9,6 +10,8 @@ const rating = (i, changes = {}) => ({
 
 test('Each prototype and each experiment has its own allowed actions', () => {
   const ids = 'graph hmm brew green shape film strings assemblage doll trail eye patch radio bots improv mafia semantic charades trivia specimen twins shutter past knots worm slit echo forgery spirit carbon class'.split(' ')
+  assert.equal(Object.keys(studies).length,24)
+  ids.push(...Object.keys(studies))
   assert.deepEqual(Object.keys(games).sort(), ids.sort())
   const rows = ids.map((game, i) => {
     const {mechanics} = games[game]

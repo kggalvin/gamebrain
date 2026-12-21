@@ -1,5 +1,5 @@
-import {games, snags, wishes} from './signals.js?v=2'
-import {acceptInvite, currentInvite, leaveTest, playtest, save, mine, download, prefix} from './responses.js?v=3'
+import {games, snags, wishes} from './signals.js?v=3'
+import {acceptInvite, currentInvite, leaveTest, playtest, save, mine, download, prefix} from './responses.js?v=4'
 import {sendFeedback} from './inbox.js?v=2'
 
 const banner = document.getElementById('testBanner')
@@ -13,7 +13,7 @@ async function mountGuest(){
   if(!invite?.timeline||joining===invite.player)return
   joining=invite.player
   const game=()=>banner?'lobby':activeGame(document.querySelector('[data-rate]')?.dataset.rate||'')
-  const {participant}=await import('./participant.js')
+  const {participant}=await import('./participant.js?v=3')
   if(currentInvite()?.player===joining&&invite.player===joining&&!removeGuest)
     removeGuest=participant(invite,game,!!banner)
 }
