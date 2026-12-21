@@ -1,5 +1,5 @@
 import {Room} from './room.js?v=3'
-import {mount,validCard} from './improv.js?v=5'
+import {mount,validCard} from './improv.js?v=6'
 
 const $=id=>document.getElementById(id)
 const tiles=new Map()

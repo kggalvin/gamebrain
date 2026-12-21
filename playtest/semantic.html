@@ -6,8 +6,8 @@
 <meta name="referrer" content="no-referrer">
 <title>Semantic Systems · Game Deck</title>
 <link rel="icon" href="./semantic.svg">
-<link rel="stylesheet" href="./semantic.css?v=4">
-<script type="module" src="./semantic.js?v=4"></script>
+<link rel="stylesheet" href="./semantic.css?v=5">
+<script type="module" src="./semantic.js?v=5"></script>
 <script type="module" src="../graphogram/games/feedback.js?v=4"></script>
 </head>
 <body>
@@ -62,7 +62,8 @@
   <div role="status"><span id="speechState"></span><span id="analysis">Local tags</span></div>
   <button id="settings" aria-haspopup="dialog">Cue settings</button>
  </footer>
- <p class="hint">Send shares your line and tags. Hold and Blackout leave calls live.</p>
+ <p class="hint"><a href="#reading" id="toNotes" hidden>Reading ↓</a> Send shares your line and tags. Hold and Blackout leave calls live.</p>
+ <section id="reading" aria-label="Latest reading" aria-live="polite" hidden></section>
  <section id="recent" aria-label="Recent lines" hidden>
   <div class="bar"><h2>Recent lines</h2><button id="clear" class="bare">Clear on this device</button></div>
   <ol id="history"></ol>
@@ -77,7 +78,7 @@
 </dialog>
 <dialog id="speechDialog" aria-labelledby="speechTitle">
  <h3 id="speechTitle">Speak in English</h3>
- <p>Your browser may send audio to its speech service. Get permission from everyone nearby. Leave out private details.</p>
+ <p>Your browser handles English dictation and may send audio to its speech service. Get permission from everyone nearby. Leave out private details.</p>
  <p><b>Dictate once</b> fills in your next line for review.</p>
  <p><b>Live cues</b> previews words here and sends each finished phrase and its tags to the room. Listening resumes after pauses until you stop it.</p>
  <label id="liveOptIn" hidden><input type="checkbox" id="liveModel"> Also send my finished phrases to the paired AI server for this live session.</label>
@@ -86,7 +87,7 @@
 </dialog>
 <dialog id="options" aria-labelledby="optionsTitle">
  <div class="bar"><h3 id="optionsTitle">Cue settings</h3><button data-close>Done</button></div>
- <p>Tags are creative guesses about a line. Local clues show the words that influenced each tag. If AI updates the tags, compare its choices with the local ones.</p>
+ <p>Local word patterns suggest a tone, an intent and a story beat. Notes offer one way to play the line. Live speech has its own AI switch under Speak.</p>
  <label><input id="ai" type="checkbox"> AI for lines I send manually</label>
  <p id="aiHelp"></p>
  <label><input id="mono" type="checkbox"> Black and white video</label>

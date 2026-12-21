@@ -26,6 +26,8 @@ node server/gateway.mjs
 | `GAMEBRAIN_KEY_FILE` | Path to the virtual key. An operator may instead inject `GAMEBRAIN_LITELLM_KEY` as a private environment variable. Set only one. |
 | `GAMEBRAIN_LITELLM_URL` | `http://127.0.0.1:4200/v1`. Plain HTTP is restricted to loopback. A remote gateway must use HTTPS. |
 | `GAMEBRAIN_MODELS` | Optional comma-separated preferences, such as `stage-local,provider/chat-model`. Use exact aliases. An alias can have any provider prefix or none. Other chat models remain available for fallback. |
+| `GAMEBRAIN_SEMANTIC_MODELS` | Optional comma-separated aliases to prefer just for Semantic Systems. Other tasks retain the usual order. |
+| `GAMEBRAIN_FAST_MODELS` | Optional comma-separated aliases tested with `chat_template_kwargs.enable_thinking=false`. The adapter omits this provider option on all other routes. |
 | `GAMEBRAIN_ORIGINS` | Exact comma-separated browser origins. Defaults are `https://kggalvin.github.io`, `http://localhost:8000` and `http://127.0.0.1:8000`. Override to allow only your trusted origin. |
 | `GAMEBRAIN_PORT` | 8954. The listener always binds to `127.0.0.1`. |
 
@@ -47,9 +49,10 @@ The endpoint accepts only the fields below. The [task instructions and limits](p
 
 | Task | Allowed input |
 | --- | --- |
-| `semantic` | `text` for an approved line. Responses are checked against the three stage tag lists. |
-| `improv` | `exercise` and `line` for an offer |
-| `agent` | `role` and `text` for a character reply |
+| `semantic` | `text` for an approved line. Three stage tags are validated. Private rehearsal notes require a supporting phrase copied from the line. Semantic requests have 14 seconds and a 320-token budget. |
+| `improv` | `exercise` with rule, turn and optional previous generated offer, and `line` which may be blank |
+| `character` | `seat` selects a server card, `moment` is opening or reply, `text` is the current line and `previous` is the last paired line from this connection. Both lines are empty for an opening. |
+| `agent` | `role` and `text` for older clients |
 | `trivia` | Published `question` and known `answer` for a host aside |
 | `cue` | Public `game` and `phase` for a short spoken cue |
 | `design` | Aggregate playtest `brief` without player notes or IDs |

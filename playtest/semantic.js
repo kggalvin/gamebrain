@@ -1,9 +1,10 @@
 import {Room} from '../sherlock-hums/lab/room.js?v=3'
-import {ask,configured} from './ai.js'
+import {ask,configured} from './ai.js?v=3'
 import {publicLine} from './interaction.js'
-import {tones,tags,localReading,aiTags,startScore,apply,conduct,stageCue,validFrame} from './semantic-scene.mjs?v=4'
+import {tones,tags,localReading,aiReading,startScore,apply,conduct,stageCue,validFrame} from './semantic-scene.mjs?v=5'
 import {speechSession} from './semantic-speech.mjs'
-import {Atmosphere,rosette} from './semantic-instruments.js'
+import {Atmosphere,rosette} from './semantic-instruments.js?v=5'
+import {change,notesFor} from './semantic-notes.mjs'
 
 const $=id=>document.getElementById(id)
 const notice=msg=>$('notice').textContent=msg
@@ -56,9 +57,23 @@ function showCaption(){
   $('quote').textContent=line?.text||'Type a line or speak to change the light and sound.'
   $('quote').scrollTop=preview?$('quote').scrollHeight:0
 }
+function reading(line){
+  const notes=notesFor(line)
+  const panel=document.createElement('div')
+  panel.className='notes'
+  for(const [key,title] of [['subtext','Possible subtext'],['stakes','At stake'],['direction','Try this']]){
+    const item=document.createElement('p'),label=document.createElement('strong')
+    label.textContent=title
+    item.append(label,notes[key])
+    panel.append(item)
+  }
+  return panel
+}
 function showHistory(){
   $('recent').hidden=!recent.length
-  $('history').replaceChildren(...recent.map(line=>{
+  $('toNotes').hidden=$('reading').hidden=!recent.length
+  $('reading').replaceChildren()
+  $('history').replaceChildren(...recent.map((line,index)=>{
     const li=document.createElement('li')
     const label=document.createElement('b'),words=document.createElement('span'),summary=document.createElement('small')
     label.textContent=line.speaker+(line.model?' · AI':' · Local')
@@ -66,10 +81,25 @@ function showHistory(){
     const cue=line.model||line.cue
     summary.textContent=[cue.tone,cue.intent,cue.story].join(' · ')
     li.append(label,words,summary)
+    const source=line.notes?'AI reading · “'+line.notes.evidence+'”':'Local rehearsal notes'
+    if(!index){
+      const title=document.createElement('h2'),move=document.createElement('small')
+      title.textContent=source
+      move.textContent=change(line.previous,cue)
+      $('reading').append(title,move,reading(line))
+    }else{
+      const details=document.createElement('details'),title=document.createElement('summary')
+      title.textContent=source
+      details.open=!!line.expanded
+      details.ontoggle=()=>{line.expanded=details.open}
+      details.append(title,reading(line))
+      li.append(details)
+    }
     return li
   }))
 }
 function clearLines(){
+  consent++
   recent.length=0
   showHistory()
 }
@@ -82,7 +112,8 @@ function remember(line){
     const mine=room.ids[seat-1]===room.id
     if(!mine){invalidate();analysisStatus()}
     const speaker=(mine?'You · ':'')+'Player '+seat
-    recent.unshift({turn,seat,speaker,text,...localReading(text)})
+    const previous=recent[0]?.model||recent[0]?.cue
+    recent.unshift({turn,seat,speaker,text,previous,...localReading(text)})
     recent.length=Math.min(recent.length,5)
   }else if(recent[0]?.turn===turn&&recent[0].seat===seat){
     recent[0].model=tags(line.model)
@@ -127,11 +158,11 @@ function settings(){
   if(!enabled)$('ai').checked=false
   $('ai').disabled=!enabled
   $('aiHelp').textContent=enabled?
-    'Each line you send with Send + cue also goes to the configured AI gateway. Omit private details. If unavailable, local tags remain.':
-    'Set up the AI gateway in Game Deck to enable model tags. Local tags work without a model.'
+    'Send + cue sends just that line to the paired AI server. Only you see its notes. The room gets your line and tags. Leave out private details.':
+    'Set up the AI gateway in Game Deck for a reading of your words. Local notes use English word patterns.'
   analysisStatus()
 }
-$('ai').onchange=()=>{invalidate();analysisStatus()}
+$('ai').onchange=()=>{consent++;invalidate();analysisStatus()}
 $('settings').onclick=()=>{settings();$('options').showModal()}
 $('mono').onchange=()=>$('people').classList.toggle('mono',$('mono').checked)
 $('sound').onclick=async()=>{
@@ -145,7 +176,7 @@ $('sound').onclick=async()=>{
   finally{$('sound').disabled=false}
 }
 
-let liveModel=false, lastRequest=-Infinity, dictated=false, pendingModel
+let consent=0,liveModel=false, lastRequest=-Infinity, dictated=false, pendingModel
 function invalidate(){
   clearTimeout(pendingModel)
   return ++revision
@@ -153,7 +184,7 @@ function invalidate(){
 function speakLine(line,automatic=false){
   const text=line.trim().slice(0,360)
   if(!text||(!room.host&&!connected))return
-  const token=invalidate(),turn=crypto.randomUUID()
+  const token=invalidate(),session=consent,turn=crypto.randomUUID()
   send({kind:'line',turn,text})
   if(!automatic&&!dictated)publicLine('semantic',text)
   if(automatic ? !liveModel || !configured() : !$('ai').checked){
@@ -166,9 +197,18 @@ function speakLine(line,automatic=false){
     if(revision!==token)return
     if(automatic)lastRequest=performance.now()
     analysisStatus('Local tags · Asking AI…')
-    let cue
-    try{cue=aiTags(await ask('semantic',{text}))}catch{}
-    if(revision!==token || (automatic ? !liveModel : !$('ai').checked))return
+    let result
+    try{result=aiReading(await ask('semantic',{text}),text)}catch{}
+    if(consent!==session || (automatic ? !liveModel : !$('ai').checked))return
+    // A delayed reading can annotate its own line on this device. It
+    // cannot overwrite a newer beat or put prose in the room channel.
+    const own=recent.find(row=>row.turn===turn&&row.text===text&&room.ids[row.seat-1]===room.id)
+    if(own&&result?.evidence){
+      own.notes=result
+      showHistory()
+    }
+    if(revision!==token)return
+    const cue=tags(result)
     if(cue)send({kind:'refine',turn,cue})
     analysisStatus(cue?'AI tags':'Local tags · AI unavailable')
   }
@@ -214,7 +254,7 @@ function startSpeech(handsfree){
       }
     },
     finish(reason){
-      if(liveModel)invalidate()
+      if(liveModel){consent++;invalidate()}
       liveModel=false
       recognition=null
       preview=null

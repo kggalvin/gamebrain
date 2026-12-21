@@ -3,7 +3,7 @@ import {acts,countIn,parts,book,role,verbs,words,clamp,fresh,visible,tick,action
 import {plate,clearCuts} from './plates.js?v=5'
 import {Tracker,safe} from './tracking.js?v=4'
 import {Room} from './room.js?v=3'
-import {mount,validCard} from './improv.js?v=3'
+import {mount,validCard} from './improv.js?v=6'
 const $=id=>document.getElementById(id)
 const people=$('people'),panel=people.parentElement
 const invitation=new URLSearchParams(location.search).get('join')

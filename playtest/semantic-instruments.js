@@ -1,4 +1,4 @@
-import {intents,stories,tones} from './semantic-scene.mjs'
+import {intents,stories,tones} from './semantic-scene.mjs?v=5'
 
 // A line rosette instead of a photograph. Tone sets the ink, intent the
 // orientation and the dramatic beat rotates the braid. No animation loop.

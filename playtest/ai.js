@@ -1,7 +1,7 @@
 // The browser only knows the address of a restricted game adapter and a
 // temporary pairing code. The actual LiteLLM model key lives on the server.
 import {beginAI} from './interaction.js'
-import {aiTags} from './semantic-scene.mjs'
+import {aiTags} from './semantic-scene.mjs?v=5'
 
 const key = 'gamebrain.gateway.v1'
 export function connection() {
@@ -25,11 +25,12 @@ function allowed(url) {
 }
 export const configured = () => !!connection()
 export function disconnect() { sessionStorage.removeItem(key) }
-async function request({url,code}, path, payload) {
+async function request({url,code}, path, payload, signal) {
+  const timeout = AbortSignal.timeout(payload.task==='semantic'?15500:9000)
   const res = await fetch(url.replace(/\/+$/,'') + path,{
     method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer ' + code},
     body:JSON.stringify(payload), credentials:'omit',redirect:'error',cache:'no-store',
-    referrerPolicy:'no-referrer',signal:AbortSignal.timeout(9000)
+    referrerPolicy:'no-referrer',signal:signal ? AbortSignal.any([signal,timeout]) : timeout
   })
   if (!res.ok) throw Error('No gateway response')
   return res.json()
@@ -43,13 +44,13 @@ export async function pair(url, code) {
       !Number.isFinite(data.seconds) || data.seconds<=0) throw Error('No available models.')
   sessionStorage.setItem(key, JSON.stringify({url,code:data.session,until:Date.now()+Math.min(data.seconds,14400)*1000}))
 }
-export async function ask(task, input) {
+export async function ask(task, input, {signal}={}) {
   const link = connection()
   if (!link) return null
   const finish = beginAI(task)
   try {
-    const result = await request(link, '/respond', {task,input})
-    if (connection()?.code !== link.code) {
+    const result = await request(link, '/respond', {task,input}, signal)
+    if (signal?.aborted || connection()?.code !== link.code) {
       finish('cancelled')
       return null
     }
@@ -61,6 +62,6 @@ export async function ask(task, input) {
       finish(cue ? 'ok' : 'empty', 'gateway', cue && [cue.tone, cue.intent, cue.story].join(' / '))
     } else finish(text ? 'ok' : 'empty', 'gateway', text)
     return text || null
-  } catch { finish('error') }
+  } catch { finish(signal?.aborted?'cancelled':'error') }
   return null
 }

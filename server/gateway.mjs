@@ -44,17 +44,19 @@ export function configFromEnv(env) {
   const port = Number(env.GAMEBRAIN_PORT || 8954)
   const origins = env.GAMEBRAIN_ORIGINS ? split(env.GAMEBRAIN_ORIGINS) : defaultOrigins
   const models = env.GAMEBRAIN_MODELS ? split(env.GAMEBRAIN_MODELS) : []
+  const semanticModels = env.GAMEBRAIN_SEMANTIC_MODELS ? split(env.GAMEBRAIN_SEMANTIC_MODELS) : []
+  const fastModels = env.GAMEBRAIN_FAST_MODELS ? split(env.GAMEBRAIN_FAST_MODELS) : []
   const url = new URL(env.GAMEBRAIN_LITELLM_URL || 'http://127.0.0.1:4200/v1')
   if (!Number.isSafeInteger(port) || port<1 || port>65535 || !allowedURL(url)) throw Error()
   for (const origin of origins) {
     const u = new URL(origin)
     if (!allowedURL(u) || u.origin !== origin || u.hostname.includes('*')) throw Error()
   }
-  if (!models.every(validAlias)) throw Error()
+  if (![...models,...fastModels,...semanticModels].every(validAlias)) throw Error()
   if (env.GAMEBRAIN_LITELLM_KEY && env.GAMEBRAIN_KEY_FILE) throw Error()
   const key = env.GAMEBRAIN_KEY_FILE ? readFileSync(env.GAMEBRAIN_KEY_FILE,'utf8').trim() : env.GAMEBRAIN_LITELLM_KEY
   if (!key || !/^[!-~]{1,2048}$/.test(key)) throw Error()
-  return {port, origins, models, key, base:url.href.replace(/\/+$/,'')}
+  return {port, origins, models, fastModels, semanticModels, key, base:url.href.replace(/\/+$/,'')}
 }
 
 class Failure extends Error {
@@ -102,7 +104,7 @@ function allowance(limit,clock) {
   }
 }
 
-export function createGateway(config,{clock=Date.now, timeout=7700, used=()=>{}}={}) {
+export function createGateway(config,{clock=Date.now, timeout=7700, semanticTimeout=timeout===7700?14000:timeout, used=()=>{}}={}) {
   let pending=null, pairing=false, active=0, cache, expiry=0
   const sessions=new Map()
   const attempts=allowance(20,clock), global=allowance(60,clock)
@@ -139,14 +141,19 @@ export function createGateway(config,{clock=Date.now, timeout=7700, used=()=>{}}
     return cache
   }
 
-  async function complete(task,payload,signal) {
+  async function complete(task,payload,signal,source) {
     // Fail over once on explicit unavailability. Avoid duplicating a completed
     // generation on client timeout, invalid output or ambiguous network errors.
-    const models=(await available(signal)).slice(0,2)
+    const all=await available(signal)
+    const preferred=task==='semantic'?config.semanticModels??[]:[]
+    const models=[...new Set([...preferred.filter(id=>all.includes(id)),...all])].slice(0,2)
     for (const model of models) {
       try {
-        const result=await upstream('/chat/completions',signal,{...payload,model})
-        const text=textFor(task,result.choices?.[0]?.message?.content)
+        // Some chat templates consume a short performance turn on reasoning.
+        // This option is specific to explicitly tested server aliases.
+        const fast=config.fastModels?.includes(model)?{chat_template_kwargs:{enable_thinking:false}}:{}
+        const result=await upstream('/chat/completions',signal,{...payload,model,...fast})
+        const text=textFor(task,result.choices?.[0]?.message?.content,source)
         if (!text) throw new Failure(502)
         return {text}
       } catch (err) {
@@ -207,7 +214,7 @@ export function createGateway(config,{clock=Date.now, timeout=7700, used=()=>{}}
     catch(err){throw new Failure(err.status===413?413:400)}
     const abort=new AbortController()
     res.once('close',()=>abort.abort())
-    const signal=AbortSignal.any([abort.signal,AbortSignal.timeout(timeout)])
+    const signal=AbortSignal.any([abort.signal,AbortSignal.timeout(body?.task==='semantic'?semanticTimeout:timeout)])
     if (req.url==='/pair') {
       if (!body || Array.isArray(body) || typeof body!=='object' || Object.keys(body).length) throw new Failure(400)
       return response(res,200,await pair(code,origin,signal))
@@ -221,7 +228,7 @@ export function createGateway(config,{clock=Date.now, timeout=7700, used=()=>{}}
     global()
     session.remaining--
     active++
-    try { response(res,200,await complete(body.task,payload,signal)) }
+    try { response(res,200,await complete(body.task,payload,signal,body.input.text)) }
     catch { throw new Failure(503) }
     finally { active-- }
   }
@@ -229,7 +236,7 @@ export function createGateway(config,{clock=Date.now, timeout=7700, used=()=>{}}
     handle(req,res).catch(err=>response(res,err.status||500))
   })
   server.maxConnections=40
-  server.setTimeout(11000)
+  server.setTimeout(17000)
   return {server,issueCode,revoke}
 }
 

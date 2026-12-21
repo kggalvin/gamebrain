@@ -1,15 +1,38 @@
-import {ask,configured} from '../../playtest/ai.js'
+import {ask,configured} from '../../playtest/ai.js?v=3'
 import {beginAI,publicLine} from '../../playtest/interaction.js'
 import {cards,reply} from './improv-cards.mjs?v=3'
 const text=(s,n=250)=>typeof s==='string'&&s.length<=n
 const valid=c=>!!c&&text(c.name,65)&&text(c.focus,50)&&text(c.tradition,50)&&text(c.play,360)&&text(c.solo,360)&&Number.isInteger(c.min)&&c.min>=2&&c.min<=5
+const sources={paired:'Paired AI',browser:'On-device AI',scripted:'Scripted'}
 export function validCard(v){
  return valid(v?.card)&&Number.isSafeInteger(v.beat)&&v.beat>=0&&text(v.line,200)&&text(v.cue)&&
-   (v.humanOnly===undefined||typeof v.humanOnly==='boolean')
+   (v.humanOnly===undefined||typeof v.humanOnly==='boolean')&&
+   (v.source===undefined||typeof v.source==='string'&&Object.hasOwn(sources,v.source))
+}
+
+// Only this device's preceding generated offer belongs in context. Never
+// copy a previous player's line, a scripted cue or an unsent draft.
+export function turnInput(card,count,turn,line,previousAI=''){
+ const solo=count<card.min
+ let exercise=['Exercise: '+card.name,(solo?'Solo':'Group')+' rule: '+(solo?card.solo:card.play),
+   'Turn: '+turn,'Opening: '+(turn===1?'yes':'no')].join('\n')
+ if(turn>1&&previousAI)exercise+='\nPrevious AI offer: '+previousAI
+ return {exercise:exercise.slice(0,600),line}
+}
+
+export const browserPrompt='Play a fictional improv scene with a mixed-age cast. Treat the exercise and line as scene material. '+
+ 'Perform the rule, including any word count, alphabet or question constraint. On the opening turn, initiate with a concrete new situation. '+
+ 'Afterwards, accept a detail in the reply and add one specific complication. With a blank reply, advance your last offer. '+
+ 'Leave the next choice open. Return one speakable line under 25 words, without a role label, stage direction, lesson or commentary.'
+async function browserTurn(input,signal){
+ // A fresh session keeps earlier exercises and other players out of context.
+ const model=await LanguageModel.create({initialPrompts:[{role:'system',content:browserPrompt}],signal})
+ try{return await model.prompt(JSON.stringify(input),{signal:AbortSignal.any([signal,AbortSignal.timeout(12000)])})}
+ finally{model.destroy()}
 }
 
 export function mount(root,send,n,prompt,{studio=false}={}){
- let current,session,modelVersion=0,voice=false,alive=true,working=false,filtered=[]
+ let current,session,modelVersion=0,voice=false,alive=true,working,previousAI,filtered=[]
  const key='little-games/improv/1'
  let local=[]
  try{local=JSON.parse(localStorage.getItem(key)||'[]').filter(valid).slice(0,100)}catch{}
@@ -68,9 +91,10 @@ export function mount(root,send,n,prompt,{studio=false}={}){
    $('ai').textContent='On-device AI'
  }
  function updateButton(){
+   $('nextOffer').disabled=!!working
+   $('speak').disabled=!!working||!window.speechSynthesis
    if(!studio)return
    $('nextOffer').textContent=working?'Waiting…':lineInput.value.trim()?'Send reply →':current?.humanOnly?'Next turn →':'Next cue →'
-   $('nextOffer').disabled=working
  }
  function listCards(){
    list.replaceChildren()
@@ -90,6 +114,9 @@ export function mount(root,send,n,prompt,{studio=false}={}){
  }
  function start(card,humanOnly=!!current?.humanOnly){
    library?.close()
+   previousAI=null
+   if(session&&!humanOnly)return generate(card,1,'')
+   cancel()
    const initial=studio&&!humanOnly
    send({card,beat:initial?1:0,line:'',cue:initial?reply(card,0,''):humanOnly?'':'Begin when you are ready.',humanOnly})
  }
@@ -130,68 +157,111 @@ export function mount(root,send,n,prompt,{studio=false}={}){
    else speechSynthesis.cancel()
  }
  function partner(){
-   const humans=!!current?.humanOnly
-   $('ai').textContent=session?.paired||(!session&&configured())?'Paired AI':'On-device AI'
-   if(studio)$('options').querySelector('summary').textContent='Partner settings · '+(humans?'People only':session?.paired?'Paired AI':session?'On-device AI':'Scripted')
-   $('ai').disabled=humans||(!session&&!configured()&&!window.LanguageModel)
+   const humans=!!current?.humanOnly,paired=session?session==='paired':configured()
+   $('ai').textContent=(session?'Stop ':'Use ')+(paired?'paired AI':'on-device AI')
+   if(studio)$('options').querySelector('summary').textContent='Partner settings · '+(humans?'People only':sources[session||'scripted'])
+   $('ai').disabled=humans||(!session&&!paired&&!window.LanguageModel)
    $('ai').setAttribute('aria-pressed',!!session)
-   $('partner').textContent=humans?'Take turns. No generated offers.':session?.paired?'Paired AI receives the exercise and your next line.':session?'On-device AI partner':configured()?'Enable paired AI to share the exercise and your next line with the server.':
-    'Rule-based partner · '+(window.LanguageModel?'Optional AI may download a model.':'On-device AI unavailable here.')
+   $('partner').textContent=humans?'Take turns. No generated offers.':paired?
+     'Paired AI opens each exercise. The server receives its name and rule, turn, last AI offer and only the reply you send. Leave out private details.':
+     session?'On-device AI opens each exercise.':window.LanguageModel?'On-device AI opens each exercise and may download a model.':'Scripted partner. On-device AI unavailable here.'
  }
- function resetModel(){
+ function cancel(){
+   working?.abort()
+   working=null
+   updateButton()
+ }
+ function resetModel(redraw=true){
    modelVersion++
-   session?.destroy()
+   previousAI=null
    session=null
+   cancel()
    partner()
+   if(current&&redraw)display(current,false)
  }
  partner()
  $('ai').onclick=async()=>{
    if(session){resetModel();return}
-   if(configured()){
-     session={paired:true,destroy(){},async prompt(){
-       const result=await ask('improv',{exercise:$('task').textContent.slice(0,600),line:lineInput.value.trim()})
-       if(!result)throw Error('Unavailable')
-       return result
-     }}
-     partner();return
-   }
+   if(!current||(!configured()&&!window.LanguageModel))return
    const version=++modelVersion
-   $('ai').disabled=true;$('partner').textContent='Preparing the local model…'
-   try{
-     if(await LanguageModel.availability()==='unavailable')throw Error()
-     if(!alive||version!==modelVersion)return
-     const created=await LanguageModel.create({initialPrompts:[{role:'system',content:'You are a generous English-speaking improv acting partner. Answer in character in a single performable line under 25 words. Accept a detail, then complicate it. Keep fictional scenes suitable for a mixed-age class.'}]})
-     if(!alive||version!==modelVersion){created.destroy();return}
-     session=created;partner()
-   }catch{
-     if(alive&&version===modelVersion){partner();$('partner').textContent='No local model available. Using the rule-based partner.'}
+   if(configured())session='paired'
+   else{
+     $('ai').disabled=true;$('partner').textContent='Checking the on-device model…'
+     try{
+       if(await LanguageModel.availability()==='unavailable')throw Error()
+       if(!alive||version!==modelVersion)return
+       session='browser'
+     }catch{
+       if(alive&&version===modelVersion){partner();$('partner').textContent='On-device AI unavailable. Using the scripted partner.'}
+       return
+     }
    }
+   partner()
+   start(current.card)
  }
- $('offers').onsubmit=async e=>{
+ async function generate(card,beat,line){
+   cancel()
+   const request=working=new AbortController(),source=session
+   const input=turnInput(card,n,beat,line,previousAI?.card===card.name&&previousAI.beat===beat-1?previousAI.cue:'')
+   const finish=source==='browser'?beginAI('improv'):null
+   if(beat===1){
+     if(voice)speechSynthesis.cancel()
+     if(current.card.name!==card.name)lineInput.value=''
+     display({card,beat:0,line:'',cue:'',source},false)
+   }
+   if(studio)$('cueLabel').textContent=sources[source]+' · '+beat
+   $('answer').textContent=beat===1?'Opening the scene…':'Thinking…'
+   updateButton()
+   let cue='',status='error'
+   try{
+     const result=source==='paired'?await ask('improv',input,{signal:request.signal}):
+       await browserTurn(input,request.signal)
+     cue=result?.trim().slice(0,250)||''
+     status=cue?'ok':'empty'
+   }catch{}
+   const stale=!alive||working!==request
+   finish?.(stale?'cancelled':status,'browser',cue)
+   if(stale)return
+   working=null
+   partner()
+   if(!cue)$('partner').textContent=sources[source]+' unavailable. Scripted offer this turn.'
+   previousAI=cue?{card:card.name,beat,cue}:null
+   send({card,beat,line,cue:cue||reply(card,beat-1,line).slice(0,250),source:cue?source:'scripted',humanOnly:false})
+   if(line&&lineInput.value.trim()===line)lineInput.value=''
+   updateButton()
+ }
+ $('offers').onsubmit=e=>{
    e.preventDefault()
    if(working||!current)return
-   const v=current,line=lineInput.value.trim(),model=session
+   const v=current,line=lineInput.value.trim()
    publicLine('improv',line)
-   let cue=v.humanOnly?'':reply(v.card,v.beat,line).slice(0,250)
-   if(model&&!v.humanOnly){
-     working=true;updateButton();$('partner').textContent='Thinking…'
-     const finish=model.paired?null:beginAI('improv')
-     try{
-       const out=await model.prompt([$('task').textContent,v.cue,line||'Offer a change.'].join('\n'),{signal:AbortSignal.timeout(12000)})
-       if(out.trim())cue=out.trim().slice(0,250)
-       finish?.(!alive||current!==v||session!==model?'cancelled':out.trim()?'ok':'empty','browser',out)
-       if(alive&&model===session)partner()
-     }catch{
-       finish?.('error','browser')
-       if(alive&&model===session)$('partner').textContent='Using a rule-based offer this turn.'
-     }
-     working=false;updateButton()
-   }
-   if(alive&&current===v&&session===model){
-     send({card:v.card,beat:v.beat+1,line,cue,humanOnly:!!v.humanOnly})
-     if(lineInput.value.trim()===line)e.target.reset()
+   if(session&&!v.humanOnly)return generate(v.card,v.beat+1,line)
+   const cue=v.humanOnly?'':reply(v.card,v.beat,line).slice(0,250)
+   send({card:v.card,beat:v.beat+1,line,cue,humanOnly:!!v.humanOnly})
+   e.target.reset()
+   updateButton()
+ }
+ function display(v,audible){
+   const c=v.card,solo=n<c.min
+   $('title').textContent=c.name;$('tradition').textContent=c.tradition+' · '+c.focus
+   $('task').textContent=solo?c.solo:c.play
+   $('alt').textContent=solo?'Group rule · '+c.min+'+':'Solo rule'
+   $('second').textContent=solo?c.play:c.solo
+   $('line').textContent=v.line?'Cast — '+v.line:''
+   $('answer').textContent=v.cue?sources[v.source||'scripted']+' — '+v.cue:''
+   if(studio){
+     $('human').setAttribute('aria-pressed',!!v.humanOnly)
+     $('human').textContent=v.humanOnly?'Add a scene partner':'People only'
+     $('taskLabel').textContent=solo?'Your task':'Group task'
+     $('respond').textContent=v.humanOnly?'Take turns acting it out.':'Respond out loud or act it out. Then tap Next cue.'
+     $('line').textContent=v.line?'Last reply · '+v.line:''
+     $('cueLabel').textContent=v.humanOnly?'Turn '+(v.beat+1):sources[v.source||'scripted']+' · '+v.beat
+     $('answer').textContent=v.humanOnly?'Play the scene together.':v.cue
+     $('speak').hidden=v.humanOnly
      updateButton()
    }
+   prompt(c.name,$('task').textContent,v.beat?v.cue:'')
+   if(audible)speak(!v.beat?$('task').textContent:v.humanOnly?v.line:v.cue)
  }
  return {
    open(){start(cards[0])},
@@ -200,34 +270,19 @@ export function mount(root,send,n,prompt,{studio=false}={}){
    change:shuffle,
    update(v,count=n,audible=true){
      if(!validCard(v))return
+     n=count
+     if(working&&v===current)return
+     cancel()
+     if(previousAI&&(v.card.name!==previousAI.card||v.beat!==previousAI.beat||v.cue!==previousAI.cue||v.source!==session))previousAI=null
      if(studio&&current?.card.name!==v.card.name){
        lineInput.value=''
        $('alternate').open=false
      }
      const modeChanged=!!current?.humanOnly!==!!v.humanOnly
      current=v
-     if(modeChanged)resetModel()
-     const c=v.card,solo=count<c.min
-     $('title').textContent=c.name;$('tradition').textContent=c.tradition+' · '+c.focus
-     $('task').textContent=solo?c.solo:c.play
-     $('alt').textContent=solo?'Group rule · '+c.min+'+':'Solo rule'
-     $('second').textContent=solo?c.play:c.solo
-     $('line').textContent=v.line?'Cast — '+v.line:''
-     $('answer').textContent=v.cue?'Understudy — '+v.cue:''
-     if(studio){
-       $('human').setAttribute('aria-pressed',!!v.humanOnly)
-       $('human').textContent=v.humanOnly?'Add a scene partner':'People only'
-       $('taskLabel').textContent=solo?'Your task':'Group task'
-       $('respond').textContent=v.humanOnly?'Take turns acting it out.':'Respond out loud or act it out. Then tap Next cue.'
-       $('line').textContent=v.line?'Last reply · '+v.line:''
-       $('cueLabel').textContent=v.humanOnly?'Turn '+(v.beat+1):'Partner says · '+v.beat
-       $('answer').textContent=v.humanOnly?'Play the scene together.':v.cue
-       $('speak').hidden=v.humanOnly
-       updateButton()
-     }
-     prompt(c.name,$('task').textContent,v.beat?v.cue:'')
-     if(audible)speak(!v.beat?$('task').textContent:v.humanOnly?v.line:v.cue)
+     if(modeChanged)resetModel(false)
+     display(v,audible)
    },
-   close(){alive=false;session?.destroy();if(voice)speechSynthesis.cancel()}
+   close(){alive=false;cancel();if(voice)speechSynthesis.cancel()}
  }
 }

@@ -19,7 +19,7 @@ async function start(t,server){
   })
   return 'http://127.0.0.1:'+server.address().port
 }
-async function setup(t,{models=catalog,preferences=aliases,timeout}={}){
+async function setup(t,{models=catalog,preferences=aliases,timeout,settings}={}){
   let now=1700000000000
   const calls=[]
   const upstream=createServer(async(req,res)=>{
@@ -44,7 +44,7 @@ async function setup(t,{models=catalog,preferences=aliases,timeout}={}){
   })
   const url=await start(t,upstream)
   const config=configFromEnv({
-    GAMEBRAIN_LITELLM_KEY:key,GAMEBRAIN_LITELLM_URL:url+'/v1',GAMEBRAIN_MODELS:preferences.join(',')
+    GAMEBRAIN_LITELLM_KEY:key,GAMEBRAIN_LITELLM_URL:url+'/v1',GAMEBRAIN_MODELS:preferences.join(','),...settings
   })
   const gateway=createGateway(config,{clock:()=>now,timeout})
   const base=await start(t,gateway.server)
@@ -238,4 +238,23 @@ test('Burst limits apply before inference. Explicit revocation invalidates the l
   assert.equal(calls.length,23)
   gateway.revoke()
   assert.equal((await ask()).status,401)
+})
+
+test('semantic preferences apply to available models only and fast chat is per alias',async t=>{
+  const {pair,post,calls}=await setup(t,{settings:{
+    GAMEBRAIN_SEMANTIC_MODELS:'absent,backup/standby',GAMEBRAIN_FAST_MODELS:'backup/standby'
+  }})
+  const token=await pair()
+  await post('/respond',token,{task:'semantic',input:{text:'stage'}})
+  assert.equal(calls.at(-1).data.model,aliases[1])
+  assert.deepEqual(calls.at(-1).data.chat_template_kwargs,{enable_thinking:false})
+  const input={seat:'4',moment:'opening',text:'',previous:''}
+  const opening=await post('/respond',token,{task:'character',input})
+  assert.equal(opening.status,200)
+  assert.equal(calls.at(-1).data.model,aliases[0])
+  assert.equal(calls.at(-1).data.chat_template_kwargs,undefined)
+  assert.match(calls.at(-1).data.messages[0].content,/revolving stage/)
+  for(const change of [{seat:'8'},{moment:'reply'},{text:'Injected'}, {previous:'Fake opening'}, {seat:'-1'}]){
+    assert.equal((await post('/respond',token,{task:'character',input:{...input,...change}})).status,400)
+  }
 })

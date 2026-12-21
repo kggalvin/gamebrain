@@ -3,7 +3,7 @@ import {Room,audience,visualAudience} from './room.js?v=audio3'
 import {Stage,symbol,symbols,symbolAt,canSeePanel,turnStep} from './stage.js?v=audio3'
 import {ClubVoice} from './club-voice.js?v=995bac9b348a'
 import {SpeechInput} from './speech-input.js?v=995bac9b348a'
-import {Conversation} from './conversation.js?v=995bac9b348a'
+import {Conversation} from './conversation.js?v=character1'
 import {linesFor,reply} from './agents.js?v=995bac9b348a'
 
 const $=id=>document.getElementById(id)
@@ -74,7 +74,7 @@ function watchSpeech(){
 $('transcribe').onchange=watchSpeech
 $('improvise').onchange=()=>{
  if(!$('improvise').checked){
-   for(const thread of threads.values())thread.history=[]
+   for(const thread of threads.values())thread.previous=null
    question=null
    conversation.close()
    watchSpeech()
@@ -440,7 +440,7 @@ function incoming(from,text){
 function switchThread(previous){
  if(previous?.pair&&s.connections.includes(previous.pair)){
    threads.set(previous.pair,{rows:[...$('messages').children],draft:$('message').value,
-     history:conversation.history,lastSpeech,puzzle,chatter})
+     previous:conversation.previous,lastSpeech,puzzle,chatter})
  }
  question=null;conversation.reset();voiceStatus=''
  if(!voice.ensemble.size)silence()
@@ -449,12 +449,12 @@ function switchThread(previous){
  threads.delete(s.pair)
  $('messages').replaceChildren(...(saved?.rows||[]))
  $('message').value=saved?.draft||''
- conversation.history=saved?.history||[]
+ conversation.previous=saved?.previous||null
  lastSpeech=saved?.lastSpeech||null
  puzzle=saved?.puzzle||null
  chatter=saved?.chatter||0
  $('messages').scrollTop=$('messages').scrollHeight
- return !!saved
+ return !!saved?.rows.length
 }
 function silence(){
  speechRequest++
@@ -534,7 +534,10 @@ function update(state){
  if(changed&&partner()){
    if(!s.multiple)showTable()
    if(playOnConnect)beginGame()
-   else if(partner().agent&&!restored)actor(linesFor(partner().name).hello)
+   else if(partner().agent&&!restored){
+     if($('improvise').checked&&conversation.paired())improvise(partner(),'')
+     else actor(linesFor(partner().name).hello)
+   }
    else if(!s.multiple)notice('Connected to '+label(partner())+(room.sendsTo(s.pair)?'. Tap the same number to disconnect.':'. Use Send to share your mic.'))
  }
  if(previous&&previous.multiple!==s.multiple){
@@ -657,10 +660,12 @@ async function improvise(q,text){
    const answer=await conversation.ask(q.portrait,text,status=>{
      if(turn===question){turn.status=status;watchSpeech()}
    })
-   if(answer&&question===turn&&partner()?.id===q.id)actor(answer,true)
+   if(question!==turn||partner()?.id!==q.id)return
+   if(answer)actor(answer,true)
+   else actor(linesFor(q.name).hello)
  }catch{
    if(question!==turn||partner()?.id!==q.id)return
-   actor(reply(q.name,text,chatter++))
+   actor(text?reply(q.name,text,chatter++):linesFor(q.name).hello)
    notice('Local chat unavailable. Playing a scripted reply.')
  }
 }
@@ -673,6 +678,7 @@ function submitText(text){
  if(/\b(hint|clue|behind me|blind spot|symbol)\b/i.test(text))return beginGame()
  const i=symbols.findIndex(v=>v.toLowerCase()===text.toLowerCase())
  if(puzzle&&i>=0)return choose(i)
+ if($('improvise').checked&&conversation.paired())return improvise(q,text)
  const cue=text.toLowerCase().replace(/[.!?]+$/,'').trim()
  const line=/^(hello|hi|hey)$/.test(cue)?'hello':
    /^(?:tell me |give me )?(?:a )?story$/.test(cue)?'story':
@@ -752,7 +758,7 @@ function help(){
   '<p>Under Connections, choose a chat number to type privately or play Blind Spot. When you have two or more agents, try Hear agents together for a local sound check. Only the selected agent listens for your speech. All human seats with Send enabled can still hear you when your mic is on.</p>'+
   '<h3>Room audio</h3><p>Everyone opens the room. Speak to all gives you the floor. Tap Mic to participate. End restores private lines. If someone else opens Everyone, choose Share my mic to join them. Mic held means your microphone is still on but nobody in the room can hear you. Bell, Knock and Count in play on every device with sound enabled.</p>'+
   '<h3>Voices</h3><p>Tap Hear, turn on your mic and wait for Listening. Say “tell me a story” or “give me a dare,” then pause. English speech recognition runs on your device while connected to an agent. Switch it off in Settings. You can also type, or hum one steady note for a story or clue.</p>'+
-  '<p>If you pair a model in Game Deck, agent questions and transcripts go to that server. Otherwise the agent improvises locally. It can make things up. Its short conversation memory clears when you disconnect from it. Models download on first use. See Settings for sizes and controls.</p>'+
+  '<p>With a paired model, the agent speaks first. The server receives your current message or transcript and the agent’s last generated line for this seat. Disconnecting clears that memory. Without pairing, chat runs locally. See Settings for download sizes.</p>'+
   '<h3>Point of view</h3><p>In Across, drag the panorama to turn or move YOU on the circle below. The two views move together. You can select a number in either view. Each arrow moves 15° around the circle. Hold Shift for 5° steps. Both lower corners of each frame sit on the thin ring. The view starts on the arc between them. Near sets the width there and Far sets it at the opposite portrait. Both use the distance between those points as 100%. Hosts can drag agents in Circle. To see two overlap, drag one onto another and look Across. Re-space restores even spacing.</p>'+
   '<h3>Appearance</h3><p>Avatar size starts at 150% and ranges from 70% to 180%. Shoulder spacing follows the circle in both views. The wall in Across shows the colors behind the heads in Circle, including your own field of view and any overlaps. Turn on the grid to see the curve of the room.</p><p>Balanced blends the seat colors as you move. Additive mixes light, Subtractive mixes paints and Multiply stacks tinted layers. Overlap light has the strongest effect where everyone’s view intersects.</p><p>Wireframe uses detailed portraits in the seat palette. Bright uses simpler faces. On phones, tap the caret below the circle for settings and chat. Camera video switches every live cutout between Color and B&amp;W. Appearance settings only affect your view.</p>'+
   '<h3>Camera and mic</h3><p>Everyone sees your camera cutout and a live volume meter whenever your mic is on, even when you have no connections. Parts of your background may show. Only people you send to can hear you. Other players see the lines move with your volume. Closing your last connection switches your mic off. Headphones help keep other voices out of your mic.</p>'+

@@ -7,7 +7,7 @@ export function listenForTurns({emit,text}) {
   return ()=>{if(recording===owner)recording=null}
 }
 
-const tasks=new Set(['agent','improv','cue','design','semantic','trivia'])
+const tasks=new Set(['agent','character','improv','cue','design','semantic','trivia'])
 const outcomes=new Set(['ok','error','cancelled','empty'])
 // Only local runtimes have public identifiers. Remote routes stay server-side.
 const knownModel=id=>['browser','gateway','smollm2-135m-q4'].includes(id)
