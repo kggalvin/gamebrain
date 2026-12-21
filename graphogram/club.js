@@ -1,6 +1,6 @@
 import {CuePlayer} from './cues.js?v=ef295b7c6dfe'
-import {Room,audience,visualAudience} from './room.js?v=audio3'
-import {Stage,symbol,symbols,symbolAt,canSeePanel,turnStep} from './stage.js?v=audio3'
+import {Room,audience,visualAudience,audioConnections} from './room.js?v=audio4'
+import {Stage,symbol,symbols,symbolAt,canSeePanel,turnStep} from './stage.js?v=audio4'
 import {ClubVoice} from './club-voice.js?v=memory1'
 import {SpeechInput} from './speech-input.js?v=995bac9b348a'
 import {Conversation} from './conversation.js?v=memory2'
@@ -127,7 +127,7 @@ function roomAudio(){
  const who=one?mine?'You':label(get(f.by)):''
  const name=one?who+' to all':'Everyone'
  const pending=room.broadcastPending()
- $('floorStatus').hidden=$('floorLive').hidden=$('normal').hidden=!f
+ $('floorNote').hidden=$('floorStatus').hidden=$('floorLive').hidden=$('normal').hidden=!f
  $('joinFloor').hidden=!pending
  $('floorLive').textContent=name+'  ×'
  $('floorLive').title='Return to private audio'
@@ -221,8 +221,14 @@ function adaptLayout(){
  const small=phone.matches
  document.documentElement.classList.toggle('phone',small)
  // Reuse the same controls and camera tracks on rotation.
- if(small)$('desk').before($('mast'))
- else $('club').prepend($('mast'))
+ if(small){
+   $('phoneTitle').append($('deckLink'),$('title'))
+   $('desk').before($('mast'))
+ }else{
+   $('views').before($('deckLink'))
+   $('views').parentNode.after($('title'))
+   $('phoneTitle').after($('mast'))
+ }
  setView(small?'across':desktopView)
  showPanel(!small&&desktopPanel)
 }
@@ -281,9 +287,9 @@ function createStage(){
 function paintTable(){
  if(!s||!stage)return
  const targets=s.floor&&room.canBroadcast()?visualAudience(s,s.me):[]
- stage.set({mode,confirm:s.confirm,reset:s.reset,...appearance(),
+ stage.set({mode,floor:s.floor,confirm:s.confirm,reset:s.reset,...appearance(),
    host:host(),game:!!puzzle,me:s.me,pair:s.pair,selected:s.pair,players:s.seats.map(q=>({
-   ...projected(q),connections:visualAudience(s,q.id),name:label(q)+(q.id===s.me?' YOU':''),
+   ...projected(q),connections:audioConnections(s,q.id),name:label(q)+(q.id===s.me?' YOU':''),
    avatar:q.portrait,bot:q.agent,stream:streams.get(q.id)||null,
    sendMic:!!local.mic&&(s.floor?targets.includes(q.id):room.sendsTo(q.id)),
    speaking:q.id===speaking,muted:true,number:number(q)
@@ -301,10 +307,11 @@ function directory(){
  $('add').disabled=s.seats.length>=8
  $('add').lastChild.textContent=$('add').disabled?'Full · 8/8':'Add agent'
  $('roomLabel').textContent='Seats · '+s.seats.length+' / 8'
+ const connected=audioConnections(s,s.me)
  markup($('directory'),s.seats.map(q=>{
-  const own=q.id===s.me,live=s.connections.includes(q.id),busy=!q.avail&&!live
-  const title=own?label(q)+' YOU':(live?'Disconnect from ':busy?'Occupied · ':'Connect to ')+label(q)+(q.agent?' · AI voice':' · Person')
-  return '<div class="guest'+(own?' own':'')+'"><button class="guestLink" data-do="tube" data-id="'+esc(q.id)+'" aria-label="'+title+'" title="'+title+'" aria-pressed="'+live+'" '+(own||busy?'disabled':'')+'><span class="num">'+label(q)+(own?' YOU':q.agent?'':icon('human'))+'</span></button>'+
+  const own=q.id===s.me,live=connected.includes(q.id),busy=!q.avail&&!live&&!s.floor
+  const title=own?label(q)+' YOU':(s.floor?(live?'Linked · ':'Room audio · '):live?'Disconnect from ':busy?'Occupied · ':'Connect to ')+label(q)+(q.agent?' · AI voice':' · Person')
+  return '<div class="guest'+(own?' own':'')+'"><button class="guestLink" data-do="tube" data-id="'+esc(q.id)+'" aria-label="'+title+'" title="'+title+'" aria-pressed="'+live+'" '+(own||s.floor?'disabled':busy?'disabled data-busy':'')+'><span class="num">'+label(q)+(own?' YOU':q.agent?'':icon('human'))+'</span></button>'+
     (q.agent&&a?'<button class="remove" data-do="remove" data-id="'+esc(q.id)+'" aria-label="Remove '+seat(q)+'" title="Remove '+seat(q)+'">×</button>':'')+'</div>'
  }).join(''))
 }
@@ -362,8 +369,6 @@ function syncSettings(){
  $('modeInfo').textContent=!host()?'The host sets the audio mode.':
    s.multiple?'Connect to several seats. Switching back keeps the newest pairs.':
    'Tap a seat to connect or switch partners.'
- $('audioMode').hidden=!!s.floor||!s.multiple&&!host()
- $('audioMode').textContent=s.multiple?'Multiple':'One at a time'
 }
 for(const id of ['single','multiple'])$(id).onchange=()=>{
  if(!s||!host())return
@@ -844,7 +849,7 @@ function help(){
   '<h3>Audio connections</h3><p>Tap a number or face to connect. Tap it again to disconnect. In One at a time, choosing a new seat switches partners. The host can select Multiple in Settings to let everyone keep several lines open.</p>'+
   '<p>In Multiple, use Send to choose who hears your mic and Hear to choose who you hear. The top controls affect every line. If someone connects while your mic is live, Send starts off for that person. Connections are direct. Two people linked to you need their own connection to hear each other.</p>'+
   '<p>Under Connections, choose a chat number to type privately or play Blind Spot. Only the selected agent listens for your speech. All human seats with Send enabled can still hear you when your mic is on.</p>'+
-  '<h3>Room audio</h3><p>Everyone opens the room. Speak to all gives you the floor. Tap Mic to participate. End restores private lines. If someone else opens Everyone, choose Share my mic to join them. Mic held means your microphone is still on but nobody in the room can hear you. Bell, Knock and Count in play on every device with sound enabled.</p>'+
+  '<h3>Room audio</h3><p>Everyone links every seat. Talk to all connects your mic to the room. Tap Mic to participate. End restores private lines. If someone else opens Everyone, choose Share my mic to join them. Mic held means your microphone is still on but nobody in the room can hear you. Bell, Knock and Count in play on every device with sound enabled.</p>'+
   '<h3>Voices</h3><p>Connect to an agent. Type, or turn on your mic and wait for Listening. English speech recognition runs on your device. With a paired model you can also hum a steady note to invite a response. Turn off speech input in Settings.</p>'+
   '<p>Paired agents can speak first. The server receives your current line or hum cue, the agent’s last generated line and the situation around the circle. Disconnecting clears the chat. Turn on Remember this exchange to share recent turns with the paired AI when you reconnect. Solo memories stay in this browser. Shared room memories end when you leave. Without pairing, you speak first and chat runs locally.</p>'+
   '<h3>Point of view</h3><p>In Across, drag the panorama to turn or move YOU on the circle below. The two views move together. You can select a number in either view. Each arrow moves 15° around the circle. Hold Shift for 5° steps. Both lower corners of each frame sit on the thin ring. The view starts on the arc between them. Near sets the width there and Far sets it at the opposite portrait. Both use the distance between those points as 100%. Hosts can drag agents in Circle. To see two overlap, drag one onto another and look Across. Re-space restores even spacing.</p>'+
@@ -986,10 +991,6 @@ document.addEventListener('click',async e=>{
  if(k==='add')return room.addBot()
  if(k==='space')return room.space()
  if(k==='tube')return toggleTube(el.dataset.id)
- if(k==='audioMode'){
-   $('roomSound').scrollIntoView({block:'nearest'})
-   return
- }
  if(k==='end')return toggleTube(s.pair)
  if(k==='endAll'){
    for(const id of s.connections)room.disconnect(id)

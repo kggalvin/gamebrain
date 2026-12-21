@@ -9,8 +9,9 @@ export function listenForTurns({emit,text}) {
 
 const tasks=new Set(['agent','character','improv','cue','design','semantic','trivia'])
 const outcomes=new Set(['ok','error','cancelled','empty'])
-// Only local runtimes have public identifiers. Remote routes stay server-side.
-const knownModel=id=>['browser','gateway','smollm2-135m-q4'].includes(id)
+// Expose only where the request ran, even when reading old recordings.
+const knownModel=id=>['browser','gateway'].includes(id)
+const publicPath=id=>id==='browser'||id==='smollm2-135m-q4'?'browser':'gateway'
 export function validAIMetadata(detail) {
   if(typeof detail!=='string'||detail.length>140)return false
   const [task,model,status,elapsed,...extra]=detail.split(' · ')
@@ -22,7 +23,7 @@ export function publicAIDetail(detail,text) {
   if(typeof detail!=='string'||detail.length>500)return
   const [task,model,status,elapsed,...reply]=detail.split(' · ')
   if(!model||(!text&&reply.length))return
-  const meta=[task,knownModel(model)?model:'gateway',status,elapsed].join(' · ')
+  const meta=[task,publicPath(model),status,elapsed].join(' · ')
   if(validAIMetadata(meta))return [meta,...reply].join(' · ')
 }
 
@@ -58,7 +59,7 @@ export function beginAI(task) {
     if(ended||recording!==owner||!outcomes.has(status))return
     ended=true
     const ms=Math.min(9999999,Math.max(0,Math.round(performance.now()-started)))
-    const meta=[task,knownModel(model)?model:'gateway',status,ms+' ms'].join(' · ')
+    const meta=[task,publicPath(model),status,ms+' ms'].join(' · ')
     const reply=owner.text&&status==='ok'&&['trivia','semantic','improv'].includes(task)?publicText(output):''
     deliver(owner,'ai',reply?meta+' · '+reply:meta)
   }

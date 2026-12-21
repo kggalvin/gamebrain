@@ -158,9 +158,9 @@ export class Conversation {
           sampling: {temp: attempt ? .82 : .61, top_p: .91, penalty_repeat: 1.1}
         })
         answer = spokenLine(raw)
-        finish(signal.aborted ? 'cancelled' : answer ? 'ok' : 'empty', 'smollm2-135m-q4')
+        finish(signal.aborted ? 'cancelled' : answer ? 'ok' : 'empty', 'browser')
       } catch (error) {
-        finish(signal.aborted ? 'cancelled' : 'error', 'smollm2-135m-q4')
+        finish(signal.aborted ? 'cancelled' : 'error', 'browser')
         throw error
       }
       if (signal.aborted) return

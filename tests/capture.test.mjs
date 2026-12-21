@@ -105,7 +105,7 @@ test('on-device Graphogram logs latency but never a person’s prompt or reply',
   try{
     assert.equal(await conversation.ask(1,'Private question',()=>{}),'Private response.')
     assert.equal(events.length,1)
-    assert.match(events[0].detail,/^agent · smollm2-135m-q4 · ok · \d+ ms$/)
+    assert.match(events[0].detail,/^agent · browser · ok · \d+ ms$/)
   }finally{stop();conversation.close()}
 })
 
