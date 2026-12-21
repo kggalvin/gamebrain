@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#f6f6ef">
+<title>Character Lab · Game Deck</title>
+<link rel="icon" href="../graphogram/games/gamebrain.svg?v=2">
+<link rel="stylesheet" href="./character-lab.css">
+<script type="module" src="./character-lab.js"></script>
+</head>
+<body>
+<header>
+  <nav aria-label="Game Deck">
+    <a href="./" class="back">← Game Deck</a>
+    <span id="connection" role="status"></span>
+  </nav>
+  <div class="mast">
+    <h1>
+      <svg viewBox="0 0 90 60" aria-hidden="true">
+        <path fill="var(--accent)" d="M0 0h90v60H0z"/>
+        <g fill="currentColor">
+          <path d="M0 0h35v13l9 15-9 2v5h-9l9 4v8H20v13H0zM90 0H55v13l-9 15 9 2v5h9l-9 4v8h15v13h20z"/>
+        </g>
+        <g fill="var(--accent)"><circle cx="27" cy="17" r="3.4"/><circle cx="63" cy="17" r="3.4"/></g>
+      </svg>
+      Character Lab
+    </h1>
+    <a class="jump" href="#chat">Go to chat ↓</a>
+  </div>
+</header>
+<main>
+  <noscript>Turn on JavaScript to rehearse with a character.</noscript>
+  <div class="bench">
+    <section aria-labelledby="roleHeading" id="editor">
+      <div class="row title">
+        <h2 id="roleHeading">Edit role</h2>
+        <button id="reset" type="button" class="link">Reset</button>
+      </div>
+      <div class="pair">
+        <label>Starting role<select id="portrait"></select></label>
+        <label>Name<input type="text" id="name" maxlength="40" autocomplete="off"></label>
+      </div>
+      <label>Motive<textarea id="motive" rows="6" maxlength="400" placeholder="What does this character want? What could change their mind?"></textarea></label>
+      <label>Voice<textarea id="voice" rows="2" maxlength="180" placeholder="How do they sound when challenged?"></textarea></label>
+      <fieldset>
+        <legend class="sr">Acting directions</legend>
+        <div class="dial">
+          <label for="humor">Humor</label>
+          <div class="scale"><input type="range" id="humor" min="0" max="4" step="1" aria-describedby="humorEnds">
+            <span id="humorEnds"><span>Straight</span><span>Dry</span><span>Absurd</span></span>
+          </div>
+          <output id="humorValue" for="humor"></output>
+        </div>
+        <div class="dial">
+          <label for="mystery">Mystery</label>
+          <div class="scale"><input type="range" id="mystery" min="0" max="4" step="1" aria-describedby="mysteryEnds">
+            <span id="mysteryEnds"><span>Open</span><span>Oblique</span></span>
+          </div>
+          <output id="mysteryValue" for="mystery"></output>
+        </div>
+        <div class="dial">
+          <label for="intelligence">Intelligence</label>
+          <div class="scale"><input type="range" id="intelligence" min="0" max="4" step="1" aria-describedby="intelligenceEnds">
+            <span id="intelligenceEnds"><span>Direct</span><span>Connects clues</span></span>
+          </div>
+          <output id="intelligenceValue" for="intelligence"></output>
+        </div>
+      </fieldset>
+      <p class="hint">Changes to the role apply on the next turn.</p>
+      <div class="actions">
+        <button type="button" id="export">Download role ↓</button>
+        <button type="button" id="import">Load role ↑</button>
+        <input type="file" id="file" accept=".json,application/json" hidden>
+      </div>
+    </section>
+    <section aria-labelledby="chatHeading" id="chat">
+      <div class="row title">
+        <h2 id="chatHeading">Rehearse</h2>
+        <label class="pace">Replies
+          <select id="pace">
+            <option value="quick">Quick</option>
+            <option value="deliberate">Deliberate</option>
+          </select>
+        </label>
+      </div>
+      <div class="scene">
+        <label>Situation <small>Optional</small>
+          <textarea id="scene" maxlength="240" rows="2" placeholder="Where are you? What just happened?"></textarea>
+        </label>
+        <button type="button" id="start">New take</button>
+      </div>
+      <div id="messages" role="log" aria-label="Current take" tabindex="0"></div>
+      <div class="meta">
+        <span id="status" role="status"></span>
+        <span id="stats"></span>
+      </div>
+      <form id="messageForm">
+        <input aria-label="Your reply" type="text" id="message" maxlength="240" placeholder="Your reply…" autocomplete="off">
+        <button type="submit" id="send">Send ↑</button>
+      </form>
+      <p class="hint">Use fictional details. Each turn includes recent dialogue.</p>
+      <form id="rating" aria-labelledby="ratingHeading">
+        <div class="row">
+          <h3 id="ratingHeading">Rate this take</h3>
+          <button type="button" id="review" class="link" hidden>Ask AI to rate</button>
+        </div>
+        <small>1 · Weak &nbsp; 5 · Strong<span id="reviewHint"> &nbsp; AI review sends recent lines.</span></small>
+        <p id="reviewNote" role="status"></p>
+        <div class="marks">
+          <label for="rateHumor">Humor <small>A surprising turn that fits</small></label>
+          <select id="rateHumor"><option value="">—</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+          <label for="rateMystery">Mystery <small>A secret you want to pursue</small></label>
+          <select id="rateMystery"><option value="">—</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+          <label for="rateIntelligence">Intelligence <small>Uses a clue to change tactics</small></label>
+          <select id="rateIntelligence"><option value="">—</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+        </div>
+        <div class="actions">
+          <input type="text" id="note" aria-label="Take note" placeholder="What worked? What fell flat?" maxlength="120" autocomplete="off">
+          <button type="submit" id="save">Save take</button>
+        </div>
+      </form>
+    </section>
+  </div>
+  <section aria-labelledby="compareHeading" id="compare">
+    <div class="row">
+      <h2 id="compareHeading">Compare takes</h2>
+      <button id="clear" type="button" class="link">Clear takes</button>
+    </div>
+    <p class="hint">Choose <b>Save take</b> to keep the role, scores, timing and notes on this device. Dialogue stays out of saved takes.</p>
+    <div class="table" tabindex="0" role="region" aria-labelledby="compareHeading">
+      <table>
+        <thead><tr>
+          <th scope="col">Character</th><th scope="col">Humor</th><th scope="col">Mystery</th>
+          <th scope="col">Intelligence</th><th scope="col">Median <small>reply time</small></th>
+          <th scope="col">Replies</th><th scope="col"><span class="sr">Actions</span></th>
+        </tr></thead>
+        <tbody id="takes"></tbody>
+      </table>
+      <p class="empty">Save a take to compare it here.</p>
+    </div>
+  </section>
+</main>
+<footer>
+  <a href="#editor">Back to role ↑</a>
+  <a href="https://github.com/kggalvin/gamebrain/blob/main/docs/agent-lab.md" target="_blank" rel="noopener noreferrer">Benchmarks ↗</a>
+</footer>
+</body>
+</html>

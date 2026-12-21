@@ -5,7 +5,7 @@ import {beginAI} from '../playtest/interaction.js'
 import {characters} from './characters.mjs'
 import {freshLine} from '../playtest/fresh.js'
 const silent = () => {}
-async function loadModel(signal) {
+export async function loadModel(signal) {
   signal.throwIfAborted()
   const {Wllama} = await import('./speech/wllama-2.3.7.js')
   signal.throwIfAborted()

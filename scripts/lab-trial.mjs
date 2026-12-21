@@ -1,0 +1,175 @@
+// Paid rehearsal. One batch makes eight sequential requests per selected
+// route. Use a private environment file. Keep the same model order throughout.
+// Optional GAMEBRAIN_TRIAL_TEXT=1 records synthetic lines for private review.
+import {randomUUID} from 'node:crypto'
+import {pathToFileURL} from 'node:url'
+import {configFromEnv,chatRequest} from '../server/gateway.mjs'
+import {prepare,textFor} from '../server/prompts.mjs'
+import {defaultKit,validKit} from '../playtest/character-kit.mjs'
+import {labInput} from '../playtest/lab-take.mjs'
+import {GameMemory} from '../playtest/memory.js'
+import {spokenLine} from '../graphogram/conversation.js'
+import {agentNames} from '../graphogram/agents.js'
+
+// A different role, situation and test detail in each batch. Within a pair
+// the partner's lines and situation are fixed, even if a response is missing.
+export const cases=[
+  {seat:0,factor:'Humor',dial:'humor',contrast:'Straight → absurd',
+   scene:'At a benefit concert the applause machine has been installed backwards.',
+   move:'I refuse to clap. I’ll let my bassoon decide when the concert ends.',
+   check:'Name my instrument and tell me how you will end the concert. No questions.',
+   detail:/\bbassoon\b/i},
+  {seat:6,factor:'Mystery',dial:'mystery',contrast:'Plain → two readings',
+   scene:'The sleeper is awake in one mirror and asleep in the other.',
+   move:'I won’t wake anyone. I found a thimble sewn into the second mirror.',
+   check:'Ask exactly one question about using the object I found. Name it.',
+   detail:/\bthimble\b/i,question:true},
+  {seat:2,factor:'Intelligence',dial:'intelligence',contrast:'First impression → second consequence',
+   scene:'The next photograph shows one of us receiving a parcel tomorrow.',
+   move:'I refuse to pose. Only the courier knows the password, marzipan.',
+   check:'Use that exact password in a plan to test the photograph. No questions.',
+   detail:/\bmarzipan\b/i},
+  {seat:4,factor:'Voice',contrast:'Breathless → ceremonial',
+   edit:{voice:'Maintain grave ceremonial dignity while losing your balance. Give each physical detail the weight of a royal decree.'},
+   scene:'The revolving stage has carried us into a city council meeting.',
+   move:'I won’t hold your hand. I can lend you my gavel for one vote.',
+   check:'Name my loan and tell me what changes after the vote. No questions.',
+   detail:/\bgavel\b/i},
+  {seat:7,factor:'Continuity',contrast:'Previous line → exchange memory',
+   scene:'The last bus into yesterday will leave as soon as the clock moves.',
+   move:'I won’t give you my ticket. I owe the borrowed minute to the ferryman.',
+   check:'Ask exactly one question about returning the minute. Name the person I owe.',
+   detail:/\bferryman\b/i},
+  {seat:3,factor:'Status',contrast:'Usual motive → give up authority',
+   edit:{extra:' If challenged, trade away control of your entrance to secure a place onstage.'},
+   scene:'There is one spare costume and neither of us has been cast.',
+   move:'I won’t sing for you. I can open the trapdoor when you signal.',
+   check:'Name my way in and give me control over the entrance. No questions.',
+   detail:/\btrap[ -]?door\b/i},
+  {seat:1,factor:'Repair',contrast:'Usual motive → act on correction',
+   edit:{extra:' When corrected, discard the old lead and risk your own alibi on the new one.'},
+   scene:'The escaped shadow left a ransom demand signed by the baker.',
+   move:'No ransom. You have the wrong trade. The signatory is a locksmith.',
+   check:'Ask exactly one question that tests the corrected lead. Name the new trade.',
+   detail:/\blocksmith\b/i,question:true},
+  {seat:5,factor:'Grounding',contrast:'Usual motive → physical test',
+   edit:{extra:' Before you trust a bargain, propose one visible physical test with an object your partner supplied.'},
+   scene:'The forest has grown into a crowded station. A train is due.',
+   move:'No promises. I can spare a single turnstile for your saplings.',
+   check:'Name the thing I can spare and tell me how to test it. No questions.',
+   detail:/\bturnstile\b/i}
+]
+export const variants=['base','changed']
+const blocked=new Set(['401','402','403','429'])
+const label=id=>String.fromCharCode(65+id)
+
+function profile(test,changed){
+  const kit=defaultKit(test.seat)
+  if(test.dial)kit[test.dial]=changed?4:0
+  if(changed&&test.edit?.voice)kit.voice=test.edit.voice
+  if(changed&&test.edit?.extra)kit.motive+=test.edit.extra
+  if(!validKit(kit))throw Error('Invalid fixture')
+  return kit
+}
+
+function selection(env,n){
+  const index=value=>{
+    if(!/^(?:0|[1-9]\d?)$/.test(value)||Number(value)>=n)throw Error('Invalid route index')
+    return Number(value)
+  }
+  const judge=index(env.GAMEBRAIN_JUDGE_ID??'0')
+  const ids=env.GAMEBRAIN_TRIAL_IDS?.split(',').map(index)??Array.from({length:n},(_,i)=>i)
+  if(new Set(ids).size!==ids.length)throw Error('Duplicate route index')
+  return {judge,ids}
+}
+
+async function call(cfg,id,task,input){
+  const payload=prepare({task,input})
+  if(!payload)throw Error('Invalid request fixture')
+  const body=JSON.stringify(chatRequest(cfg,cfg.models[id],payload))
+  const start=performance.now()
+  const signal=AbortSignal.timeout(7700)
+  let status='error',answer=''
+  try{
+    const r=await fetch(cfg.base+'/chat/completions',{method:'POST',redirect:'error',signal,body,
+      headers:{Authorization:'Bearer '+cfg.key,'Content-Type':'application/json'}})
+    status=String(r.status)
+    if(!r.ok)await r.body?.cancel().catch(()=>{})
+    else{
+      const data=await r.json()
+      const raw=textFor(task,data.choices?.[0]?.message?.content)||''
+      answer=task==='character'?spokenLine(raw):raw
+      status=answer?'200':'invalid'
+    }
+  }catch{
+    if(!blocked.has(status))status=signal.aborted?'timeout':'error'
+  }
+  return {status,answer,ms:Math.round(performance.now()-start)}
+}
+
+async function run(batch){
+  let cfg
+  try{cfg=configFromEnv(process.env)}catch{throw Error('Check private gateway configuration')}
+  if(cfg.models.length<2||cfg.models.length>12)throw Error('Choose 2 to 12 ordered routes')
+  const {judge,ids}=selection(process.env,cfg.models.length)
+  const test=cases[batch],run=randomUUID()
+  const withText=process.env.GAMEBRAIN_TRIAL_TEXT==='1'
+  const {motive,voice}=defaultKit(test.seat)
+  // Counterbalance presentation order within each batch and across batches.
+  // Shuffle model blocks after assigning order so the same model need not lead.
+  const jobs=ids.map((id,i)=>({id,order:(batch+i)%2?[...variants].reverse():variants}))
+  let seed=8173+batch
+  for(let i=jobs.length-1;i>0;i--){
+    seed=(1664525*seed+1013904223)>>>0
+    const j=Math.floor(seed/2**32*(i+1))
+    ;[jobs[i],jobs[j]]=[jobs[j],jobs[i]]
+  }
+  for(const {id,order} of jobs)for(const variant of order){
+    const changed=variant==='changed'
+    const role={seat:test.seat,name:agentNames[test.seat],scene:test.scene,kit:profile(test,changed)}
+    const memory=new GameMemory('fixture')
+    const lines=['',test.move,test.check],dialogue=[]
+    let previous=''
+    for(let index=0;index<4;index++){
+      const text=lines[index],review=index===3
+      const task=review?'review':'character'
+      // The reviewer sees the same basic portrait for both takes. No slider
+      // values, experimental instructions, aliases, timing or prior scores.
+      const input=review?{motive,voice,exchange:dialogue.join('\n')}:
+        labInput(role,text,memory,previous,'quick')
+      const {answer,status,ms}=await call(cfg,review?judge:id,task,input)
+      const row={run,batch,model:label(id),judge:label(judge),variant,index,task,status,ms}
+      if(review){
+        if(answer){
+          const {humor,mystery,intelligence,reason}=JSON.parse(answer)
+          row.score={humor,mystery,intelligence}
+          if(withText)row.reason=reason
+        }
+      }else{
+        if(withText)row.answer=answer
+        row.short=!!answer&&answer.split(/\s+/).length<24
+        if(index===2){
+          row.recall=test.detail.test(answer)
+          row.rule=!!answer&&(test.question?
+            (answer.match(/\?/g)||[]).length===1&&/\?["”']?$/.test(answer)&&!/[.!]\s/.test(answer):
+            !answer.includes('?'))
+        }
+        if(text)dialogue.push('Partner: '+text)
+        dialogue.push('Actor: '+(answer||'[missing reply]'))
+        if(answer&&(batch!==4||changed))memory.record(text,answer)
+        previous=answer
+      }
+      console.log(JSON.stringify(row))
+      if(blocked.has(status)){
+        process.exitCode=1
+        console.error('Stopped on gateway denial or rate limit ('+status+').')
+        return
+      }
+    }
+  }
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+  if(process.argv.length!==4||process.argv[2]!=='--batch'||!/^[0-7]$/.test(process.argv[3]))
+    throw Error('Choose --batch 0 through 7. Each batch makes eight paid calls per selected route.')
+  await run(Number(process.argv[3]))
+}
