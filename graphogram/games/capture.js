@@ -8,7 +8,7 @@ const safe=new Set(`host join demo solo start leave invite inviteAI invitePerson
   color cameraColor voice speak desk sidebar across circle tv settings agent chat reset retry pause
   cut again restart begin quick slow home game next pass nextOffer shuffle browse human ai preview
   pick done post submit reveal repeat credits bot remove add end endAll bye note hum clap cue tube
-  shareMic floor stopFloor everyone broadcast focus audioMode space hear resetPov resetColors checkVoices
+  shareMic floor joinFloor stopFloor everyone broadcast focus audioMode space hear resetPov resetColors checkVoices
   avatarSize near far light syncAgents blend skin grid single multiple transcribe improvise
   jamPower jamMonitor jamPreset jamTest mode mask palette extra extra-left extra-right swap echo
   playShapes input scene film filmMove roomSets pickSet resetProps bulletin fetchNews
