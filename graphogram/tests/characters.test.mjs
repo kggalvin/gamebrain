@@ -271,3 +271,19 @@ test('failed and rejected duplicate generations never enter remembered history',
   assert.equal(await conversation.ask(0,'Duplicate.',undefined,{},active),'')
   assert.equal(active.size,1)
 })
+
+test('a gesture continues the last exchange without a new opening or a fabricated player line',async t=>{
+  const {conversation,requests}=stage(t)
+  let previous=await conversation.ask(2,'')
+  for(const scene of [{gesture:'nearer',change:'nearer',count:2,angle:45},{hum:true}]){
+    const response=await conversation.ask(2,'',undefined,scene)
+    const input=requests.at(-1).input
+    assert.equal(input.moment,'gesture')
+    assert.equal(input.previous,previous)
+    assert.equal(input.text,'')
+    assert.match(input.context,scene.hum?/held a note/:/moved closer/)
+    assert.doesNotMatch(input.context,/First contact/)
+    previous=response
+  }
+  assert.equal(stageDirection({},false,0,1),stageDirection({},false,0,2))
+})

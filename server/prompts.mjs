@@ -69,6 +69,7 @@ export function prepare(body) {
   const {fields,tokens} = tasks[task]
   let {prompt}=tasks[task]
   const schema={...fields}
+  if(task==='character'&&Object.hasOwn(input,'pace'))schema.pace=10
   if(['character','cue','trivia'].includes(task) && Object.hasOwn(input,'context'))schema.context=420
   if(['character','cue','trivia','improv'].includes(task) && Object.hasOwn(input,'memory'))schema.memory=2400
   if (Object.keys(input).length !== Object.keys(schema).length) return null
@@ -82,8 +83,13 @@ export function prepare(body) {
   }
   let direction=''
   if(task==='character'){
-    if(!/^[0-7]$/.test(data.seat) || !['opening','reply'].includes(data.moment))return null
-    if(data.moment==='opening' ? data.text||data.previous : !data.text)return null
+    if(!/^[0-7]$/.test(data.seat) || !['opening','reply','gesture'].includes(data.moment))return null
+    if(data.moment==='opening'&&(data.text||data.previous))return null
+    if(data.moment==='gesture'&&(data.text||!data.context))return null
+    if(data.moment==='reply'&&!data.text)return null
+    // A routing preference, never part of the performance or a model name.
+    if('pace' in data&&data.pace!=='deliberate')return null
+    delete data.pace
     direction=characters[data.seat]
   }else if(task==='cue'){
     if(data.context?.startsWith('Act as ')&&cast.has(data.game)){

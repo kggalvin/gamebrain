@@ -19,7 +19,7 @@ function entry(name,task,input,note){
      '> '+messages[0].content,code(messages[1].content))
 }
 add('# Game Deck · Model prompts',
- '[Original prompts](prompts-original.md) · [Historical scripts with spoilers](game-scripts.md) · [Character rehearsal plan](character-rehearsal.md)',
+ '[Original prompts](prompts-original.md) · [Historical scripts with spoilers](game-scripts.md) · [Character rehearsal plan](character-rehearsal.md) · [Blind trials](agent-lab.md)',
  'Each blockquote gives system text. Code blocks show the matching user message with illustrative values. Inputs shown here are fictional. The adapter appends its data handling instructions to every system message. Local browser models have separate directions. Token limits and temperatures are defaults. Some routes omit temperature and reserve extra tokens for reasoning.',
  '## Where the models enter',
  '- **Graphogram** uses a paired chat model or a small browser model. Puzzle clues are written and shown silently. Greetings and replies are generated.',
@@ -39,7 +39,7 @@ const example='The empty chair belongs to tomorrow.'
  '> '+head.trim(),
  ...characters.map((card,i)=>'### '+i+' · '+agentNames[i]+'\n\n> '+card),
  '### Closing instruction','> '+tail.trim(),'### Opening and reply',
- 'Each turn sends one JSON object. The optional previous line is the last paired answer for this connection. The optional memory field is described below. In solo actor links the number is one greater than this internal portrait index.',
+ 'Each turn sends one JSON object. Silent steps and hums use the gesture moment with empty text. For solo chat the Deliberate preference can change the model without changing the prompt. The optional previous line is the last paired answer for this connection. The optional memory field is described below. In solo actor links the number is one greater than this internal portrait index.',
  code(request('character',input).messages[1].content+'\n'+request('character',{seat:'0',moment:'reply',text:example,previous:'{previous AI line}',context:stageDirection({count:4,angle:40,change:'nearer'},false,0,2)}).messages[1].content))
  entry('Earlier clients · paired character','agent',{role:'a witty theatre critic',text:example},'Compatibility route for earlier Graphogram clients.')
 }

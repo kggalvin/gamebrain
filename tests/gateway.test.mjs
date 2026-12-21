@@ -258,3 +258,20 @@ test('semantic preferences apply to available models only and fast chat is per a
     assert.equal((await post('/respond',token,{task:'character',input:{...input,...change}})).status,400)
   }
 })
+
+test('deliberate chat switches server preferences and leaves the prompt identical',async t=>{
+  const {pair,post,calls}=await setup(t,{settings:{
+    GAMEBRAIN_DELIBERATE_MODELS:'missing,backup/standby'
+  }})
+  const session=await pair()
+  const input={seat:'0',moment:'reply',previous:'',text:'I choose silence.'}
+  const respond=extra=>post('/respond',session,{task:'character',input:{...input,...extra}})
+  assert.equal((await respond({pace:'deliberate'})).status,200)
+  const slow=calls.at(-1).data
+  assert.equal(slow.model,aliases[1])
+  assert.equal((await respond({})).status,200)
+  assert.equal(calls.at(-1).data.model,aliases[0])
+  assert.deepEqual(slow.messages,calls.at(-1).data.messages)
+  assert.equal((await respond({pace:aliases[0]})).status,400)
+  assert.equal((await post('/respond',session,{task:'semantic',input:{text:'stage',pace:'deliberate'}})).status,400)
+})

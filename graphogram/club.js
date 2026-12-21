@@ -3,9 +3,9 @@ import {Room,audience,visualAudience} from './room.js?v=audio3'
 import {Stage,symbol,symbols,symbolAt,canSeePanel,turnStep} from './stage.js?v=audio3'
 import {ClubVoice} from './club-voice.js?v=memory1'
 import {SpeechInput} from './speech-input.js?v=995bac9b348a'
-import {Conversation} from './conversation.js?v=memory1'
+import {Conversation} from './conversation.js?v=memory2'
 import {AgentMemory} from './agent-memory.js'
-import {actorLabels,soloPortrait,connectPortrait} from './solo-actor.js'
+import {actorLabels,soloPortrait,connectPortrait,stepTowardActor} from './solo-actor.js?v=2'
 import {riddles} from './agents.js?v=memory1'
 
 const $=id=>document.getElementById(id)
@@ -58,6 +58,7 @@ const ear=new SpeechInput(agentStatus,(id,text)=>{
  if(partner()?.agent&&s.pair===id&&local.mic&&room.sendsTo(id)&&!room.intent&&!room.ending)submitText(text)
 })
 function watchSpeech(){
+ moveControls()
  clearTimeout(resumeTimer)
  const q=partner()
  const mic=q?.agent&&$('improvise').checked&&local.mic&&room.sendsTo(q.id)&&$('transcribe').checked&&!document.hidden&&
@@ -473,9 +474,10 @@ function memoryControls(){
  $('forget').hidden=!entry
  const n=entry?.memory.size||0
  const duration=entry?.memory.persist?'Saved here':'This visit'
+ const sharing=conversation.paired()?'Sent to paired AI':'Used here and when paired'
  $('memoryNote').textContent=entry?.enabled?
-   duration+' · '+n+(n===1?' turn':' turns')+' · Sent to paired AI':
-   entry?'Paused · '+n+(n===1?' turn kept':' turns kept'):'If enabled, recent turns go to the paired AI.'
+   duration+' · '+n+(n===1?' turn':' turns')+' · '+sharing:
+   entry?'Paused · '+n+(n===1?' turn kept':' turns kept'):memories?.solo?'Saves up to 4 turns here and shares them with paired AI.':'Shares up to 4 turns with paired AI this visit.'
  const total=memories?.solo?memories.entries.size:0
  $('forgetSolo').hidden=!total
  $('memorySummary').textContent=total?' · '+total+' saved':''
@@ -690,6 +692,7 @@ function choose(pick){
  refreshGame()
 }
 function refreshGame(){
+ moveControls()
  const q=partner()
  $('desk').classList.toggle('playing',!!puzzle)
  $('game').hidden=!puzzle
@@ -712,7 +715,27 @@ function refreshGame(){
  html+=move
  markup($('game'),html)
 }
-async function improvise(q,text,hum=false){
+function moveControls(){
+ $('localOnly').hidden=!actorView||!s||!partner()?.agent||conversation.paired()
+ const moves=$('actorMoves')
+ moves.hidden=!actorView||!s||!partner()?.agent||!!puzzle||!!s.floor||
+   !$('improvise').checked||!conversation.paired()
+ if(moves.hidden)return
+ const mine=mySeat().angle,theirs=partner().angle
+ $('closer').disabled=!!question||stepTowardActor(mine,theirs,true)===null
+ $('farther').disabled=!!question||stepTowardActor(mine,theirs,false)===null
+}
+function step(nearer){
+ moveControls()
+ if($('actorMoves').hidden||question)return
+ const q=partner(),target=stepTowardActor(mySeat().angle,q.angle,nearer)
+ if(target===null||!room.move(target,true))return
+ say('YOU',nearer?'[Moved closer]':'[Stepped back]')
+ improvise(q,'',false,nearer?'nearer':'farther')
+}
+$('closer').onclick=()=>step(true)
+$('farther').onclick=()=>step(false)
+async function improvise(q,text,hum=false,gesture=''){
  const turn=question={status:'Thinking…'}
  silence()
  if(hears(q.id))voice.prepare()
@@ -722,7 +745,8 @@ async function improvise(q,text,hum=false){
  const change=!before?'':count>before.count?'joined':count<before.count?'left':
    angle<before.angle-10?'nearer':angle>before.angle+10?'farther':''
  const memory=memories.active(q)
- const scene={angle,count,multiple:s.multiple,step:puzzle?.step,change,returning:!!before||!!memory?.size,hum}
+ const scene={angle,count,multiple:s.multiple,step:puzzle?.step,change:gesture||change,gesture,returning:!!before||!!memory?.size,hum}
+ if(actorView&&$('pace').value==='deliberate')scene.pace='deliberate'
  encounters.set(q.id,{angle,count})
  try{
    const answer=await conversation.ask(q.portrait,text,status=>{
@@ -731,11 +755,11 @@ async function improvise(q,text,hum=false){
    if(question!==turn||partner()?.id!==q.id)return
    question=null
    if(answer){memoryControls();return actor(q,answer)}
-   if(text)notice('No new reply. Try another move.')
+   if(text||gesture)notice('No new reply. Try another move.')
  }catch{
    if(question!==turn||partner()?.id!==q.id)return
    question=null
-   if(text)notice('Chat unavailable. Try again in a moment.')
+   if(text||gesture)notice('Chat unavailable. Try again in a moment.')
  }
  watchSpeech()
 }

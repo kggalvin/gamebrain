@@ -9,7 +9,7 @@
 <title>Graphogram · Game Deck</title>
 <meta name="description" content="Sit in a circle with people and AI performers. Move around the room, mix colors and connect voices.">
 <link rel="icon" href="./club.svg?v=faed8c22e8e0" type="image/svg+xml">
-<link rel="stylesheet" href="./club.css?v=actors1">
+<link rel="stylesheet" href="./club.css?v=actors2">
 <link rel="stylesheet" href="./stage.css?v=faed8c22e8e0">
 <link rel="stylesheet" href="./games/rate-button.css?v=1">
 <script type="module" src="./games/feedback.js?v=4"></script>
@@ -107,6 +107,7 @@
     <button id="hear" class="btn" data-do="hear" hidden><span data-icon="sound"></span><span>Connect</span></button>
    </div>
    <p id="idle" class="sub">Select a number to connect.</p>
+   <p class="sub" id="localOnly" hidden>Local chat · 94 MB on first reply. For live openings, pair AI in <a href="../playtest/">Game Deck</a>.</p>
    <div id="talk" hidden>
     <div id="messages" role="log" aria-label="Conversation"></div>
     <p id="agentState" role="status"></p>
@@ -114,6 +115,14 @@
       <input id="message" aria-label="Message" maxlength="240" placeholder="Type a message…" autocomplete="off">
       <button type="submit" aria-label="Send message"><span data-icon="send"></span></button>
     </form>
+    <div id="actorMoves" hidden>
+      <button class="btn" type="button" id="closer">Move closer</button>
+      <button class="btn" type="button" id="farther">Step back</button>
+      <label>Replies <select id="pace" title="Choose the paired model preference for the next turn">
+        <option value="quick">Quick</option>
+        <option value="deliberate">Deliberate</option>
+      </select></label>
+    </div>
     <div id="memoryControls" hidden>
       <div class="sectionTitle">
         <label><input type="checkbox" id="remember" aria-describedby="memoryNote"> Remember this exchange</label>
@@ -202,6 +211,6 @@
 </dialog>
 <div id="notice" role="status" hidden></div>
 <noscript>Please turn on JavaScript to enter Graphogram.</noscript>
-<script type="module" src="./club.js?v=actors1"></script>
+<script type="module" src="./club.js?v=actors2"></script>
 </body>
 </html>

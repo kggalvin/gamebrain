@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Room} from '../room.js'
-import {actorLabels,soloPortrait,connectPortrait} from '../solo-actor.js'
+import {actorLabels,soloPortrait,connectPortrait,stepTowardActor} from '../solo-actor.js'
 
 test('only explicit solo links can select one of eight characters',()=>{
   const read=query=>soloPortrait(new URLSearchParams(query))
@@ -48,4 +48,13 @@ test('switching in a larger cast respects the existing seats and audio connectio
   assert.deepEqual(room.state.seats.map(q=>q.id),seats)
   assert.deepEqual(room.state.connections,[seats[1],seats[3]])
   assert.equal(room.state.pair,seats[1])
+})
+
+test('wordless moves around zero stay on the same side of the other person',()=>{
+  assert.equal(stepTowardActor(320,20,true),5)
+  assert.equal(stepTowardActor(5,20,true),null)
+  assert.equal(stepTowardActor(5,20,false),320)
+  assert.equal(stepTowardActor(80,20,true),35)
+  assert.equal(stepTowardActor(170,0,false),180)
+  assert.equal(stepTowardActor(180,0,false),null)
 })

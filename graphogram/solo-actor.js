@@ -3,6 +3,16 @@ import {agentNames} from './agents.js?v=memory1'
 const roles=['Theatre critic','Detective','Camera repairer','Understudy','Dancer','Gardener','Dream mender','Time traveler']
 export const actorLabels=agentNames.map((name,i)=>name+' · '+roles[i])
 
+// A deliberate step changes the actual seat angle. Stay on the same side
+// of the other actor even when a gesture crosses zero on the ring.
+export function stepTowardActor(mine,theirs,nearer){
+  const offset=((mine-theirs+540)%360)-180
+  const distance=Math.abs(offset)
+  if(nearer?distance<=15:distance>=180)return null
+  const next=nearer?Math.max(15,distance-45):Math.min(180,distance+45)
+  return (theirs+(offset<0?-next:next)+360)%360
+}
+
 // Actor links use one-based portrait numbers, independent of room seat order.
 export function soloPortrait(args){
   const value=args.get('actor')

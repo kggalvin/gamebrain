@@ -181,6 +181,10 @@ main{display:grid;grid-template-columns:minmax(0,1fr) clamp(290px,24vw,350px);mi
 #routes .gate[aria-pressed=false]{background:#f1f1f1;color:#666}
 #routes .gate[aria-pressed=false]:after{content:'';position:absolute;width:21px;height:2px;transform:rotate(-45deg);background:#444;box-shadow:0 -1px #f1f1f1}
 #mixHint{margin-top:8px;font-size:13px;color:var(--muted)}
+#actorMoves{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+#actorMoves label{display:flex;align-items:center;gap:8px;flex-basis:100%;font-size:13px}
+#pace{min-height:32px;flex:1;background:white;border:1px solid #aaa;font:inherit}
+#actorMoves button{flex:1;font-size:13px;min-height:36px;padding:5px}
 #memoryControls{font-size:13px;margin-top:5px}
 #memoryControls label{display:flex;align-items:center;gap:6px;cursor:pointer;min-height:32px}
 #remember{accent-color:var(--text);margin:0;width:15px;height:15px}

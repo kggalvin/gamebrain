@@ -46,6 +46,7 @@ export function configFromEnv(env) {
   const models = env.GAMEBRAIN_MODELS ? split(env.GAMEBRAIN_MODELS) : []
   const defaultSampling = env.GAMEBRAIN_DEFAULT_SAMPLING_MODELS ? split(env.GAMEBRAIN_DEFAULT_SAMPLING_MODELS) : []
   const lowEffort = env.GAMEBRAIN_LOW_EFFORT_MODELS ? split(env.GAMEBRAIN_LOW_EFFORT_MODELS) : []
+  const deliberateModels = env.GAMEBRAIN_DELIBERATE_MODELS ? split(env.GAMEBRAIN_DELIBERATE_MODELS) : []
   const semanticModels = env.GAMEBRAIN_SEMANTIC_MODELS ? split(env.GAMEBRAIN_SEMANTIC_MODELS) : []
   const fastModels = env.GAMEBRAIN_FAST_MODELS ? split(env.GAMEBRAIN_FAST_MODELS) : []
   const url = new URL(env.GAMEBRAIN_LITELLM_URL || 'http://127.0.0.1:4200/v1')
@@ -54,11 +55,11 @@ export function configFromEnv(env) {
     const u = new URL(origin)
     if (!allowedURL(u) || u.origin !== origin || u.hostname.includes('*')) throw Error()
   }
-  if (![...models,...fastModels,...semanticModels,...defaultSampling,...lowEffort].every(validAlias)) throw Error()
+  if (![...models,...fastModels,...semanticModels,...deliberateModels,...defaultSampling,...lowEffort].every(validAlias)) throw Error()
   if (env.GAMEBRAIN_LITELLM_KEY && env.GAMEBRAIN_KEY_FILE) throw Error()
   const key = env.GAMEBRAIN_KEY_FILE ? readFileSync(env.GAMEBRAIN_KEY_FILE,'utf8').trim() : env.GAMEBRAIN_LITELLM_KEY
   if (!key || !/^[!-~]{1,2048}$/.test(key)) throw Error()
-  return {port, origins, models, fastModels, semanticModels, defaultSampling, lowEffort, key, base:url.href.replace(/\/+$/,'')}
+  return {port, origins, models, fastModels, semanticModels, deliberateModels, defaultSampling, lowEffort, key, base:url.href.replace(/\/+$/,'')}
 }
 
 // Different gateways accept different sampling controls. Keep provider
@@ -162,16 +163,17 @@ export function createGateway(config,{clock=Date.now, timeout=7700, semanticTime
     return cache
   }
 
-  async function complete(task,payload,signal,source) {
+  async function complete(task,payload,signal,input) {
     // Fail over once on explicit unavailability. Avoid duplicating a completed
     // generation on client timeout, invalid output or ambiguous network errors.
     const all=await available(signal)
-    const preferred=task==='semantic'?config.semanticModels??[]:[]
+    const preferred=task==='semantic'?config.semanticModels??[]:
+      task==='character'&&input.pace==='deliberate'?config.deliberateModels??[]:[]
     const models=[...new Set([...preferred.filter(id=>all.includes(id)),...all])].slice(0,2)
     for (const model of models) {
       try {
         const result=await upstream('/chat/completions',signal,chatRequest(config,model,payload))
-        const text=textFor(task,result.choices?.[0]?.message?.content,source)
+        const text=textFor(task,result.choices?.[0]?.message?.content,input.text)
         if (!text) throw new Failure(502)
         return {text}
       } catch (err) {
@@ -246,7 +248,7 @@ export function createGateway(config,{clock=Date.now, timeout=7700, semanticTime
     global()
     session.remaining--
     active++
-    try { response(res,200,await complete(body.task,payload,signal,body.input.text)) }
+    try { response(res,200,await complete(body.task,payload,signal,body.input)) }
     catch { throw new Failure(503) }
     finally { active-- }
   }

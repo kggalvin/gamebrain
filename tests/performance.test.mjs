@@ -86,3 +86,12 @@ test('adapter adjusts inference options per alias without changing a retry paylo
  assert.equal(chatRequest(cfg,'default',input).temperature,.65)
  assert.equal(input.max_tokens,130)
 })
+
+test('a silent turn needs a scene change and cannot contain a player utterance',()=>{
+ const input={seat:'1',moment:'gesture',text:'',previous:'Did you hear it?',context:'Your seats moved apart.'}
+ const tryWith=change=>prepare({task:'character',input:{...input,...change}})
+ assert.deepEqual(JSON.parse(tryWith({}).messages[1].content),input)
+ assert.equal(tryWith({text:'You spoke'}),null)
+ assert.equal(tryWith({context:''}),null)
+ assert.equal(tryWith({moment:'opening'}),null)
+})

@@ -55,11 +55,12 @@ export function spokenLine(raw) {
 // Only public spatial facts and the type of action reach the model. The
 // snapshot never contains room IDs, player names, messages or puzzle answers.
 export function stageDirection(scene,opening,attempt,seed) {
-  const {count,angle,multiple,returning,step,change,hum}=scene
+  const {count,angle,multiple,returning,step,change,hum,gesture}=scene
   const spacing=angle<55?'side by side':angle>135?'opposite each other':'a quarter turn apart'
   const circle=Number.isInteger(count)&&count>=2&&count<=8 ? count+' seats. You sit '+spacing+'. ' : ''
   const audio=multiple?'Several lines can be open. Speak only to this partner. ':'One private line. '
   const action=hum?'Your partner has just held a note. Give the sound a consequence. ':
+    gesture?'Your partner moved without speaking. Let the new distance change your last offer. ':
     opening?returning?'Reconnected. Change tactics and let this return cost you something. ':
       'First contact. Give the player an immediate choice they can answer by moving or speaking. ':
     'Respond to the player’s actual intent. Let their choice alter your plan. '
@@ -75,7 +76,7 @@ export function stageDirection(scene,opening,attempt,seed) {
     'Put two incompatible uses for this private connection in play.',
     'Let one deliberate gesture reverse the power between these seats.'
   ]
-  return (circle+audio+action+progress+puzzle+offers[(seed+attempt)%offers.length]+
+  return (circle+audio+action+progress+puzzle+(opening?offers[(seed+attempt)%offers.length]:'')+
     (attempt?' Start from a new verb and image.':'')).slice(0,420)
 }
 
@@ -112,19 +113,20 @@ export class Conversation {
     const {signal} = turn
     const seat = Number.isInteger(role) && characters[role] ? String(role) : '0'
     const line = text.trim().slice(0,1200)
-    const moment = line ? 'reply' : 'opening'
-    const prior = line && this.previous?.seat === seat ? this.previous : null
+    const moment = line ? 'reply' : scene.gesture || scene.hum ? 'gesture' : 'opening'
+    const prior = moment !== 'opening' && this.previous?.seat === seat ? this.previous : null
     const paired = this.paired()
     const snapshot = memory?.snapshot() || ''
     const seed = Math.floor(Math.random()*10000)
     let remote = paired
     const generate = async attempt => {
-      const context = stageDirection(scene,!line,attempt,seed)
+      const context = stageDirection(scene,moment==='opening',attempt,seed)
       if (remote) {
         status('Asking the paired model…')
         // A previous local answer only travels as part of opted-in memory.
         const previous = prior?.paired ? prior.line : ''
         const input = {seat,moment,text:line,previous,context}
+        if (scene.pace==='deliberate') input.pace=scene.pace
         if (snapshot) input.memory = snapshot
         const raw = await ask('character',input,{signal})
         if (signal.aborted) return

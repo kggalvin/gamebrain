@@ -26,6 +26,7 @@ node server/gateway.mjs
 | `GAMEBRAIN_KEY_FILE` | Path to the virtual key. An operator may instead inject `GAMEBRAIN_LITELLM_KEY` as a private environment variable. Set only one. |
 | `GAMEBRAIN_LITELLM_URL` | `http://127.0.0.1:4200/v1`. Plain HTTP is restricted to loopback. A remote gateway must use HTTPS. |
 | `GAMEBRAIN_MODELS` | Optional comma-separated preferences, such as `stage-local,provider/chat-model`. Use exact aliases. An alias can have any provider prefix or none. Other chat models remain available for fallback. |
+| `GAMEBRAIN_DELIBERATE_MODELS` | Optional comma-separated preferences for solo character chat when the player chooses **Deliberate**. **Quick** uses the normal order. Both keep the same timeout, identity and memory. |
 | `GAMEBRAIN_SEMANTIC_MODELS` | Optional comma-separated aliases to prefer just for Semantic Systems. Other tasks retain the usual order. |
 | `GAMEBRAIN_DEFAULT_SAMPLING_MODELS` | Aliases that reject temperature. Omit the parameter and reserve 320 extra output tokens for reasoning. |
 | `GAMEBRAIN_LOW_EFFORT_MODELS` | Aliases tested with low reasoning effort and `max_completion_tokens`. Uses the same extra allowance. |
@@ -53,7 +54,7 @@ The endpoint accepts only the fields below. The [task instructions and limits](p
 | --- | --- |
 | `semantic` | `text` for an approved line. Three stage tags are validated. Private rehearsal notes require a supporting phrase copied from the line. Semantic requests have 14 seconds and a 320-token budget. |
 | `improv` | `exercise` with rule, focus, constraints, turn and optional previous offer. `line` may be blank. Optional `memory` contains turns from the same exercise. |
-| `character` | `seat` selects a server card, `moment` is opening or reply, `text` is the current line and `previous` is the last paired line from this connection. Both lines are empty for an opening. Optional `context` gives public spatial details and interaction intent. Optional `memory` includes opted-in exchanges. |
+| `character` | `seat` selects a server card, `moment` is opening, gesture or reply, `text` is the current line and `previous` is the last paired line from this connection. Both lines are empty for an opening. Optional `context` gives public spatial details and interaction intent. Optional `memory` includes opted-in exchanges. A silent gesture needs context and an empty line. The only optional `pace` value is `deliberate`. The adapter removes it before inference. |
 | `agent` | `role` and `text` for older clients |
 | `trivia` | Published `question` and known `answer`, optional public `context` and prior generated aside as `memory` |
 | `cue` | Public `game`, `phase` and optional `context` for acting or direction. Optional `memory` carries up to two generated cast lines. |
