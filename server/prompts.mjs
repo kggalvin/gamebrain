@@ -49,7 +49,7 @@ const tasks = {
       'Intelligence is using a clue or respecting a boundary to change tactics. Never infer anyone’s underlying ability. '+
       'Use integers 1 through 5. Give 1 for absent or contradictory evidence, 3 for a clear instance, 5 for a distinctive, precise effect. Use 2 and 4 between anchors. '+
       'Avoid automatic praise. A deliberately low effect can suit the role. Give no overall judgment. '+
-      'Return only JSON with exactly four fields, humor, mystery, intelligence and reason. For reason, cite one specific action in one sentence of at most 180 characters. Omit names and technical details.'
+      'Return only JSON with exactly four fields, humor, mystery, intelligence and reason. Use double-quoted keys and numeric scores. Give reason as one short clause of 6 to 12 words naming a specific action. No names, technical details or extra text.'
   },
   agent: {
     fields:{role:120,text:1200}, tokens:100, characters:230,

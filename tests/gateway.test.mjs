@@ -38,6 +38,8 @@ async function setup(t,{models=catalog,preferences=aliases,timeout,settings}={})
     if(data.model==='unknown')return res.writeHead(422).end(JSON.stringify({error:{code:'unsupported_endpoint'}}))
     if(fields.text==='error')return res.writeHead(400).end(key)
     if(fields.text==='timeout')return
+    if(fields.text==='spent'&&data.model===aliases[1])
+      return res.end(JSON.stringify({choices:[{message:{content:null},finish_reason:'length'}]}))
     if(fields.text==='redirect')return res.writeHead(302,{Location:'/v1/models'}).end()
     const content=fields.text==='stage'?JSON.stringify({tone:'wonder',intent:'ask',story:'discovery',extra:'ignored'}):'A little line.'
     res.end(JSON.stringify({debug:key,choices:[{message:{content}}]}))
@@ -274,4 +276,16 @@ test('deliberate chat switches server preferences and leaves the prompt identica
   assert.deepEqual(slow.messages,calls.at(-1).data.messages)
   assert.equal((await respond({pace:aliases[0]})).status,400)
   assert.equal((await post('/respond',session,{task:'semantic',input:{text:'stage',pace:'deliberate'}})).status,400)
+})
+
+test('a lab preference preserves the role after a length stop with no spoken text',async t=>{
+  const {defaultKit}=await import('../playtest/character-kit.mjs')
+  const {post,pair,calls}=await setup(t,{settings:{GAMEBRAIN_LAB_MODELS:aliases[1]}})
+  const token=await pair()
+  const input={kit:JSON.stringify(defaultKit(1)),seat:'1',moment:'reply',text:'spent',previous:'Whose shadow is it?'}
+  const result=await post('/respond',token,{task:'character',input})
+  assert.equal(result.status,200)
+  assert.deepEqual(calls.slice(-2).map(c=>c.data.model),[aliases[1],aliases[0]])
+  assert.deepEqual(calls.at(-2).data.messages,calls.at(-1).data.messages)
+  assert.deepEqual(Object.keys(result.data),['text'])
 })

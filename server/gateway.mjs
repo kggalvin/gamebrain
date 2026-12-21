@@ -46,6 +46,7 @@ export function configFromEnv(env) {
   const models = env.GAMEBRAIN_MODELS ? split(env.GAMEBRAIN_MODELS) : []
   const defaultSampling = env.GAMEBRAIN_DEFAULT_SAMPLING_MODELS ? split(env.GAMEBRAIN_DEFAULT_SAMPLING_MODELS) : []
   const lowEffort = env.GAMEBRAIN_LOW_EFFORT_MODELS ? split(env.GAMEBRAIN_LOW_EFFORT_MODELS) : []
+  const labModels = env.GAMEBRAIN_LAB_MODELS ? split(env.GAMEBRAIN_LAB_MODELS) : []
   const deliberateModels = env.GAMEBRAIN_DELIBERATE_MODELS ? split(env.GAMEBRAIN_DELIBERATE_MODELS) : []
   const semanticModels = env.GAMEBRAIN_SEMANTIC_MODELS ? split(env.GAMEBRAIN_SEMANTIC_MODELS) : []
   const fastModels = env.GAMEBRAIN_FAST_MODELS ? split(env.GAMEBRAIN_FAST_MODELS) : []
@@ -55,11 +56,11 @@ export function configFromEnv(env) {
     const u = new URL(origin)
     if (!allowedURL(u) || u.origin !== origin || u.hostname.includes('*')) throw Error()
   }
-  if (![...models,...fastModels,...semanticModels,...deliberateModels,...defaultSampling,...lowEffort].every(validAlias)) throw Error()
+  if (![...models,...fastModels,...semanticModels,...labModels,...deliberateModels,...defaultSampling,...lowEffort].every(validAlias)) throw Error()
   if (env.GAMEBRAIN_LITELLM_KEY && env.GAMEBRAIN_KEY_FILE) throw Error()
   const key = env.GAMEBRAIN_KEY_FILE ? readFileSync(env.GAMEBRAIN_KEY_FILE,'utf8').trim() : env.GAMEBRAIN_LITELLM_KEY
   if (!key || !/^[!-~]{1,2048}$/.test(key)) throw Error()
-  return {port, origins, models, fastModels, semanticModels, deliberateModels, defaultSampling, lowEffort, key, base:url.href.replace(/\/+$/,'')}
+  return {port, origins, models, fastModels, semanticModels, labModels, deliberateModels, defaultSampling, lowEffort, key, base:url.href.replace(/\/+$/,'')}
 }
 
 // Different gateways accept different sampling controls. Keep provider
@@ -168,12 +169,18 @@ export function createGateway(config,{clock=Date.now, timeout=7700, semanticTime
     // generation on client timeout, invalid output or ambiguous network errors.
     const all=await available(signal)
     const preferred=task==='semantic'?config.semanticModels??[]:
-      task==='character'&&input.pace==='deliberate'?config.deliberateModels??[]:[]
+      task==='character'&&input.pace==='deliberate'?config.deliberateModels??[]:
+      task==='character'&&input.kit?config.labModels??[]:[]
     const models=[...new Set([...preferred.filter(id=>all.includes(id)),...all])].slice(0,2)
     for (const model of models) {
       try {
         const result=await upstream('/chat/completions',signal,chatRequest(config,model,payload))
-        const text=textFor(task,result.choices?.[0]?.message?.content,input.text)
+        const choice=result.choices?.[0]
+        // Some routes can spend the entire allowance without generating
+        // dialogue. Retry only an explicit length stop with zero visible text.
+        if(task==='character'&&choice?.finish_reason==='length'&&
+           (choice.message?.content==null||choice.message.content===''))throw new Failure(503)
+        const text=textFor(task,choice?.message?.content,input.text)
         if (!text) throw new Failure(502)
         return {text}
       } catch (err) {

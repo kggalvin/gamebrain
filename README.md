@@ -39,6 +39,7 @@ Answers are stored per browser. You can also exchange answer files. Free text tr
 - [How to record a tab](docs/recording.md)
 - [Shared tools, creator workflow and theater integrations](docs/tool-inventory.md)
 - [AI performance scorecard](docs/agent-scorecard.md) for testing listening, continuity, character and playable choices.
+- [Character Lab experiments](docs/agent-lab.md) with blind scores, delivery times, handoffs and limits.
 - [All model prompts](docs/prompts.md), [original edition](docs/prompts-original.md), [historical scripts with spoilers](docs/game-scripts.md) and [character rehearsal plan](docs/character-rehearsal.md). Run `node scripts/prompts.mjs` to refresh the current prompts.
 - [Optional LiteLLM companion](server/README.md) and [prompt definitions](server/prompts.mjs)
 

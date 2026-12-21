@@ -2,6 +2,7 @@
 import {readFileSync,writeFileSync} from 'node:fs'
 import {prepare,cueRoles} from '../server/prompts.mjs'
 import {agentNames} from '../graphogram/agents.js'
+import {defaultKit,kitSkill} from '../playtest/character-kit.mjs'
 import {characters} from '../graphogram/characters.mjs'
 import {actorSkill,cast,continuity} from '../server/performance.mjs'
 import {stageDirection,localDirection} from '../graphogram/conversation.js'
@@ -29,6 +30,7 @@ add('# Game Deck · Model prompts',
  '- **Sherlock Hmmms, Ant Farm, Cold Read, Shape Tag, Mafia, Over Your Shoulder, Just Between Us Chatbots, Pirate Choir and Borrowed Voices** use an optional AI cue. Sherlock, Over Your Shoulder, Just Between Us Chatbots and Pirate Choir can also generate speech for the public phase. Cold Read retains its authored dialogue.',
  '- **Green Screen, Charades, Sticky Fingers, Marionettes** and the other eleven **outta body** studies have no chat model request in this edition. Camera tracking and voice playback can run without a dialogue model.',
  '- **Witches Brew** opens [an external instrument](https://morphazoid.com/witch.html). Game Deck passes no prompt.',
+ '- **Character Lab** performs one edited part and optionally rates the recent take. Player ratings and requested dial levels stay out of the critic input.',
  '- **Results** sends an aggregate design brief on request.')
 const example='The empty chair belongs to tomorrow.'
 {
@@ -43,8 +45,16 @@ const example='The empty chair belongs to tomorrow.'
  code(request('character',input).messages[1].content+'\n'+request('character',{seat:'0',moment:'reply',text:example,previous:'{previous AI line}',context:stageDirection({count:4,angle:40,change:'nearer'},false,0,2)}).messages[1].content))
  entry('Earlier clients · paired character','agent',{role:'a witty theatre critic',text:example},'Compatibility route for earlier Graphogram clients.')
 }
+{
+ const kit=defaultKit(1)
+ entry('Character Lab · a rehearsal','character',{seat:'1',moment:'opening',previous:'',text:'',kit:JSON.stringify(kit),
+   context:JSON.stringify({name:'Hector',situation:'The light went out at the trial.'})},'The lab sends authored voice and motive as data. The numbers choose three server-owned directions.')
+ add('### Acting directions','The three selections combine independently. The [eight defaults and all fifteen directions](../playtest/character-kit.mjs) travel separately from model preferences.',
+   ...[0,1,2,3,4].map(n=>'**Level '+n+' on all three dials** '+kitSkill({...kit,humor:n,mystery:n,intelligence:n})))
+ entry('Character Lab · optional review','review',{motive:kit.motive,voice:kit.voice,exchange:JSON.stringify({turns:[{player:'I want no part in this.',actor:'Keep the key, then.'}]})},'The AI reviewer sees recent exchanges and the role. A player can separately rate a take without calling this task.')
+}
 add('## Graphogram · on this device',
- 'SmolLM2 135M receives the selected character card above and the text below. The example includes the optional last line. Local turns use the same spatial context. With memory enabled, the most recent exchange may accompany the current words.',
+ 'The in-browser actor receives the selected character card above and the text below. The example includes the optional last line. Local turns use the same spatial context. With memory enabled, the most recent exchange may accompany the current words.',
  '> '+(localDirection(0,{line:'{previous AI line}'},stageDirection({count:2,angle:180},false,0,2)).replace(characters[0],'').trim()),code(example))
 const first=turnInput(cards[0],1,1,'')
 entry('Improv Studio and The Understudy · paired','improv',first,'The first turn uses the actual solo or group rule. Here is the opening of The Heavy Envelope.')
@@ -64,7 +74,7 @@ add('## Performing a role','The cue task switches to an acting prompt for these 
   '> '+actorSkill.trim(),...Array.from(cast,([game,skill])=>'### '+game+'\n\n> '+skill),
   code(request('cue',{game:'Over Your Shoulder',phase:'huddle',context:'Act as a conspirator trying to distract the humans while parcels change hands.'}).messages[1].content),
   '## Continuity across turns',
-  'With a nonempty memory field, this instruction precedes the closing instruction. Only opted-in Graphogram or improv exchanges contain a player’s earlier words. Host cues can carry two public AI lines. Dunno can use one generated aside. The game excludes chat history from all other tasks.',
+  'With a nonempty memory field, this instruction precedes the closing instruction. In Graphogram and Improv Studio, earlier player words require an opt-in. The lab includes recent lines within a take. Host cues can carry two public AI lines. Dunno can use one generated aside. The game excludes chat history from all other tasks.',
   '> '+continuity.trim(),
   code(JSON.stringify({memory:JSON.stringify({count:1,turns:[{player:'I can lend you a coat.',actor:'What if it rains?',event:'moved closer'}]})})))
 const demo=brief(summarize([{v:1,id:'a'.repeat(32),game:'strings',build:'1',updated:'2026-01-01T00:00:00.000Z',stars:4,replay:'yes',group:'pair',keep:['Link fingertips'],snag:['Too slow'],wish:[]}]))

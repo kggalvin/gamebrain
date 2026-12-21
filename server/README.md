@@ -26,6 +26,7 @@ node server/gateway.mjs
 | `GAMEBRAIN_KEY_FILE` | Path to the virtual key. An operator may instead inject `GAMEBRAIN_LITELLM_KEY` as a private environment variable. Set only one. |
 | `GAMEBRAIN_LITELLM_URL` | `http://127.0.0.1:4200/v1`. Plain HTTP is restricted to loopback. A remote gateway must use HTTPS. |
 | `GAMEBRAIN_MODELS` | Optional comma-separated preferences, such as `stage-local,provider/chat-model`. Use exact aliases. An alias can have any provider prefix or none. Other chat models remain available for fallback. |
+| `GAMEBRAIN_LAB_MODELS` | Optional ordered preferences for Quick in Character Lab. The general order applies when unset. |
 | `GAMEBRAIN_DELIBERATE_MODELS` | Optional comma-separated preferences for solo character chat when the player chooses **Deliberate**. **Quick** uses the normal order. Both keep the same timeout, identity and memory. |
 | `GAMEBRAIN_SEMANTIC_MODELS` | Optional comma-separated aliases to prefer just for Semantic Systems. Other tasks retain the usual order. |
 | `GAMEBRAIN_DEFAULT_SAMPLING_MODELS` | Aliases that reject temperature. Omit the parameter and reserve 320 extra output tokens for reasoning. |
@@ -42,7 +43,7 @@ The adapter reads the [LiteLLM model list](https://docs.litellm.ai/api-reference
 
 The adapter tries available aliases listed in `GAMEBRAIN_MODELS` first, in the configured order, then the remaining chat candidates in gateway order. The adapter sends the browser a model count on pairing and only the generated text on a successful turn. Model aliases stay on the server.
 
-Each turn allows one retry on the next candidate after a 404, 429, 503 or explicit model or endpoint rejection. The adapter skips failed aliases until the next discovery. If the list is exhausted it refreshes on the next turn. Timeouts, malformed generations and other errors return control to the game’s local fallback.
+Each turn allows one retry on the next candidate after a 404, 429, 503 or explicit model or endpoint rejection. A character response explicitly stopped for length with zero visible text also qualifies. Both attempts share a deadline. The adapter skips failed aliases until the next discovery. If the list is exhausted it refreshes on the next turn. Timeouts, malformed generations and other errors return control to the game’s local fallback.
 
 **Provider choice affects privacy and cost.** A fallback can send the same input to a different provider. To keep a deployment local, use a key whose gateway permissions allow only local models. Changing the preference order does not change the key's permissions or budget.
 
@@ -54,7 +55,8 @@ The endpoint accepts only the fields below. The [task instructions and limits](p
 | --- | --- |
 | `semantic` | `text` for an approved line. Three stage tags are validated. Private rehearsal notes require a supporting phrase copied from the line. Semantic requests have 14 seconds and a 320-token budget. |
 | `improv` | `exercise` with rule, focus, constraints, turn and optional previous offer. `line` may be blank. Optional `memory` contains turns from the same exercise. |
-| `character` | `seat` selects a server card, `moment` is opening, gesture or reply, `text` is the current line and `previous` is the last paired line from this connection. Both lines are empty for an opening. Optional `context` gives public spatial details and interaction intent. Optional `memory` includes opted-in exchanges. A silent gesture needs context and an empty line. The only optional `pace` value is `deliberate`. The adapter removes it before inference. |
+| `review` | Player-requested review of a fictional take. Sends `motive`, `voice` and up to 2,400 characters of recent turns. Returns three scores and one observation. No route, slider positions or player scores. |
+| `character` | `seat` selects a server card, `moment` is opening, gesture or reply, `text` is the current line and `previous` is the last paired line from this connection. Both lines are empty for an opening. Optional `context` gives public spatial details and interaction intent. Optional `memory` includes opted-in exchanges. A silent gesture needs context and an empty line. The only optional `pace` value is `deliberate`. The adapter removes it before inference. The lab also accepts a bounded `kit` with motive, voice and three dial levels. It uses the authored text as scene data and the levels to select fixed directions. Lab turns include short conversation memory for the current take. |
 | `agent` | `role` and `text` for older clients |
 | `trivia` | Published `question` and known `answer`, optional public `context` and prior generated aside as `memory` |
 | `cue` | Public `game`, `phase` and optional `context` for acting or direction. Optional `memory` carries up to two generated cast lines. |
