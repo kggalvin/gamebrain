@@ -2,7 +2,7 @@
 // public situation and prior AI response. Audio stays on this device.
 import {ask, configured} from '../playtest/ai.js?v=character1'
 import {beginAI} from '../playtest/interaction.js'
-import {characters} from './characters.mjs'
+import {defaultTalk,parseTalk,chatStyles,chatContext,fitReply} from './talk.mjs'
 import {freshLine} from '../playtest/fresh.js'
 const silent = () => {}
 export async function loadModel(signal) {
@@ -52,6 +52,7 @@ export function spokenLine(raw) {
   return (short || text.slice(0, 180)) + '…'
 }
 
+// Legacy dramatic direction for reproducing past rehearsal scores.
 // Only public spatial facts and the type of action reach the model. The
 // snapshot never contains room IDs, player names, messages or puzzle answers.
 export function stageDirection(scene,opening,attempt,seed) {
@@ -80,9 +81,12 @@ export function stageDirection(scene,opening,attempt,seed) {
     (attempt?' Start from a new verb and image.':'')).slice(0,420)
 }
 
-export const localDirection=(seat,prior,context='')=>characters[seat] +
-  ' Answer your partner in one short spoken sentence in English. ' + context +
-  (prior ? ' Your last line was ' + JSON.stringify(prior.line) : '')
+export const localDirection=(seat,prior,context='',tuning=parseTalk(defaultTalk))=>[
+  'Chat casually in English.',chatStyles[seat],
+  'Answer directly in one complete sentence of '+tuning.words+' words or less.',
+  ['Stick to their point.','Stay close to their topic.','Try an unexpected related idea.'][tuning.range-1],
+  context, prior ? 'Your last line was '+JSON.stringify(prior.line) : ''
+].join(' ').trim()
 
 export class Conversation {
   queue = Promise.resolve()
@@ -111,26 +115,27 @@ export class Conversation {
     this.cancel()
     const turn = this.current = new AbortController()
     const {signal} = turn
-    const seat = Number.isInteger(role) && characters[role] ? String(role) : '0'
+    const seat = Number.isInteger(role) && chatStyles[role] ? String(role) : '0'
     const line = text.trim().slice(0,1200)
     const moment = line ? 'reply' : scene.gesture || scene.hum ? 'gesture' : 'opening'
     const prior = moment !== 'opening' && this.previous?.seat === seat ? this.previous : null
+    const talk = parseTalk(scene.talk) ? scene.talk : defaultTalk
+    const tuning = parseTalk(talk)
     const paired = this.paired()
     const snapshot = memory?.snapshot() || ''
     const seed = Math.floor(Math.random()*10000)
     let remote = paired
     const generate = async attempt => {
-      const context = stageDirection(scene,moment==='opening',attempt,seed)
+      const context = chatContext(scene,moment==='opening',attempt,seed)
       if (remote) {
         status('Asking the paired model…')
         // A previous local answer only travels as part of opted-in memory.
         const previous = prior?.paired ? prior.line : ''
-        const input = {seat,moment,text:line,previous,context}
-        if (scene.pace==='deliberate') input.pace=scene.pace
+        const input = {seat,moment,text:line,previous,context,talk}
         if (snapshot) input.memory = snapshot
         const raw = await ask('character',input,{signal})
         if (signal.aborted) return
-        const answer = raw && spokenLine(raw)
+        const answer = raw && fitReply(spokenLine(raw),tuning.words)
         if (answer || attempt) return answer
         remote = false
       }
@@ -143,7 +148,7 @@ export class Conversation {
         this.model = model
       }
       status('Thinking…')
-      const system = localDirection(seat,prior,context)
+      const system = localDirection(seat,prior,context,tuning)
       // Keep the small on-device context short. Remembered dialogue stays
       // in user content, never in the character's system directions.
       const content = snapshot ? 'Earlier exchange: '+JSON.stringify(JSON.parse(snapshot).turns.slice(-1))+
@@ -154,10 +159,12 @@ export class Conversation {
         const raw = await this.model.createChatCompletion([
           {role:'system', content:system}, {role:'user', content}
         ], {
-          nPredict: 56, useCache: false, abortSignal: signal,
+          // Reuse only the matching prompt prefix on consecutive local turns.
+          // Wllama drops all tokens after the first difference before decoding.
+          nPredict: tuning.tokens, useCache: !!prior && !prior.paired, abortSignal: signal,
           sampling: {temp: attempt ? .82 : .61, top_p: .91, penalty_repeat: 1.1}
         })
-        answer = spokenLine(raw)
+        answer = fitReply(spokenLine(raw),tuning.words)
         finish(signal.aborted ? 'cancelled' : answer ? 'ok' : 'empty', 'browser')
       } catch (error) {
         finish(signal.aborted ? 'cancelled' : 'error', 'browser')

@@ -15,6 +15,12 @@ export class SpeechInput {
     this.heard = heard
   }
 
+  setSpeed(speed) {
+    const quick = speed === 3
+    if (this.turn && quick !== this.quick) this.turn.pause = null
+    this.quick = quick
+  }
+
   async load() {
     await import('./speech/vosk-0.0.8.js')
     const url = new URL('./speech/en-us-0.15.tar.gz', import.meta.url)
@@ -61,11 +67,33 @@ export class SpeechInput {
         numberOfOutputs: 0, channelCount: 1, channelCountMode: 'explicit'
       })
       const source = turn.source = ctx.createMediaStreamSource(new MediaStream([mic]))
+      // Vosk returns one partial or final per audio block. Wait until it has
+      // caught up before requesting a final, including after a busy frame.
+      let pending = 0
       decoder.on('partialresult', ({result}) => {
-        if (live()) this.status(result.partial || 'Listening…')
+        pending--
+        if (!live()) return
+        this.status(result.partial || 'Listening…')
+        const pause = turn.pause
+        if (!pause || !live() || mic.muted || mic.enabled === false) return
+        const partial = result.partial?.trim()
+        if (!partial || pause.partial !== partial) {
+          pause.partial = partial
+          pause.since = pause.samples
+          return
+        }
+        // Keep natural breaks between clauses. Only the decoder's final
+        // result can submit text, even when the partial seems complete.
+        if (!pending && pause.samples >= .75 * ctx.sampleRate && pause.samples - pause.since >= .2 * ctx.sampleRate) {
+          turn.pause = null
+          pending++
+          decoder.retrieveFinalResult()
+        }
       })
       decoder.on('result', ({result}) => {
+        pending--
         if (!live()) return
+        turn.pause = null
         const text = result.text.trim().slice(0, 240)
         this.status('Listening…')
         if (text) this.heard(id, text)
@@ -73,7 +101,15 @@ export class SpeechInput {
       decoder.on('error', fail)
       node.onprocessorerror = fail
       node.port.onmessage = ({data}) => {
-        if (live()) decoder.acceptWaveformFloat(data, ctx.sampleRate)
+        if (!live()) return
+        if (this.quick && decoder.retrieveFinalResult && !mic.muted && mic.enabled !== false) {
+          // Count captured samples, never wall time or gaps in delivery.
+          // A peak above -48 dBFS restarts the entire quiet interval.
+          if (data.some(sample => Math.abs(sample) >= .004)) turn.pause = {samples: 0}
+          else if (turn.pause) turn.pause.samples += data.length
+        } else turn.pause = null
+        pending++
+        decoder.acceptWaveformFloat(data, ctx.sampleRate)
       }
       source.connect(node)
       this.status('Listening…')

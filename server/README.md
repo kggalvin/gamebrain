@@ -26,8 +26,8 @@ node server/gateway.mjs
 | `GAMEBRAIN_KEY_FILE` | Path to the virtual key. An operator may instead inject `GAMEBRAIN_LITELLM_KEY` as a private environment variable. Set only one. |
 | `GAMEBRAIN_LITELLM_URL` | `http://127.0.0.1:4200/v1`. Plain HTTP is restricted to loopback. A remote gateway must use HTTPS. |
 | `GAMEBRAIN_MODELS` | Optional comma-separated preferences, such as `stage-local,provider/chat-model`. Use exact aliases. An alias can have any provider prefix or none. Other chat models remain available for fallback. |
-| `GAMEBRAIN_LAB_MODELS` | Optional ordered preferences for Quick in Character Lab. The general order applies when unset. |
-| `GAMEBRAIN_DELIBERATE_MODELS` | Optional comma-separated preferences for solo character chat when the player chooses **Deliberate**. **Quick** uses the normal order. Both keep the same timeout, identity and memory. |
+| `GAMEBRAIN_LAB_MODELS` | Optional ordered preferences for Quick in Character Lab and Graphogram. The general order applies when unset. |
+| `GAMEBRAIN_DELIBERATE_MODELS` | Optional comma-separated preferences for **Deliberate** replies. **Balanced** in Graphogram uses the normal order. All three preferences keep the same timeout and memory policy. |
 | `GAMEBRAIN_SEMANTIC_MODELS` | Optional comma-separated aliases to prefer just for Semantic Systems. Other tasks retain the usual order. |
 | `GAMEBRAIN_DEFAULT_SAMPLING_MODELS` | Aliases that reject temperature. Omit the parameter and reserve 320 extra output tokens for reasoning. |
 | `GAMEBRAIN_LOW_EFFORT_MODELS` | Aliases tested with low reasoning effort and `max_completion_tokens`. Uses the same extra allowance. |
@@ -56,7 +56,7 @@ The endpoint accepts only the fields below. The [task instructions and limits](p
 | `semantic` | `text` for an approved line. Three stage tags are validated. Private rehearsal notes require a supporting phrase copied from the line. Semantic requests have 14 seconds and a 320-token budget. |
 | `improv` | `exercise` with rule, focus, constraints, turn and optional previous offer. `line` may be blank. Optional `memory` contains turns from the same exercise. |
 | `review` | Player-requested review of a fictional take. Sends `motive`, `voice` and up to 2,400 characters of recent turns. Returns three scores and one observation. No route, slider positions or player scores. |
-| `character` | `seat` selects a server card, `moment` is opening, gesture or reply, `text` is the current line and `previous` is the last paired line from this connection. Both lines are empty for an opening. Optional `context` gives public spatial details and interaction intent. Optional `memory` includes opted-in exchanges. A silent gesture needs context and an empty line. The only optional `pace` value is `deliberate`. The adapter removes it before inference. The lab also accepts a bounded `kit` with motive, voice and three dial levels. It uses the authored text as scene data and the levels to select fixed directions. Lab turns include short conversation memory for the current take. |
+| `character` | `seat` selects a server card, `moment` is opening, gesture or reply, `text` is the current line and `previous` is the last paired line from this connection. Both lines are empty for an opening. Optional `context` gives public spatial details and interaction intent. Optional `memory` includes opted-in exchanges. A silent gesture needs context and an empty line. Graphogram passes `talk` as three levels from 1 to 3, with length, speed and topic range separated by colons. The server chooses casual conversation instructions and a generation budget. This option excludes `pace` and `kit`. The only legacy `pace` value is `deliberate`. The adapter removes it before inference. The lab also accepts a bounded `kit` with motive, voice and three dial levels. It uses the authored text as scene data and the levels to select fixed directions. Lab turns include short conversation memory for the current take. |
 | `agent` | `role` and `text` for older clients |
 | `trivia` | Published `question` and known `answer`, optional public `context` and prior generated aside as `memory` |
 | `cue` | Public `game`, `phase` and optional `context` for acting or direction. Optional `memory` carries up to two generated cast lines. |
@@ -78,9 +78,13 @@ Game Deck can request an opening when a paired tab enters an agent conversation,
 
 **Rehearsals** in `scripts/rehearse.mjs`, `scripts/audition.mjs` and `scripts/beat-check.mjs` send synthetic cases to a private operator-defined shortlist. Running them uses provider quota. They bypass discovery and failover so each response can be attributed to the tested route. They never accept arbitrary player prompts. Keep route aliases, raw results and keys outside this repository.
 
-## Optional Character Lab audio
+## Optional voices in Graphogram and Character Lab
 
-Browser voices and browser dictation work independently of the adapter where supported. Browser services may process speech remotely. A paired server can offer a private voice list, short synthesized replies, live transcription and two-second sound cues. Other games keep their existing playback. Speech starts off and dictation defaults to editing before sending.
+Graphogram uses the same paired voice catalog and speech endpoint as Character Lab. The player chooses a voice each visit, or assigns ElevenLabs voices to portraits in catalog order. Only generated agent replies are sent to the speech provider. Microphone recognition stays on the device. If synthesis fails or exceeds 4.5 seconds, playback falls back locally.
+
+### Character Lab
+
+Browser voices and browser dictation work independently of the adapter where supported. Browser services may process speech remotely. A paired server can offer a private voice list, short synthesized replies, live transcription and two-second sound cues. Speech starts off and dictation defaults to editing before sending.
 
 Install dependencies with `npm ci`. Load `ELEVENLABS_API_KEY` into the server process from a private environment file outside the repository. Set `GAMEBRAIN_VOICE_CONFIG` to a new, absolute, private JSON path. To choose built-in voices, set `GAMEBRAIN_SPEECH_MODEL` and `GAMEBRAIN_SCRIBE_MODEL` to the provider's appropriate speech and live transcription aliases in the private shell and run `node server/voice-catalog.mjs`. It uses the SDK to find stock voices and creates the catalog without credentials. Load the same private environment and catalog path when starting the adapter. Node supports `node --env-file=/private/path/to/.env server/gateway.mjs`. An adapter with a direct voice configuration and no chat key can pair for voice only. In that mode the dialogue stays on device.
 

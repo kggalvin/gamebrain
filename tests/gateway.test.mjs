@@ -278,6 +278,21 @@ test('deliberate chat switches server preferences and leaves the prompt identica
   assert.equal((await post('/respond',session,{task:'semantic',input:{text:'stage',pace:'deliberate'}})).status,400)
 })
 
+test('Graphogram chat speed selects available server routes without forwarding the settings',async t=>{
+  const {pair,post,calls}=await setup(t,{settings:{
+    GAMEBRAIN_LAB_MODELS:'missing,backup/standby',GAMEBRAIN_DELIBERATE_MODELS:'elsewhere/x'
+  }})
+  const session=await pair()
+  const turn={seat:'0',moment:'reply',text:'How are you?',previous:''}
+  for(const [speed,model] of [[3,aliases[1]],[2,aliases[0]],[1,'elsewhere/x']]){
+    const input={...turn,talk:'2:'+speed+':1'}
+    assert.equal((await post('/respond',session,{task:'character',input})).status,200)
+    const payload=calls.at(-1).data
+    assert.equal(payload.model,model)
+    assert.deepEqual(JSON.parse(payload.messages[1].content),turn)
+  }
+})
+
 test('a lab preference preserves the role after a length stop with no spoken text',async t=>{
   const {defaultKit}=await import('../playtest/character-kit.mjs')
   const {post,pair,calls}=await setup(t,{settings:{GAMEBRAIN_LAB_MODELS:aliases[1]}})

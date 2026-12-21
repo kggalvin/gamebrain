@@ -8,7 +8,7 @@
 <title>Graphogram · Game Deck</title>
 <meta name="description" content="Sit in a circle with people and AI performers. Move around the room, mix colors and connect voices.">
 <link rel="icon" href="./club.svg?v=faed8c22e8e0" type="image/svg+xml">
-<link rel="stylesheet" href="./club.css?v=panel1">
+<link rel="stylesheet" href="./club.css?v=chat1">
 <link rel="stylesheet" href="./stage.css?v=faed8c22e8e0">
 <link rel="stylesheet" href="./games/rate-button.css?v=1">
 <script type="module" src="./games/feedback.js?v=4"></script>
@@ -121,10 +121,6 @@
     <div id="actorMoves" hidden>
       <button class="btn" type="button" id="closer">Move closer</button>
       <button class="btn" type="button" id="farther">Step back</button>
-      <label>Replies <select id="pace" title="Choose the paired model preference for the next turn">
-        <option value="quick">Quick</option>
-        <option value="deliberate">Deliberate</option>
-      </select></label>
     </div>
     <div id="memoryControls" hidden>
       <div class="sectionTitle">
@@ -136,18 +132,42 @@
     <div id="game" hidden></div>
    </div>
   </section>
+  <details id="settings">
+   <summary>Agent settings<span id="memorySummary"></span></summary>
+   <div id="agentTuning">
+    <div class="slider">
+     <label for="replyLength">Reply length</label><output id="replyLengthValue" for="replyLength">Up to 12 words</output>
+     <input id="replyLength" type="range" min="1" max="3" step="1" value="1">
+    </div>
+    <div class="slider">
+     <label for="replySpeed">Response speed</label><output id="replySpeedValue" for="replySpeed">Quick</output>
+     <input id="replySpeed" type="range" min="1" max="3" step="1" value="3" aria-describedby="speedNote">
+    </div>
+    <div class="slider">
+     <label for="topicRange">Topic range</label><output id="topicRangeValue" for="topicRange">Related</output>
+     <input id="topicRange" type="range" min="1" max="3" step="1" value="2">
+    </div>
+    <div class="sectionTitle">
+     <span id="replyTiming" class="hint"></span>
+     <button type="button" id="resetTalk">Reset sliders</button>
+    </div>
+    <div class="blendRow">
+     <label for="agentVoice">Voice</label>
+     <select id="agentVoice" aria-describedby="voiceNote"><option value="">On device</option></select>
+    </div>
+    <p id="voiceNote">For ElevenLabs, pair AI in <a href="../playtest/">Game Deck</a> in this tab.</p>
+    <button type="button" id="replay" class="btn" hidden>Hear last reply</button>
+   </div>
+   <label><input type="checkbox" id="improvise" checked>Agent replies</label>
+   <label><input type="checkbox" id="transcribe" checked>Listen to my mic in English</label>
+   <p id="speedNote">Quick listens for shorter pauses and favors faster replies. English transcription stays here (47 MB).</p>
+   <p>Paired AI gets your line or hum cue, last AI reply and circle context. Remember this exchange adds recent turns. Solo memory stays here. Room memory ends when you leave.</p>
+   <p>Unpaired, you start. Local chat downloads 94 MB and voice 18 MB.</p>
+   <button type="button" id="forgetSolo" hidden>Forget all solo memories</button>
+  </details>
   <div id="deskFoot"><button type="button" data-rate="graph" title="Rate this game" aria-label="Rate this game" aria-haspopup="dialog"><span aria-hidden="true">☆</span> <span>Rate</span></button><button data-do="rooms">Room options</button><button data-do="help">Help</button></div>
   </div>
   <div id="viewControls">
-  <details id="settings">
-   <summary>Agent settings<span id="memorySummary"></span></summary>
-   <label><input type="checkbox" id="transcribe" checked>Talk to agents in English</label>
-   <p>On this device · 47 MB on first mic use with an agent.</p>
-   <label><input type="checkbox" id="improvise" checked>Let agents improvise</label>
-   <p>Paired agents can speak first. The AI server gets the current line or hum cue, last AI reply and circle context. Without pairing, you start. Local chat downloads 94 MB and voice 18 MB.</p>
-   <p>Choose Remember this exchange in an agent’s chat. While enabled, recent turns with that character go to the paired AI. Solo memories stay in this browser. Shared room memories end when you leave.</p>
-   <button type="button" id="forgetSolo" hidden>Forget all solo memories</button>
-  </details>
    <details id="colors">
     <summary>Appearance</summary>
     <div class="blendRow">
@@ -210,6 +230,6 @@
 </dialog>
 <div id="notice" role="status" hidden></div>
 <noscript>Please turn on JavaScript to enter Graphogram.</noscript>
-<script type="module" src="./club.js?v=panel2"></script>
+<script type="module" src="./club.js?v=chat1"></script>
 </body>
 </html>

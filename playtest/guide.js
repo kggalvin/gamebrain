@@ -20,9 +20,9 @@ export const guides = {
     ['In Devour, reprint a face on every downbeat.', 'Close your eyes and guess when the balance changes.']),
   ...studyGuides,
   graph: guide(
-    ['Drag YOU around the circle.', 'Tap a player to connect. Tap again to disconnect.', 'Use the mic or type to an agent.'],
+    ['Drag YOU around the circle.', 'Tap a player to connect. Tap again to disconnect.', 'Use the mic or type to an agent. Open Agent settings below chat to change replies and voices.'],
     ['PeerJS and WebRTC route voice links. Canvas draws the view. MediaPipe Selfie Segmentation cuts out camera backgrounds.',
-      'Paired actors can open a scene. Remember this exchange shares up to four of your exchanges with this character. Solo memory stays in your browser until you forget it. Unpaired replies run on this device.', gateway],
+      'Paired agents can start a conversation. Choose an optional paired voice to read replies using credits. English mic transcription runs locally. Remember this exchange shares up to four of your exchanges with this character. Solo memory stays in your browser until you forget it. Unpaired replies run on this device.', gateway],
     ['Preview who can hear you before the mic opens. Count unintended connections.', 'Compare dragging with two large step buttons on a phone.']),
   hmm: guide(
     ['Read your role.', 'Compare the witness clue with the objects people claim.', 'Vote for the killer.'],

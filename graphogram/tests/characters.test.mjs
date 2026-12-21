@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Conversation,stageDirection} from '../conversation.js'
+import {defaultTalk,chatStyles} from '../talk.mjs'
 import {characters} from '../characters.mjs'
 import {agentNames} from '../agents.js'
 import {AgentMemory} from '../agent-memory.js'
@@ -49,13 +50,13 @@ test('each paired portrait gets a generated opening followed by its own short re
     assert.equal(start.task,'character')
     assert.match(start.input.context,/8 seats.*opposite each other.*First contact/)
     assert.deepEqual(start.input,{
-      seat:String(seat),moment:'opening',text:'',previous:'',context:start.input.context
+      seat:String(seat),moment:'opening',text:'',previous:'',context:start.input.context,talk:defaultTalk
     })
     await conversation.ask(seat,'I only have thirty seconds.',undefined,{...scene,angle:10,change:'nearer'})
     const turn=requests.at(-1).input
     assert.match(turn.context,/side by side.*moved closer/)
     assert.deepEqual(turn,{
-      seat:String(seat),moment:'reply',text:'I only have thirty seconds.',previous:opening,context:turn.context
+      seat:String(seat),moment:'reply',text:'I only have thirty seconds.',previous:opening,context:turn.context,talk:defaultTalk
     })
   }
 })
@@ -76,7 +77,7 @@ test('no previous player text, pairing code or other seat’s memory enters a re
   assert.equal(requests[3].input.previous,'')
 })
 
-test('offline replies use the matching card without replaying human history or uploading local memory',async t=>{
+test('offline replies use the matching chat style without replaying human history or uploading local memory',async t=>{
   const adapter=stage(t)
   const {conversation,requests,prompts}=adapter
   adapter.paired=false
@@ -85,7 +86,7 @@ test('offline replies use the matching card without replaying human history or u
   await conversation.ask(5,'Why?')
   assert.equal(requests.length,0)
   assert.equal(prompts.length,2)
-  assert.ok(prompts[1][0].content.includes(characters[5]))
+  assert.ok(prompts[1][0].content.includes(chatStyles[5]))
   assert.ok(prompts[1][0].content.includes('Try the clock by the stairs.'))
   assert.doesNotMatch(JSON.stringify(prompts[1]),/windows closed/)
   adapter.paired=true
@@ -286,4 +287,48 @@ test('a gesture continues the last exchange without a new opening or a fabricate
     previous=response
   }
   assert.equal(stageDirection({},false,0,1),stageDirection({},false,0,2))
+})
+
+test('the next turn adopts new dials and remembers only the answer actually heard',async t=>{
+  const adapter=stage(t),{conversation,requests}=adapter
+  adapter.reply=()=>'I prefer the crispy edges. A small mountain of butter and syrup usually does the trick.'
+  const answer=await conversation.ask(1,'Favorite part of a pancake?',undefined,{talk:'1:3:1'})
+  assert.equal(answer,'I prefer the crispy edges.')
+  assert.equal(requests[0].input.talk,'1:3:1')
+  adapter.reply=()=>'I use a little oil and cook them longer to get a loud crunch.'
+  assert.equal(await conversation.ask(1,'How?',undefined,{talk:'2:2:3'}),adapter.reply())
+  assert.equal(requests[1].input.previous,answer)
+  assert.equal(requests[1].input.talk,'2:2:3')
+  assert.ok(!('memory' in requests[1].input))
+  adapter.reply=()=>'How about the second batch?'
+  await conversation.ask(1,'Thanks!',undefined,{talk:'bad setting'})
+  assert.equal(requests[2].input.talk,defaultTalk)
+})
+
+test('chat context stays conversational and passes only public details on reconnection',async t=>{
+  const {conversation,requests}=stage(t)
+  await conversation.ask(3,'',undefined,{count:5,angle:70,returning:true,change:'joined',step:'guess',
+    name:'private name',id:'private id',code:'private code',mic:'private mic',symbol:'private answer'})
+  const {context}=requests[0].input
+  assert.match(context,/5 seats.*joined.*Blind Spot.*Reconnected/)
+  assert.doesNotMatch(context,/private|tactics|advantage|quest\b|cost you/i)
+  assert.ok(context.length<=420)
+})
+
+test('offline chat respects the length cap and changes generation and topic instructions',async t=>{
+  const adapter=stage(t), {conversation}=adapter
+  adapter.paired=false
+  const runs=[]
+  conversation.model.createChatCompletion=async (messages,options)=>{
+    runs.push([messages[0].content,options.nPredict])
+    return runs.length===1?'Crunchy apples are my favorite. Do you also like apples with a little bit of cinnamon?':
+      'My vote goes to fresh pears when they are in season and still a little crunchy.'
+  }
+  assert.equal(await conversation.ask(4,'Favorite fruit?',undefined,{talk:'1:3:1'}),'Crunchy apples are my favorite.')
+  const next=await conversation.ask(4,'Second favorite?',undefined,{talk:'3:1:3'})
+  assert.equal(next.split(' ').length,16)
+  assert.ok(runs[0][1]<runs[1][1])
+  assert.match(runs[0][0],/12 words.*Stick to their point/)
+  assert.match(runs[1][0],/32 words.*unexpected related idea/)
+  assert.ok(!runs[1][0].includes(characters[4]))
 })

@@ -8,6 +8,7 @@ import {join,resolve} from 'node:path'
 import {tmpdir} from 'node:os'
 import {pathToFileURL} from 'node:url'
 import {prepare,textFor} from './prompts.mjs'
+import {parseTalk} from '../graphogram/talk.mjs'
 import {speechConfig,voiceRequest,synthesize} from './speech.mjs'
 
 const local = '127.0.0.1'
@@ -168,13 +169,20 @@ export function createGateway(config,{clock=Date.now, timeout=7700, semanticTime
     return cache
   }
 
+  function preferredModels(task,input) {
+    if(task==='semantic')return config.semanticModels??[]
+    if(task!=='character')return []
+    const speed=parseTalk(input.talk)?.speed
+    if(speed===1||input.pace==='deliberate')return config.deliberateModels??[]
+    if(speed===3||input.kit)return config.labModels??[]
+    return []
+  }
+
   async function complete(task,payload,signal,input) {
     // Fail over once on explicit unavailability. Avoid duplicating a completed
     // generation on client timeout, invalid output or ambiguous network errors.
     const all=await available(signal)
-    const preferred=task==='semantic'?config.semanticModels??[]:
-      task==='character'&&input.pace==='deliberate'?config.deliberateModels??[]:
-      task==='character'&&input.kit?config.labModels??[]:[]
+    const preferred=preferredModels(task,input)
     const models=[...new Set([...preferred.filter(id=>all.includes(id)),...all])].slice(0,2)
     for (const model of models) {
       try {

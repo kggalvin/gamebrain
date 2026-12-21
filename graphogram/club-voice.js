@@ -1,4 +1,6 @@
 import { synthesize, warmup, release } from './speech/voice/speech.js'
+import { pairedClip, sameSession, selectVoice } from './paired-voice.js'
+export { listVoices } from './paired-voice.js'
 
 // Browser autoplay policies can leave resume() pending indefinitely.
 async function within(promise, ms) {
@@ -27,10 +29,28 @@ async function installedEnglish(synth) {
 }
 
 export class ClubVoice {
-  constructor({ onSpeaking = () => {}, onHum = () => {} } = {}) {
+  #choice = null
+  #turn = null
+
+  constructor({ onSpeaking = () => {}, onHum = () => {}, onVoiceStatus = () => {} } = {}) {
     this.onSpeaking = onSpeaking
     this.onHum = onHum
-    this.generation = 0
+    this.onVoiceStatus = onVoiceStatus
+  }
+
+  get pairedVoice() { return this.#choice?.id || '' }
+
+  setPairedVoice(id) {
+    if (id === this.pairedVoice && (!id || sameSession(this.#choice.link))) return true
+    this.stop()
+    this.#choice = id ? selectVoice(id) : null
+    return this.pairedVoice === id
+  }
+
+  #voiceFailed(error) {
+    if (error?.status === 401 || !sameSession(this.#choice.link)) this.#choice = null
+    this.onVoiceStatus(this.#choice ? 'Paired voice unavailable. Using local voice for this line.' :
+      'Voice pairing ended. Using local voice.')
   }
 
   // Call from a gesture, even if the other end takes a second to connect.
@@ -52,7 +72,7 @@ export class ClubVoice {
   // Overlap the first voice load with generation. This starts no playback
   // and requests neither a microphone nor a camera.
   prepare() {
-    if (this.preparing || this.voiceReady) return
+    if (this.#choice || this.preparing || this.voiceReady) return
     const pending = this.preparing = warmup().then(() => {
       if (this.preparing === pending) this.voiceReady = true
     }).catch(() => {
@@ -61,26 +81,55 @@ export class ClubVoice {
   }
 
   async speak(id, name, text) {
-    if (!text) return false
+    if (typeof text !== 'string' || !text.trim()) return false
+    // Repeated requests for a line already in progress share the paid call.
+    if (this.#choice && this.#turn && this.#turn.id === id && this.#turn.text === text) return this.#turn.promise
     this.stop()
-    const generation = this.generation
+    const turn = this.#turn = { id, text, controller: new AbortController() }
+    turn.promise = this.#play(id, name, text, turn.controller.signal)
+    const played = await turn.promise
+    if (!played && this.#turn === turn) this.#turn = null
+    return played
+  }
+
+  async #play(id, name, text, signal) {
     let entry
+    let paired = !!this.#choice
+    let triedSystem = false
     try {
       if (!this.unlock()) throw Error('Web Audio unavailable')
       const audio = this.audio
       const awake = await within(this.ready, 2200)
-      if (this.generation !== generation) return false
+      if (signal.aborted) return false
       if (!awake && audio.state !== 'running') throw Error('Playback blocked')
-      const clip = await synthesize(text, audio)
-      this.voiceReady = true
-      if (this.generation !== generation) return false
+      let clip
+      if (paired) {
+        try {
+          clip = await pairedClip(this.#choice, text, audio, signal)
+        } catch (error) {
+          if (signal.aborted) return false
+          paired = false
+          this.#voiceFailed(error)
+          // Prefer an installed voice to waiting for a cold 18 MB download.
+          if (!this.voiceReady) {
+            triedSystem = true
+            if (await this.systemVoice(id, text, signal)) return true
+          }
+        }
+      }
+      if (signal.aborted) return false
+      if (!paired) {
+        clip = await synthesize(text, audio)
+        if (signal.aborted) return false
+        this.voiceReady = true
+      }
       if (audio.state !== 'running') throw Error('Playback interrupted')
       const source = audio.createBufferSource()
       const meter = audio.createAnalyser()
       meter.fftSize = 1024
       source.buffer = clip
       const rates = {Midge:1, Hector:.90, Pixel:1.06, Lulu:.96, Dizzy:1.04, Moss:.93, Moth:1.08, Coil:.98}
-      source.playbackRate.value = rates[name] || 1
+      source.playbackRate.value = paired ? 1 : rates[name] || 1
       source.connect(meter)
       meter.connect(audio.destination)
       entry = { id, meter, samples: new Float32Array(meter.fftSize), started: true,
@@ -93,10 +142,11 @@ export class ClubVoice {
       }
       source.onended = () => this.finish(entry)
       source.start()
-    } catch {
+    } catch (error) {
       entry?.release(false)
-      if (this.generation !== generation) return false
-      return this.systemVoice(id, text, generation)
+      if (signal.aborted || triedSystem) return false
+      if (paired) this.#voiceFailed(error)
+      return this.systemVoice(id, text, signal)
     }
     this.playing = entry
     this.onSpeaking(id, true)
@@ -105,13 +155,13 @@ export class ClubVoice {
 
   // Fallback is restricted to installed English voices on this device.
   // No fallback is queued after playback starts.
-  async systemVoice(id, text, generation) {
+  async systemVoice(id, text, signal) {
     try {
       const synth = window.speechSynthesis
       if (!synth || !window.SpeechSynthesisUtterance) return false
       const voice = await installedEnglish(synth)
-      if (!voice || generation !== this.generation) return false
-      const line = new SpeechSynthesisUtterance(text)
+      if (!voice || signal.aborted) return false
+      const line = new window.SpeechSynthesisUtterance(text)
       line.voice = voice
       line.lang = voice.lang
       return new Promise(resolve => {
@@ -166,11 +216,15 @@ export class ClubVoice {
     this.playing = null
     entry.release(cancel)
     this.quietUntil = performance.now() + 300
-    if (entry.started) this.onSpeaking(entry.id, false)
+    if (entry.started) {
+      this.#turn = null
+      this.onSpeaking(entry.id, false)
+    }
   }
 
   stop() {
-    this.generation++
+    this.#turn?.controller.abort()
+    this.#turn = null
     if (this.playing) this.finish(this.playing, true)
   }
 
@@ -198,7 +252,7 @@ export class ClubVoice {
     const timer = setInterval(() => {
       if (mic.readyState !== 'live') return this.listen(null)
       const now = performance.now()
-      if (this.playing || now < this.quietUntil || document.hidden || ctx.state !== 'running') {
+      if (this.#turn || now < this.quietUntil || document.hidden || ctx.state !== 'running') {
         root = 0
         return
       }
@@ -225,6 +279,7 @@ export class ClubVoice {
   close() {
     this.listen(null)
     this.stop()
+    this.#choice = null
     this.preparing = null
     release()
     this.voiceReady = false

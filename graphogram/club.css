@@ -158,7 +158,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) clamp(290px,24vw,350px);mi
 #deskFoot button{min-height:25px}
 #settings label{display:flex;align-items:center;gap:8px;min-height:32px;cursor:pointer}
 #connectionMode label:has(:disabled){cursor:default;color:var(--muted)}
-#settings input,#connectionMode input{appearance:auto;flex-shrink:0;width:15px;height:15px;margin:0;padding:0;accent-color:var(--text)}
+#settings input[type=checkbox],#connectionMode input{appearance:auto;flex-shrink:0;width:15px;height:15px;margin:0;padding:0;accent-color:var(--text)}
 #settings p,#agentState{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
 #settings p{margin-left:23px}
 #roomSound{scroll-margin:12px}
@@ -184,8 +184,17 @@ main{display:grid;grid-template-columns:minmax(0,1fr) clamp(290px,24vw,350px);mi
 #routes .gate[aria-pressed=false]:after{content:'';position:absolute;width:21px;height:2px;transform:rotate(-45deg);background:#444;box-shadow:0 -1px #f1f1f1}
 #mixHint{margin-top:8px;font-size:13px;color:var(--muted)}
 #actorMoves{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
-#actorMoves label{display:flex;align-items:center;gap:8px;flex-basis:100%;font-size:13px}
-#pace{min-height:32px;flex:1;background:white;border:1px solid #aaa;font:inherit}
+#desk:has(#memoryControls:not([hidden])) #line{order:-5}
+#desk:has(#memoryControls:not([hidden])) #settings{order:-4}
+#settings #agentTuning{padding-bottom:10px;margin-bottom:8px;border-bottom:1px solid var(--rule)}
+#settings .slider label{min-height:23px}
+#desk #agentTuning input{background:none;height:26px}
+#settings #voiceNote{margin:6px 0}
+#voiceNote a,#resetTalk{text-decoration:underline}
+#resetTalk{font-size:13px;min-height:32px;margin-left:auto}
+#replyTiming{font-variant-numeric:tabular-nums;font-size:12px}
+#agentVoice{max-width:76%;text-overflow:ellipsis}
+#replay{font-size:13px}
 #actorMoves button{flex:1;font-size:13px;min-height:36px;padding:5px}
 #memoryControls{font-size:13px;margin-top:5px}
 #memoryControls label{display:flex;align-items:center;gap:6px;cursor:pointer;min-height:32px}
