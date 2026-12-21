@@ -15,7 +15,7 @@ export const guides = {
     ['Local Web Audio and a thirty-second clock. Use a downloaded Character Lab cue as the third sound. The file stays here.'],
     ['Repeat with the roles reversed.', 'Use the same cue in three locations. What changes its meaning?']),
   'five-mouths': guide(
-    ['Press Play for sound. Drag to paint.', 'Choose Camera, Open clip or Try demo.', 'Try Echo. Wave a hand, then hold still.'],
+    ['Press Play for sound. Drag to paint.', 'Choose Camera or Try demo.', 'Try Echo. Wave a hand, then hold still.'],
     ['The grid turns light into five competing species. Web Audio plays their captures. Video stays in the browser. The camera uses the Device Lab selection and mask. No microphone.'],
     ['In Devour, reprint a face on every downbeat.', 'Close your eyes and guess when the balance changes.']),
   ...studyGuides,

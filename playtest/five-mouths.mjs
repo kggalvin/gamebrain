@@ -1,4 +1,4 @@
-import {VideoSource} from './mouth-video.mjs'
+import {VideoSource} from './mouth-video.mjs?v=2'
 import {VideoField} from './mouth-print.mjs'
 
 const $=id=>document.getElementById(id)
@@ -164,10 +164,8 @@ function score(){
 function transport(run){
   playing=run
   preview=false
-  if(run)source?.resume()
-  else source?.pause()
   if(run)enableAudio()
-  else silence()
+  else {source?.pause();silence()}
   $('play').textContent=run?'Ⅱ Pause':'▶ Play'
   $('state').textContent=run?'Playing':'Paused'
   last=performance.now()
@@ -196,7 +194,7 @@ const effects={
 }
 function videoControls(){
   const kind=source?.kind
-  for(const id of ['demo','camera','clip'])$(id).setAttribute('aria-pressed',String(kind===id))
+  for(const id of ['demo','camera'])$(id).setAttribute('aria-pressed',String(kind===id))
   $('live').hidden=!source
   $('cut').hidden=kind==='demo'
   $('isolate').checked=!!source?.masked
@@ -214,13 +212,13 @@ function clearSource(){
   if(!source)return
   source.stop()
   source=null
-  // Leave no imprint of a camera or a file in the field.
+  // Clear the last video impression.
   seed()
   notice('')
   videoControls()
 }
-async function choose(kind,file){
-  const toggle=kind!=='clip'&&source?.kind===kind
+async function choose(kind){
+  const toggle=source?.kind===kind
   clearSource()
   if(toggle)return
   const video=new VideoSource(kind,size,message=>{
@@ -231,12 +229,12 @@ async function choose(kind,file){
   source=video
   print.reset()
   videoControls()
-  notice({camera:'Waiting for camera…',clip:'Opening clip…',demo:'Loading demo…'}[kind])
+  notice(kind==='camera'?'Waiting for camera…':'Loading demo…')
   if(!playing&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
     preview=true
     $('state').textContent='Preview'
   }
-  if(!await video.start(file)||video!==source)return
+  if(!await video.start()||video!==source)return
   if(!playing&&!preview)video.pause()
   press()
   draw()
@@ -249,12 +247,6 @@ function reprint(){
 }
 $('camera').onclick=()=>choose('camera')
 $('demo').onclick=()=>choose('demo')
-$('clip').onclick=()=>$('file').click()
-$('file').onchange=event=>{
-  const file=event.target.files[0]
-  if(file)choose('clip',file)
-  event.target.value=''
-}
 $('stopVideo').onclick=clearSource
 $('isolate').onchange=async()=>{
   const video=source

@@ -1,4 +1,4 @@
-import {MouthInput} from './mouth-input.mjs'
+import {MouthInput} from './mouth-input.mjs?v=2'
 import {Printer,open} from './mouth-print.mjs'
 import {createSegmenter} from '../graphogram/cutout.js'
 import {keyGreen,readMask} from './device-lab-mask.mjs'
@@ -28,18 +28,20 @@ export class VideoSource{
     this.size=size
     this.onError=onError
     this.notice=notice
-    this.input=new MouthInput({size,error:onError})
-    this.printer=new Printer(size)
-    this.key=kind==='camera'?readMask():null
     this.time=0
     this.masked=kind==='camera'
+    if(kind==='camera'){
+      this.input=new MouthInput({size,error:onError})
+      this.printer=new Printer(size)
+      this.key=readMask()
+    }
   }
-  async start(file){
+  async start(){
     if(this.kind==='demo'){
       try{this.frames=await study(this.size)}
-      catch{if(!this.stopped)this.onError('Demo unavailable. You can still open a clip or use your camera.');return false}
+      catch{if(!this.stopped)this.onError('Demo unavailable. You can still use your camera.');return false}
       this.frame=this.frames[0]
-    }else if(!await this.input.start(file||'camera'))return false
+    }else if(!await this.input.start())return false
     if(this.stopped)return false
     this.ready=true
     this.notice('')
@@ -48,12 +50,10 @@ export class VideoSource{
   }
   pause(){
     this.lastTime=null
-    this.input.pause()
   }
-  resume(){this.input.resume()}
   stop(){
     this.stopped=true
-    this.input.stop()
+    this.input?.stop()
     if(!this.busy)this.release()
   }
   release(){
@@ -66,7 +66,6 @@ export class VideoSource{
     this.frame=null
     this.printer=new Printer(this.size)
     this.notice('')
-    // Mask changes also apply to a paused local clip.
     return this.update(true)
   }
   async update(force=false){

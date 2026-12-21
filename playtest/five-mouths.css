@@ -56,11 +56,11 @@ details p{font-size:.83rem;margin:10px 0 16px}
 }
 #video{width:100%;border-block:1px solid var(--line);padding:12px 0}
 #video [hidden],#notice:empty{display:none}
-.sources,#styles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.sources{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
 #camera{display:flex;align-items:center;justify-content:center;gap:6px}
 #video button{font-size:.93rem;min-height:42px}
 .sources button[aria-pressed=true]{color:var(--paper);background:var(--ink)}
-#styles{margin:8px 0 6px;gap:0;background:#e7e4dc}
+#styles{display:grid;grid-template-columns:repeat(3,1fr);margin:8px 0 6px;background:#e7e4dc}
 #styles button{border:none}
 #styles button[aria-pressed=true]{box-shadow:inset 0 -3px}
 #video p{font-size:.88rem;margin-top:7px}

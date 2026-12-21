@@ -7,10 +7,14 @@ function stub(t,object,key,value){
   Object.defineProperty(object,key,{configurable:true,value})
   t.after(()=>{if(previous)Object.defineProperty(object,key,previous);else delete object[key]})
 }
-function fixture(t){
-  const videos=[],errors=[],revoked=[],draws=[],transforms=[],requests=[]
+function camera(){
   const track={readyState:'live',getSettings:()=>({deviceId:'chosen'}),stop(){this.readyState='ended'}}
   const stream={getTracks:()=>[track],getVideoTracks:()=>[track]}
+  return {track,stream}
+}
+function fixture(t){
+  const videos=[],errors=[],draws=[],transforms=[],requests=[]
+  const {track,stream}=camera()
   const ctx={
     drawImage:(video,...args)=>draws.push(args),setTransform:(...args)=>transforms.push(args),
     clearRect(){},getImageData:(x,y,w,h)=>({data:new Uint8ClampedArray(w*h*4)})
@@ -23,23 +27,20 @@ function fixture(t){
     const video={
       videoWidth:500,videoHeight:300,readyState:3,
       requestVideoFrameCallback(fn){this.frame=fn;return 0},cancelVideoFrameCallback(){this.frame=null},
-      pause(){this.paused=true},play(){this.paused=false;return cfg.play()},removeAttribute(){},load(){}
+      pause(){this.paused=true},play(){this.paused=false;return cfg.play()}
     }
     videos.push(video)
     return video
   }})
-  stub(t,URL,'createObjectURL',file=>'blob:'+file.name)
-  stub(t,URL,'revokeObjectURL',url=>revoked.push(url))
   const input=new MouthInput({error:e=>errors.push(e)})
   t.after(()=>input.stop())
-  const file=new File(['synthetic'],'test.webm',{type:'video/webm'})
-  return {input,errors,videos,revoked,requests,draws,transforms,file,cfg,track,stream}
+  return {input,errors,videos,requests,draws,transforms,cfg,track,stream}
 }
 
 test('camera uses the chosen input, center crops and mirrors fresh video frames only',async t=>{
   const {input,requests,videos,transforms,draws,errors,track}=fixture(t)
   assert.equal(input.read(),null)
-  assert.equal(await input.start('camera'),true)
+  assert.equal(await input.start(),true)
   assert.equal(requests[0].video.deviceId.exact,'chosen')
   assert.equal(requests[0].audio,undefined)
   const pixels=input.read()
@@ -56,63 +57,66 @@ test('camera uses the chosen input, center crops and mirrors fresh video frames 
   assert.equal(videos[0].frame,null)
 })
 
-test('local file plays muted and loops with transport, no capture and no mirroring',async t=>{
-  const {input,requests,file,videos,transforms,draws,revoked}=fixture(t)
-  assert.equal(await input.start(file),true)
+test('forced reads can redraw the same camera frame and stop releases the stream',async t=>{
+  const {input,videos,draws,track}=fixture(t)
+  assert.equal(await input.start(),true)
   const [video]=videos
-  assert.ok(video.loop&&video.muted&&video.playsInline)
+  assert.ok(video.muted&&video.playsInline)
   video.videoWidth=250
   input.read()
   assert.deepEqual(draws[0],[0,25,250,250,0,0,160,160])
-  assert.deepEqual(transforms[0],[1,0,0,1,0,0])
-  input.pause()
-  assert.ok(video.paused)
   assert.equal(input.read(),null)
   assert.ok(input.read(true))
-  await input.resume()
-  assert.equal(video.paused,false)
   input.stop()
   input.stop()
-  assert.deepEqual(requests,[])
-  assert.deepEqual(revoked,['blob:test.webm'])
+  assert.equal(track.readyState,'ended')
+  assert.equal(track.onended,null)
+  assert.equal(video.srcObject,null)
+  assert.ok(video.paused)
+  assert.equal(input.read(true),null)
 })
 
-test('a superseded camera start settles immediately and releases a late grant without replacing the file',async t=>{
-  const {input,cfg,track,stream,file,errors}=fixture(t)
+test('a superseded camera start settles immediately and releases only the late grant',async t=>{
+  const {input,cfg,stream,track,errors}=fixture(t)
+  const late=camera()
   let grant
   cfg.getMedia=()=>new Promise(resolve=>grant=resolve)
-  const pending=input.start('camera')
-  assert.equal(await input.start(file),true)
+  const pending=input.start()
+  cfg.getMedia=async()=>stream
+  assert.equal(await input.start(),true)
   assert.equal(await pending,false)
-  grant(stream)
+  grant(late.stream)
   await new Promise(resolve=>setImmediate(resolve))
-  assert.equal(track.readyState,'ended')
+  assert.equal(late.track.readyState,'ended')
+  assert.equal(track.readyState,'live')
   assert.ok(input.read())
   assert.deepEqual(errors,[])
 })
 
-test('stopping pending file playback revokes its URL and ignores stale load errors',async t=>{
-  const {input,cfg,file,errors,revoked}=fixture(t)
+test('stopping during camera startup releases the stream and ignores stale playback errors',async t=>{
+  const {input,cfg,track,errors}=fixture(t)
   let reject
   cfg.play=()=>new Promise((resolve,fail)=>reject=fail)
-  const pending=input.start(file)
+  const pending=input.start()
+  await new Promise(resolve=>setImmediate(resolve))
   input.stop()
   assert.equal(await pending,false)
+  assert.equal(track.readyState,'ended')
   reject(Error())
   await new Promise(resolve=>setImmediate(resolve))
-  assert.deepEqual(revoked,['blob:test.webm'])
   assert.deepEqual(errors,[])
 })
 
-test('capture and decoding failures leave the input idle with safe recovery text',async t=>{
-  const {input,cfg,file,errors,revoked}=fixture(t)
+test('capture and playback failures leave the input idle with safe recovery text',async t=>{
+  const {input,cfg,stream,track,errors}=fixture(t)
   cfg.getMedia=async()=>{throw Object.assign(Error('private'),{name:'NotFoundError'})}
-  assert.equal(await input.start('camera'),false)
+  assert.equal(await input.start(),false)
   assert.match(errors[0],/Game Deck → Devices/)
+  cfg.getMedia=async()=>stream
   cfg.play=async()=>{throw Error('private')}
-  assert.equal(await input.start(file),false)
-  assert.match(errors[1],/different/)
+  assert.equal(await input.start(),false)
+  assert.match(errors[1],/Camera unavailable/)
   assert.doesNotMatch(errors.join(' '),/private/)
-  assert.deepEqual(revoked,['blob:test.webm'])
+  assert.equal(track.readyState,'ended')
   assert.equal(input.read(),null)
 })
