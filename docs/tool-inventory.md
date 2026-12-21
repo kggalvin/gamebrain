@@ -38,7 +38,7 @@ Source paths refer to the browser implementations. The last column lists propose
 | Ant Farm | Trail motion, note handoff and distance along the trail. Test two ants close on screen but far apart along the route. |
 | Over Your Shoulder, Borrowed Voices, Pirate Choir, Just Between Us Chatbots | Respectively mask position, local effects, melodic memory and scene order. Share the media toolbar and let the image carry the instruction. |
 | Shape Tag | Body or hand silhouette, overlap score and beat deadline. A missed tracking frame must not earn points. |
-| Sticky Fingers and Marionettes | One or two hands per camera. The same fingertip moves a note in one game and a joint in the other. |
+| Sticky Fingers and Marionettes | Sticky Fingers admits eight seats using Lab Room. Marionettes keeps a separate duet. Both track one or two hands per camera. The same fingertip moves a note in one game and a joint in the other. |
 | outta body | Exquisite Assembly, Countermouth, Blink Heist, Two Slits, The Forgery and Double Exposure use face input or manual choices. The Third Yesterday, Through the Fold, Missing Beat and Automatic Writing use finger input or a pointer. Borrowed Limbs uses pose or drag. The Understudy uses an exercise library. |
 | Improv Studio and Mafia | A shared exercise can be public. Mafia sends each seat only the role information it should see. |
 | Charades and Dunno | Use a round timer, a deck and a reveal. Keep the acting prompt private or the answer sealed until the appropriate moment. |
@@ -51,9 +51,9 @@ The [browser client](../playtest/ai.js) uses an optional temporary pairing. The 
 
 | Where | Input to a paired model | What the result can do |
 | --- | --- | --- |
-| Graphogram | A fictional role and the current message | Speak one short reply. |
-| Improv Studio and The Understudy | One exercise and the supplied line | Offer one playable line. |
-| Semantic Systems | A submitted line or a finished phrase from an opted-in live session | Suggest labels for tone, intent and story. Hold, Blackout and the live call stay under operator control. |
+| Graphogram | A portrait index, opening or reply, current message and optionally the last AI line from that connection | Initiate and continue a character exchange. |
+| Improv Studio and The Understudy | An exercise, active rule, turn, supplied line and optional previous generated offer | Open a scene or give one playable line. |
+| Semantic Systems | A submitted line or a finished phrase from an opted-in live session | Suggest a reading grounded in the words. Only tone, intent and story tags go back to the room with each line. Hold, Blackout and the live call stay under operator control. |
 | Dunno | The question and verified answer | Comment after the reveal. The deck determines the score. |
 | Games with AI cue | Game title and public phase | Display one direction on request. |
 | Design review | An aggregate brief selected for review | Propose one round to try and one replay test. A person reviews the proposal before any build changes. |

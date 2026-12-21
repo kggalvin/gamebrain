@@ -1,19 +1,18 @@
 // Keep instructions usable before camera permission, a model download or a second player.
 const guide = (steps,tech,ideas) => ({steps,tech,ideas})
 const gateway = 'Optional AI uses a configured LiteLLM gateway. Any chat model available to the server key may receive the request.'
-const duet = 'PeerJS and WebRTC link two cameras. Solo play uses a mirror. A pointer works without a camera.'
 const lab = 'One to five players over PeerJS and WebRTC. Camera and mic are optional. Camera shares the full frame.'
 const face = 'MediaPipe Face Landmarker runs in the browser. Manual controls work without it.'
 const hand = 'MediaPipe Hand Landmarker tracks a fingertip locally. A pointer works too.'
 const stage = 'The host runs the rules. PeerJS and WebRTC carry the room, with optional camera and mic.'
 const cards = '48 exercise cards with rules and prompts. Add an exercise or use a built-in one.'
-const offer = 'Use a rule-based partner or a browser language model where available. The model prompt asks for one short reply that builds on the exercise and your line.'
+const offer = 'Choose scripted, people only or an AI partner. The model initiates a scene with the active rule, then uses your latest line and its prior offer.'
 
 export const guides = {
   graph: guide(
     ['Drag YOU around the circle.', 'Tap a player to connect. Tap again to disconnect.', 'Use the mic or type to an agent.'],
     ['PeerJS and WebRTC route voice links. Canvas draws the view. MediaPipe Selfie Segmentation cuts out camera backgrounds.',
-      'Local options include Vosk for speech, SmolLM2 135M through Wllama for a short in-character answer and recorded voice clips.', gateway],
+      'Paired characters initiate with a goal and can remember their last generated line for that connection. Local options include Vosk for speech, SmolLM2 135M through Wllama for a short in-character answer and recorded voice clips.', gateway],
     ['Preview who can hear you before the mic opens. Count unintended connections.', 'Compare dragging with two large step buttons on a phone.']),
   hmm: guide(
     ['Read your role.', 'Compare the witness clue with the objects people claim.', 'Vote for the killer.'],
@@ -36,8 +35,8 @@ export const guides = {
     [stage, '15 scripts, layered photos, MediaPipe face fitting and Web Audio effects. Live from My House has two anchors. The director can put a cast member in the inset with Shot. Change Hair for a wig. Weather scenes can fetch a city forecast from Open-Meteo.'],
     ['Place lines near the camera. Compare eye contact between takes.', 'Let one actor call for a pause without losing the current line.']),
   strings: guide(
-    ['Turn on sound.', 'Show your hands or drag a dot.', 'Stretch a line, then pluck it.'],
-    [duet, 'MediaPipe tracks up to two hands per camera. Finger mappings drive Web Audio voices.'],
+    ['Turn on sound. Drag your paper fingers or show one or two hands on camera.', 'Invite up to seven people. Solo seats mirror you.', 'Change the connections. Pluck with keys 1–5.'],
+    ['PeerJS introduces up to eight players. WebRTC carries masked hands and optional voice. The mask can include nearby objects.', 'MediaPipe tracks two hands per camera. Shared finger connections drive up to 40 Web Audio voices on each device.'],
     ['Play the same three notes with paired and crossed fingers. Ask which mapping was easier to repeat.']),
   assemblage: guide(
     ['Pick an experiment.', 'Try the controls or turn on your camera.', 'Invite someone and trade turns.'],
@@ -76,8 +75,8 @@ export const guides = {
     [lab, 'Scripted seats fill the group to five to eight players. The host deals roles and sends each player an individual view. Code resolves the night and the vote.'],
     ['Check a spectator screen for leaked roles during the first night.', 'Compare timed discussion with a ready vote.']),
   semantic: guide(
-    ['Type a line or choose Speak, then Live cues.', 'Watch the tags change as you talk. The room gets the finished phrase.', 'Check recent lines and compare local clues with AI tags.'],
-    [lab, 'Text rules tag tone, intent and story. Web Audio and color follow the tags. The model receives a submitted line and returns a small set of labels.', gateway, 'Live speech uses immediate local tags. You can opt into AI for a single live session. The browser may use a speech service.'],
+    ['Type a line or choose Speak, then Live cues.', 'Watch the tags change as you talk. The room gets the finished phrase.', 'Open Reading to see the shift, stakes and a direction to try.'],
+    [lab, 'Local rules and optional AI choose from 17 tones, 18 intentions and 18 story beats. A paired reading can quote the line and suggest subtext, stakes and a playable choice. Those notes stay on your device after the reply.', gateway, 'Live speech uses immediate local tags. You can opt into AI for a single live session. The browser may use a speech service.'],
     ['Read the same line twice with different intentions. Ask the actor which cue fit.', 'Compare audience reactions to immediate and slow color changes.']),
   charades: guide(
     ['Use the deck or add your own prompts.', 'Act out your prompt in silence.', 'Everyone else guesses aloud or types.'],
