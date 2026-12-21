@@ -2,10 +2,9 @@
 
 Game Brain is the shared engine for rooms, media, AI interactions and playtests. Game Deck is its lobby.
 
-[Game Deck](https://kggalvin.github.io/gamebrain/playtest/) has 20 games. Open **outta body** to try another 12 camera experiments. Use a gear for instructions, the technology behind a game, ideas for a next test and results.
+[Game Deck](https://kggalvin.github.io/gamebrain/playtest/) has 19 games. Open **outta body** to try another 12 camera experiments. Use a gear for instructions, the technology behind a game, ideas for a next test and results.
 
 - [Character Lab](https://kggalvin.github.io/gamebrain/playtest/character-lab.html) lets you write a role, try different tactics, compare ratings and latency, and take the character with you. See the [experiment log](docs/agent-lab.md).
-- [Movement](https://kggalvin.github.io/gamebrain/playtest/movement.html) puts up to eight players on a shared grid. Try [Alt](https://kggalvin.github.io/gamebrain/playtest/movement.html?variant=alt) or switch in the room.
 - [Chat with a character](https://kggalvin.github.io/gamebrain/playtest/graphogram.html?solo&actor=2) in Graphogram. Select one of eight roles. Pair AI in Game Deck first for generated openings. Select **Remember this exchange** for continuity. **Forget** clears the saved turns.
 - [Green Screen](https://kggalvin.github.io/gamebrain/playtest/green-screen.html) puts one to five people on the same stage. Search 90 sets, try 30 accessories, swap places and pass a prop. See [locations](docs/green-places.md), [panoramas](docs/poly-sets.md), [museum scenery](docs/art-sets.md) and [wig designs](docs/hair.md) and [photographed costumes](playtest/green-wear-photos/README.md).
 - [Cold Read](https://kggalvin.github.io/gamebrain/playtest/cold-read.html?scene=news) has 15 scripts. In Live from My House, the director can move a cast member into the inset with **Shot**. Use **Hair** for wigs. The desk starts with your own clothes and hair.

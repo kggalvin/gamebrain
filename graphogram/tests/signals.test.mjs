@@ -8,7 +8,7 @@ const rating = (i, changes = {}) => ({
 })
 
 test('Each prototype and each experiment has its own allowed actions', () => {
-  const ids = 'graph hmm brew green shape film strings assemblage doll trail eye patch radio bots improv mafia semantic charades movement trivia specimen twins shutter past knots worm slit echo forgery spirit carbon class'.split(' ')
+  const ids = 'graph hmm brew green shape film strings assemblage doll trail eye patch radio bots improv mafia semantic charades trivia specimen twins shutter past knots worm slit echo forgery spirit carbon class'.split(' ')
   assert.deepEqual(Object.keys(games).sort(), ids.sort())
   const rows = ids.map((game, i) => {
     const {mechanics} = games[game]

@@ -1,4 +1,4 @@
-import {games, snags, wishes} from './signals.js?v=3'
+import {games, snags, wishes} from './signals.js?v=2'
 import {acceptInvite, currentInvite, leaveTest, playtest, save, mine, download, prefix} from './responses.js?v=3'
 import {sendFeedback} from './inbox.js?v=2'
 

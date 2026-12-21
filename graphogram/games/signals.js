@@ -19,7 +19,6 @@ export const games = {
   mafia: entry('Mafia', 'Form alliances', 'Act in secret at night', 'Vote on a suspect'),
   semantic: entry('Semantic Systems', 'Color the stage', 'Shape the soundscape', 'Tag a scene'),
   charades: entry('Charades', 'Act without words', 'Guess a prompt', 'Write a prompt'),
-  movement: entry('Movement', 'Move on a grid', 'Meet on a square', 'Switch variants'),
   trivia: entry('Dunno', 'Beat the clock', 'Answer questions', 'Hear the host'),
   specimen: entry('Exquisite Assembly', 'Build a shared face', 'Capture expressions', 'Direct a face'),
   twins: entry('Countermouth', 'Pass a note by mouth', 'Coordinate opposites'),

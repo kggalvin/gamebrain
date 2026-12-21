@@ -12,7 +12,7 @@ test('Every game and experiment opens its own rating from the lobby', () => {
     assert.ok(row.includes(games[id].title))
     ids.push(id)
   }
-  assert.equal(ids.length, 20)
+  assert.equal(ids.length, 19)
   for (const [row,id] of lobby.matchAll(/<li><a href="[^"]*#([^"]+)"[\s\S]*?<\/li>/g)) {
     assert.ok(row.includes('data-rate="' + id + '"'))
     assert.ok(row.includes(games[id].title))
