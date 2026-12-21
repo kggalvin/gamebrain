@@ -424,3 +424,8 @@ addEventListener('pageshow',()=>{if(busy?.signal.aborted)busy=null;update()})
 openLibrary()
 load(library[0]?.id??'1')
 draw()
+// The first role comes from storage. Do not let it overwrite a visitor's
+// early edits if the module graph takes longer than the form to download.
+const bench=document.querySelector('main')
+bench.removeAttribute('aria-busy')
+bench.removeAttribute('inert')

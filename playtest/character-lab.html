@@ -16,7 +16,7 @@
 <header>
   <nav aria-label="Game Deck">
     <a href="./" class="back">← Game Deck</a>
-    <span id="connection" role="status"></span>
+    <span id="connection" role="status">Loading characters…</span>
   </nav>
   <div class="mast">
     <h1>
@@ -32,8 +32,8 @@
     <a class="jump" href="#chat">Go to chat ↓</a>
   </div>
 </header>
-<main>
-  <noscript>Turn on JavaScript to rehearse with a character.</noscript>
+<noscript>Turn on JavaScript to rehearse with a character.</noscript>
+<main inert aria-busy="true">
   <section id="library" aria-label="Character library">
     <div class="shelf">
       <label>Character
