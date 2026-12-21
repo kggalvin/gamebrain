@@ -48,6 +48,7 @@
     <option value="social">Social</option>
     <option value="atelier">Atelier</option>
     <option value="signal">Signal</option>
+    <option value="instrument">Sound workshops</option>
    </select>
    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
   </label>
@@ -244,6 +245,14 @@
    <td class="solo">Solo instrument</td>
    <td class="devices">Neither used</td>
    <td class="rating"><button type="button" data-rate="five-mouths" aria-label="Rate Five Mouths" aria-haspopup="dialog"><span aria-hidden="true">☆</span> <span>Rate</span></button></td>
+  </tr>
+  <tr class="game" id="foley-relay" data-max="2" data-set="instrument">
+   <th scope="row"><a href="./foley-relay.html"><span class="picture"><img src="./foley-relay.svg" alt="" loading="lazy"></span>Foley Relay</a></th>
+   <td class="players">1–2</td>
+   <td class="play">Trade five sound cues. Make one scene in thirty seconds.</td>
+   <td class="solo">Play both parts</td>
+   <td class="devices">One shared screen</td>
+   <td class="rating"><button type="button" data-rate="foley-relay" aria-label="Rate Foley Relay" aria-haspopup="dialog"><span aria-hidden="true">☆</span> <span>Rate</span></button></td>
   </tr>
   <!-- studies -->
   <tr class="game" id="borrowed-eyes" data-max="8" data-set="social">
@@ -448,7 +457,7 @@ const games = [...document.querySelectorAll('tr.game')]
 const size = document.querySelector('#size')
 const collection = document.querySelector('#collection')
 const picked = new URLSearchParams(location.search).get('collection')
-if (['social','atelier','signal','new'].includes(picked)) collection.value = picked
+if (['social','atelier','signal','instrument','new'].includes(picked)) collection.value = picked
 const views = document.querySelectorAll('.views button')
 const shuffle = document.querySelector('#surprise')
 const expand = document.querySelector('#expand')

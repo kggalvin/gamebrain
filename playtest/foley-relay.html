@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f5efe2">
+<title>Foley Relay · Game Deck</title>
+<link rel="icon" href="./foley-relay.svg">
+<link rel="stylesheet" href="./foley-relay.css">
+<script type="module" src="./foley-relay.mjs"></script>
+<script type="module" src="../graphogram/games/feedback.js?v=4"></script>
+</head>
+<body>
+<header><a href="./">← Game Deck</a><button data-rate="foley-relay" aria-haspopup="dialog">☆ Rate</button></header>
+<main>
+  <div class="title"><h1>Foley Relay</h1><span>2 roles<br>30 seconds</span></div>
+  <p>Pick A and B, or play both. When your letter appears, act out what made the sound. Build on the last action to make one scene.</p>
+  <section aria-label="Live score">
+    <div id="track"><span id="count">5 cues</span><span id="clock">6 seconds each</span></div>
+    <div class="card" aria-live="polite" aria-atomic="true">
+      <strong id="actor">A</strong>
+      <h2 id="cue">On your mark.</h2>
+    </div>
+    <canvas width="960" height="100" aria-hidden="true"></canvas>
+    <div id="progress"></div>
+  </section>
+  <div class="transport">
+    <button id="play">▶ Play</button>
+    <button id="restart">Restart</button>
+    <button id="sound" aria-pressed="true">Sound on</button>
+  </div>
+  <div id="scores" role="group" aria-label="Start a different scene">
+    <button aria-pressed="true">Last train</button>
+    <button aria-pressed="false">Hotel room</button>
+    <button aria-pressed="false">Breakwater</button>
+  </div>
+  <details>
+    <summary>Use your own sound for cue 3</summary>
+    <p>Stays on this device. The first four seconds play. Choose a file under 10 MB.</p>
+    <input id="clip" type="file" accept="audio/*" aria-label="Local audio clip">
+    <button id="clear" hidden>Remove clip</button>
+    <p id="fileState" role="status"></p>
+  </details>
+  <p id="note" role="status"></p>
+</main>
+</body>
+</html>

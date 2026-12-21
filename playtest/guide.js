@@ -10,6 +10,10 @@ const cards = '48 exercise cards with rules and prompts. Add an exercise or use 
 const offer = 'Play with people or enable an AI partner. Paired AI opens built-in exercises. Remember this scene shares up to four of your exchanges until you change cast or exercise.'
 
 export const guides = {
+  'foley-relay': guide(
+    ['Share one screen. Pick A or B, or play both.', 'Press Play. Respond to each sound on your turn.', 'Let the final sound end the scene.'],
+    ['Local Web Audio and a thirty-second clock. Use a downloaded Character Lab cue as the third sound. The file stays here.'],
+    ['Repeat with the roles reversed.', 'Use the same cue in three locations. What changes its meaning?']),
   'five-mouths': guide(
     ['Press Play.', 'Paint on the grid. Each color eats two others.', 'Change the preset and listen for the shift.'],
     ['A local grid simulation drives a canvas and Web Audio. No microphone, camera or server.'],
