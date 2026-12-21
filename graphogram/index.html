@@ -8,7 +8,7 @@
 <title>Graphogram · Game Deck</title>
 <meta name="description" content="Sit in a circle with people and AI performers. Move around the room, mix colors and connect voices.">
 <link rel="icon" href="./club.svg?v=faed8c22e8e0" type="image/svg+xml">
-<link rel="stylesheet" href="./club.css?v=chat1">
+<link rel="stylesheet" href="./club.css?v=roomVoice1">
 <link rel="stylesheet" href="./stage.css?v=faed8c22e8e0">
 <link rel="stylesheet" href="./games/rate-button.css?v=1">
 <script type="module" src="./games/feedback.js?v=4"></script>
@@ -132,6 +132,24 @@
     <div id="game" hidden></div>
    </div>
   </section>
+  <section id="agentAudio" aria-label="Agent audio">
+   <div class="blendRow">
+    <label for="agentVoice">Agent voice</label>
+    <select id="agentVoice" aria-describedby="voiceNote"><option value="">On device</option></select>
+   </div>
+   <p id="voiceNote" role="status"></p>
+   <details id="pairAI" hidden>
+    <summary>Pair AI for ElevenLabs</summary>
+    <p>Use a one-time code from Game Deck – Pair AI on this computer. Paired AI receives your messages to agents, transcripts and circle context.</p>
+    <form id="pairHere" autocomplete="off">
+     <input type="password" id="pairCode" placeholder="One-time code" aria-label="Game Deck one-time code" autocomplete="off" required>
+     <button type="submit" class="btn">Pair this tab</button>
+    </form>
+    <p id="pairStatus" role="status"></p>
+    <a href="../playtest/">Other servers in Game Deck</a>
+   </details>
+   <button type="button" id="replay" class="btn" hidden>Hear last reply</button>
+  </section>
   <details id="settings">
    <summary>Agent settings<span id="memorySummary"></span></summary>
    <div id="agentTuning">
@@ -151,12 +169,6 @@
      <span id="replyTiming" class="hint"></span>
      <button type="button" id="resetTalk">Reset sliders</button>
     </div>
-    <div class="blendRow">
-     <label for="agentVoice">Voice</label>
-     <select id="agentVoice" aria-describedby="voiceNote"><option value="">On device</option></select>
-    </div>
-    <p id="voiceNote">For ElevenLabs, pair AI in <a href="../playtest/">Game Deck</a> in this tab.</p>
-    <button type="button" id="replay" class="btn" hidden>Hear last reply</button>
    </div>
    <label><input type="checkbox" id="improvise" checked>Agent replies</label>
    <label><input type="checkbox" id="transcribe" checked>Listen to my mic in English</label>
@@ -230,6 +242,6 @@
 </dialog>
 <div id="notice" role="status" hidden></div>
 <noscript>Please turn on JavaScript to enter Graphogram.</noscript>
-<script type="module" src="./club.js?v=chat1"></script>
+<script type="module" src="./club.js?v=roomVoice1"></script>
 </body>
 </html>

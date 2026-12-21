@@ -2,7 +2,7 @@ import {CuePlayer} from './cues.js?v=ef295b7c6dfe'
 import {Room,audience,visualAudience,audioConnections} from './room.js?v=audio5'
 import {Stage,symbol,symbols,symbolAt,canSeePanel,turnStep} from './stage.js?v=audio4'
 import {ClubVoice,listVoices} from './club-voice.js?v=chat1'
-import {connection} from '../playtest/ai.js?v=character1'
+import {connection,pair} from '../playtest/ai.js?v=character1'
 import {defaultTalk,parseTalk} from './talk.mjs'
 import {SpeechInput} from './speech-input.js?v=chat1'
 import {Conversation} from './conversation.js?v=chat1'
@@ -87,14 +87,15 @@ for(const id of dials)$(id).oninput=()=>tune(dials.map(key=>$(key).value).join('
 $('resetTalk').onclick=()=>tune(defaultTalk,true)
 
 const voiceMenu=$('agentVoice'),voiceNote=$('voiceNote')
-const pairHelp=voiceNote.cloneNode(true)
-const paidHelp='Paired voices send agent replies for speech and use credits, including replays.'
+const paidHelp='Paired voices send replies for speech and use credits, including replays.'
 let loadingVoices=false,castVoices=[]
 async function voiceChoices(){
- if(!connection()){
+ const link=connection()
+ $('pairAI').hidden=!!link
+ if(!link){
    voice.setPairedVoice('')
    voiceMenu.length=1
-   voiceNote.replaceChildren(...pairHelp.cloneNode(true).childNodes)
+   voiceNote.textContent=''
    return
  }
  if(loadingVoices||voiceMenu.length>1)return
@@ -107,9 +108,32 @@ async function voiceChoices(){
    for(const {id,label,via} of choices)voiceMenu.add(new Option(via+' · '+label,id))
    voiceNote.textContent=choices.length?paidHelp:'No paired voices available. Using this device.'
  }catch{
-   voiceNote.textContent='Couldn’t load voices. Reopen Agent settings to retry.'
+   voiceNote.textContent='Couldn’t load voices. Reopen the panel to retry.'
  }finally{loadingVoices=false}
 }
+$('pairHere').onsubmit=async event=>{
+ event.preventDefault()
+ const form=event.currentTarget, button=form.querySelector('button')
+ if(button.disabled||connection())return
+ const code=$('pairCode').value.trim()
+ $('pairCode').value=''
+ if(!/^[a-zA-Z0-9_-]{43}$/.test(code)){
+   $('pairStatus').textContent='Use a one-time Game Deck pairing code.'
+   return
+ }
+ button.disabled=true
+ $('pairStatus').textContent='Pairing…'
+ try{
+   await pair('http://127.0.0.1:8954',code)
+   $('pairStatus').textContent=''
+   $('pairAI').open=false
+   if(s){link();memoryControls();watchHum()}
+   await voiceChoices()
+ }catch{
+   $('pairStatus').textContent='Check local network access and use a fresh code from this computer.'
+ }finally{button.disabled=false}
+}
+$('pairAI').ontoggle=()=>{if(!$('pairAI').open)$('pairCode').value=''}
 $('settings').ontoggle=()=>{if($('settings').open)voiceChoices()}
 function enableSound(){
  if(!audible&&!room?.soloMode){
@@ -356,6 +380,10 @@ function showPanel(visible,scroll=false){
  if(visible){
    $('sidebar').classList.remove('unread')
    $('messages').scrollTop=$('messages').scrollHeight
+   voiceChoices()
+ }else{
+   $('pairAI').open=false
+   $('pairCode').value=''
  }
 }
 function showTable(){
@@ -976,6 +1004,7 @@ function cleanup(){
  memories?.close();memories=null
  voice.close()
  voiceMenu.value=''
+ $('pairCode').value=''
  $('replyTiming').textContent=''
  for(const id of receivers.keys())removeReceiver(id)
  muted.clear();threads.clear()

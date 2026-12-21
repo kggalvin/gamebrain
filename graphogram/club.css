@@ -185,16 +185,26 @@ main{display:grid;grid-template-columns:minmax(0,1fr) clamp(290px,24vw,350px);mi
 #mixHint{margin-top:8px;font-size:13px;color:var(--muted)}
 #actorMoves{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 #desk:has(#memoryControls:not([hidden])) #line{order:-5}
-#desk:has(#memoryControls:not([hidden])) #settings{order:-4}
+#agentAudio{order:-6;padding:12px 0 8px;border-bottom:1px solid var(--rule)}
+#settings{order:-4}
+#agentAudio p,#agentAudio a{font-size:13px;color:var(--muted)}
+#agentAudio a{text-decoration:underline}
+#desk #pairAI{border:0;padding:0}
+#desk #pairAI summary{font-size:13px;padding:4px 0}
+#pairHere{display:flex;gap:6px;margin:8px 0}
+#pairHere button{font-size:13px}
+#pairStatus:not(:empty){margin-bottom:6px}
+#agentAudio .blendRow{margin:0}
+#agentAudio label{white-space:nowrap}
+#agentAudio select{flex:1;min-width:0;min-height:34px;text-overflow:ellipsis}
 #settings #agentTuning{padding-bottom:10px;margin-bottom:8px;border-bottom:1px solid var(--rule)}
 #settings .slider label{min-height:23px}
 #desk #agentTuning input{background:none;height:26px}
-#settings #voiceNote{margin:6px 0}
-#voiceNote a,#resetTalk{text-decoration:underline}
+#voiceNote:not(:empty){margin-top:6px}
+#resetTalk{text-decoration:underline}
 #resetTalk{font-size:13px;min-height:32px;margin-left:auto}
 #replyTiming{font-variant-numeric:tabular-nums;font-size:12px}
-#agentVoice{max-width:76%;text-overflow:ellipsis}
-#replay{font-size:13px}
+#replay{font-size:13px;margin-top:6px}
 #actorMoves button{flex:1;font-size:13px;min-height:36px;padding:5px}
 #memoryControls{font-size:13px;margin-top:5px}
 #memoryControls label{display:flex;align-items:center;gap:6px;cursor:pointer;min-height:32px}
