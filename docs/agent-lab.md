@@ -1,6 +1,17 @@
-# Character Lab · 20 December 2026
+# Character Lab · 21 December 2026
 
 [Open the lab](https://kggalvin.github.io/gamebrain/playtest/character-lab.html) in a paired tab. Pick a performer. Change one motive, voice direction or dial. Start a take, refuse something the performer wants, then change a fact about the scene. Ask a question that depends on both turns. Score the exchange yourself before requesting a second opinion. Try the same sequence in a new take. Save the scores and export the card separately.
+
+## Overnight findings
+
+The [eight paired experiments](overnight.md) cover six routes, 288 actor requests and 96 automated reviews. They include the first three batches in the earlier dial report. The [four memory tests](memory-branches.md) include the first memory probe. Each experiment used fictional conversations. Route letters identify configurations within a run. They can change between studies.
+
+- **Timing.** 281 replies arrived. The median was 2.01 seconds and the 90th percentile was 5.40 seconds, excluding speech and browser time. E delivered 46 of 48 within three seconds. G had the fastest median at 0.87 seconds. B delivered 44 replies, all slower than three seconds.
+- **Following the scene.** Only 40 of 96 final lines included the requested detail, followed the question format and stayed under 24 words. Just 24 did all three within three seconds. E achieved 8 of 16 and G achieved 6 of 16 under that deadline. B passed 12 of 16 without a deadline. Use E and G for a human comparison of quick performances. Test B on scenes that can tolerate a pause.
+- **Memory.** In the separate controlled test, 47 of 48 answers named the correct detail without naming the alternative or an excluded detail. Both continuations passed all checks in 18 of 24 pairs. A person still needs to judge what the actor did with the information.
+- **Limits.** The reader has 42 complete dialogue pairs. Only 34 pairs have complete dialogue and two usable reviews. Each prompt change was tried on one scene. The three simultaneous checks passed in 23 of 48 base takes and 17 of 48 changed takes. These edits had different goals. Pooling them cannot show that richer instructions always help or hurt.
+
+**Scoring correction, December 21.** The continuity prompt requested one question. Its original checker expected none. Rescoring the stored answers offline changed the format pass count from 1 to 6 out of 12 for that scene and from 69 to 74 out of 96 overall. No replies, times or review scores changed.
 
 ## What makes a useful character
 

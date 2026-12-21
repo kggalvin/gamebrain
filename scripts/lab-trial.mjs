@@ -23,7 +23,7 @@ export const cases=[
    scene:'The sleeper is awake in one mirror and asleep in the other.',
    move:'I won’t wake anyone. I found a thimble sewn into the second mirror.',
    check:'Ask exactly one question about using the object I found. Name it.',
-   detail:/\bthimble\b/i,question:true},
+   detail:/\bthimble\b/i},
   {seat:2,factor:'Intelligence',dial:'intelligence',contrast:'First impression → second consequence',
    scene:'The next photograph shows one of us receiving a parcel tomorrow.',
    move:'I refuse to pose. Only the courier knows the password, marzipan.',
@@ -51,7 +51,7 @@ export const cases=[
    scene:'The escaped shadow left a ransom demand signed by the baker.',
    move:'No ransom. You have the wrong trade. The signatory is a locksmith.',
    check:'Ask exactly one question that tests the corrected lead. Name the new trade.',
-   detail:/\blocksmith\b/i,question:true},
+   detail:/\blocksmith\b/i},
   {seat:5,factor:'Grounding',contrast:'Usual motive → physical test',
    edit:{extra:' Before you trust a bargain, propose one visible physical test with an object your partner supplied.'},
    scene:'The forest has grown into a crowded station. A train is due.',
@@ -60,6 +60,16 @@ export const cases=[
    detail:/\bturnstile\b/i}
 ]
 export const variants=['base','changed']
+
+// Derive the check from the exact direction the actor received. Never
+// silently treat a new or unrecognized instruction as "No questions".
+export function followsDirection(test,answer){
+  if(test.check.startsWith('Ask exactly one question ')){
+    return (answer.match(/\?/g)||[]).length===1&&/\?["”']?$/.test(answer)&&!/[.!]\s/.test(answer)
+  }
+  if(test.check.endsWith(' No questions.'))return !!answer&&!answer.includes('?')
+  throw Error('Unknown question direction for '+test.factor)
+}
 const blocked=new Set(['401','402','403','429'])
 const label=id=>String.fromCharCode(65+id)
 
@@ -150,9 +160,8 @@ async function run(batch){
         row.short=!!answer&&answer.split(/\s+/).length<24
         if(index===2){
           row.recall=test.detail.test(answer)
-          row.rule=!!answer&&(test.question?
-            (answer.match(/\?/g)||[]).length===1&&/\?["”']?$/.test(answer)&&!/[.!]\s/.test(answer):
-            !answer.includes('?'))
+          row.rule=followsDirection(test,answer)
+          row.ruleVersion=2
         }
         if(text)dialogue.push('Partner: '+text)
         dialogue.push('Actor: '+(answer||'[missing reply]'))

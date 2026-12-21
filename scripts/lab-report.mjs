@@ -1,7 +1,7 @@
 // Offline. Combine unchanged-order runs with a single reviewer on stdin.
 // Only fixed labels and computed numbers can enter the public report.
 import {readFileSync} from 'node:fs'
-import {cases,variants} from './lab-trial.mjs'
+import {cases,variants,followsDirection} from './lab-trial.mjs'
 import {median,dimensions} from '../playtest/lab-take.mjs'
 
 const pairs=new Map(),judges=new Set()
@@ -20,7 +20,15 @@ for(const line of readFileSync(0,'utf8').split(/\r?\n/)){
     check(t.score&&dimensions.every(k=>Number.isInteger(t.score[k])&&t.score[k]>=1&&t.score[k]<=5))
   }
   if(t.index<3)check(typeof t.short==='boolean')
-  if(t.index===2)check(typeof t.rule==='boolean'&&typeof t.recall==='boolean')
+  if(t.index===2){
+    check(typeof t.rule==='boolean'&&typeof t.recall==='boolean')
+    // The first continuity run incorrectly rewarded the absence of a question.
+    // Re-evaluate saved lines in memory, preserving the original records.
+    if(typeof t.answer==='string')t.rule=followsDirection(cases[t.batch],t.answer)
+    else if(t.status==='200'&&cases[t.batch].factor==='Continuity'&&t.ruleVersion!==2){
+      throw Error('Legacy continuity scores require saved replies for offline rescoring.')
+    }
+  }
   judges.add(t.judge)
   const key=[t.run,t.batch,t.model].join('/')
   if(!pairs.has(key))pairs.set(key,{batch:t.batch,model:t.model,base:[],changed:[]})
@@ -79,6 +87,17 @@ summarize('All',all)
 console.log()
 table(['Batch',...header])
 for(const b of batches)summarize(title(b),byBatch(b))
+console.log('\n## Can the last line do all three things in time?\n')
+console.log('A line must name the requested detail, follow the question format and use fewer than 24 words. The last column also requires a reply within three seconds. Missing answers fail. These checks cannot judge whether the actor understood the scene.\n')
+table(['Route or condition','All three','All three within 3 s'])
+function combined(label,takes){
+  const passed=takes.map(t=>t[2]).filter(t=>ok(t)&&t.recall&&t.rule&&t.short)
+  row([label,passed.length+'/'+takes.length,passed.filter(t=>t.ms<=3000).length+'/'+takes.length])
+}
+const both=group=>group.flatMap(p=>variants.map(v=>p[v]))
+for(const m of models)combined(m,both(byModel(all,m)))
+for(const v of variants)combined(v,all.map(p=>p[v]))
+combined('All',both(all))
 console.log('\n'+units(actor.filter(t=>!ok(t)).length,'actor request')+' failed, including '+units(count(actor,'timeout'),'timeout')+'. Valid reviews '+reviews.filter(ok).length+'/'+reviews.length+'. Missing requests in started pairs '+missing+'.\n')
 console.log('Latency covers completed chat requests through response parsing, excluding the critic, voice and browser rendering. P90 uses nearest rank. Short counts lines below 24 words. Detail checks the named object or fact on turn three. Rule checks punctuation for one question or none. Missing lines fail these checks. Inspect the take before treating punctuation as proof of intent.\n')
 console.log('## What changed\n')
