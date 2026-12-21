@@ -7,7 +7,8 @@
 <title>Game Deck</title>
 <link rel="icon" href="../graphogram/games/gamebrain.svg?v=2">
 <link rel="stylesheet" href="../graphogram/games/games.css?v=3">
-<link rel="stylesheet" href="./settings.css?v=3">
+<link rel="stylesheet" href="./settings.css?v=4">
+<link rel="stylesheet" href="./devices.css?v=1">
 </head>
 <body>
 <main>
@@ -15,6 +16,7 @@
  <h1><img src="../graphogram/games/gamebrain.svg?v=2" width="64" height="56" alt="">Game Deck</h1>
  <div class="links">
   <a href="./character-lab.html">Character Lab</a>
+  <button id="devices" aria-haspopup="dialog">Devices</button>
   <button id="gateway" title="AI settings">AI</button>
   <a href="./results.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 16V9m7 7V3m7 13v-5" fill="none" stroke="currentColor" stroke-width="2"/></svg>Results</a>
   <button id="surprise" aria-label="Surprise me" title="Surprise me" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h3c5 0 8 12 13 12h4l-3-3m3 3-3 3M2 18h3c1.9 0 3.4-1.6 5-3.7M14 9.5C15.4 7.6 17 6 19 6h3l-3-3m3 3-3 3"/></g></svg><span>Surprise me</span></button>
@@ -484,6 +486,7 @@ filterGames()
 document.querySelector('.tools').hidden = shuffle.hidden = expand.hidden = false
 </script>
 <script type="module" src="../graphogram/games/feedback.js?v=5"></script>
-<script type="module" src="./settings.js?v=12"></script>
+<script type="module" src="./settings.js?v=13"></script>
+<script type="module" src="./devices.js?v=1"></script>
 </body>
 </html>

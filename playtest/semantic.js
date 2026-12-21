@@ -1,5 +1,5 @@
 import {CameraMasks} from '../sherlock-hums/lab/camera-masks.js'
-import {Room} from '../sherlock-hums/lab/room.js?v=3'
+import {Room} from '../sherlock-hums/lab/room.js?v=5'
 import {ask,configured} from './ai.js?v=3'
 import {publicLine} from './interaction.js'
 import {tones,tags,localReading,aiReading,startScore,apply,conduct,stageCue,validFrame} from './semantic-scene.mjs?v=5'

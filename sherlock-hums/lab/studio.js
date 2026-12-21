@@ -1,4 +1,4 @@
-import {Room} from './room.js?v=3'
+import {Room} from './room.js?v=5'
 import {CameraMasks} from './camera-masks.js'
 import {mount,validCard} from './improv.js?v=8'
 

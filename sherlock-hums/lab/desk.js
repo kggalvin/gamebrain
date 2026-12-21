@@ -2,7 +2,7 @@ import {stylePlate} from './identities.js?v=307e5605548a'
 import {acts,countIn,parts,book,role,verbs,words,clamp,fresh,visible,tick,action,instruction} from './repertoire.mjs?v=4'
 import {plate,clearCuts} from './plates.js?v=6'
 import {Tracker,safe} from './tracking.js?v=5'
-import {Room} from './room.js?v=3'
+import {Room} from './room.js?v=5'
 import {CameraMasks} from './camera-masks.js'
 import {mount,validCard} from './improv.js?v=8'
 const masks=new CameraMasks()

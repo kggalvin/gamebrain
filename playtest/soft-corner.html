@@ -6,8 +6,9 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#e0e4e2">
 <title>Soft Corner · Game Deck</title>
+<link rel="icon" href="../graphogram/games/gamebrain.svg" type="image/svg+xml">
 <link rel="stylesheet" href="./experiments/stage.css?v=1">
-<script type="module" src="./experiments/stage.js?v=1"></script>
+<script type="module" src="./experiments/stage.js?v=2"></script>
 <script type="module" src="../graphogram/games/feedback.js?v=5"></script>
 </head>
 <body data-game="soft-corner" data-collection="atelier" style="--paper:#e0e4e2;--ink:#122838;--accent:#be4229">
@@ -15,8 +16,8 @@
  <a href="./">← Game Deck</a>
  <div class="tools">
   <span id="room">Solo</span>
-  <button id="join">Join</button>
-  <button id="invite">Invite</button>
+  <button id="join" disabled>Join</button>
+  <button id="invite" disabled>Invite</button>
   <button id="copy" hidden>Copy link</button>
   <button id="leave" hidden>Leave</button>
   <button data-rate="soft-corner" aria-label="Rate Soft Corner" aria-haspopup="dialog">☆ Rate</button>
@@ -36,18 +37,18 @@
   <h1>Soft Corner</h1>
   <p id="rules">Take turns tapping halfway between the black dot and the red seal. The dot lands as far past the crease as it started behind it. A miss leaves the next fold to your partner.</p>
   <div class="row" id="launch">
-   <button id="start">Start</button>
-   <select id="bots" aria-label="Solo computer players"><option value="1">1 bot</option><option value="2">2 bots</option><option value="3">3 bots</option><option value="4">4 bots</option><option value="5">5 bots</option><option value="6">6 bots</option><option value="7">7 bots</option></select>
+   <button id="start" disabled>Loading…</button>
+   <select id="bots" disabled aria-label="Solo computer players"><option value="1">1 bot</option><option value="2">2 bots</option><option value="3">3 bots</option><option value="4">4 bots</option><option value="5">5 bots</option><option value="6">6 bots</option><option value="7">7 bots</option></select>
    <span id="waiting" hidden></span>
   </div>
   <div id="notice" role="status"></div>
   <div id="crew"></div>
   <div id="sensors">
-   <button id="cam" aria-pressed="false">Camera off</button>
-   <button id="mic" aria-pressed="false">Mic off</button>
-   <button id="color">Color</button>
+   <button id="cam" disabled aria-pressed="false">Camera off</button>
+   <button id="mic" disabled aria-pressed="false">Mic off</button>
+   <button id="color" disabled>Color</button>
    <button id="body" hidden aria-pressed="false">Use body</button>
-   <button id="tones">Tones on</button>
+   <button id="tones" disabled>Tones on</button>
    <button id="listen" hidden>Enable audio</button>
   </div>
   <p id="crop" hidden>Fixed crop. Some background may show.</p>

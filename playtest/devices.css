@@ -1,0 +1,33 @@
+#devices:hover,#refreshDevices:hover{text-decoration:underline;text-underline-offset:4px}
+#devicePicker .deviceRow{
+ display:grid;
+ grid-template-columns:minmax(0,1fr) 110px;
+ align-items:center;
+ gap:8px 10px;
+ margin:20px 0;
+}
+#devicePicker label{grid-column:1/-1;display:block;border:none;background:none;font-weight:600}
+#devicePicker select,#devicePicker .deviceRow button{
+ min-width:0;width:100%;height:42px;
+ border:1px solid #bbb;border-radius:6px;padding:0 10px;
+ background:var(--paper,#fff);color:inherit;
+}
+#devicePicker select{appearance:auto;font-size:16px;text-overflow:ellipsis}
+#devicePicker .deviceRow button{justify-content:center;font-size:14px;padding:0 4px}
+#devicePicker .deviceRow button:hover:enabled{background:#f3f3f3}
+#devicePicker button:disabled{opacity:.55;cursor:default}
+#devicePicker :is(meter,video,small){grid-column:1/-1}
+#devicePicker small{font-size:14px;color:#505050;overflow-wrap:anywhere}
+#devicePicker small:empty{display:none}
+#micLevel{width:100%;height:20px}
+#cameraPreview{
+ display:block;width:100%;aspect-ratio:16/9;max-height:32dvh;
+ object-fit:contain;background:#171717;border-radius:6px;transform:scaleX(-1);
+}
+@media(max-width:380px){
+ #devicePicker .deviceRow{grid-template-columns:minmax(0,1fr) 98px;column-gap:6px}
+}
+@media(max-width:760px){
+ header:has(#devices){flex-wrap:wrap;gap:6px}
+ header:has(#devices) .links{width:100%;gap:8px;justify-content:space-between;flex-wrap:wrap}
+}

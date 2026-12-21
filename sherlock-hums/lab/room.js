@@ -1,4 +1,4 @@
-import {Mesh} from '../mesh.js?v=f5655ce48ba6'
+import {Mesh} from '../mesh.js?v=inputs1'
 const iceServers=[{urls:'stun:stun.l.google.com:19302'}]
 const makeCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(3)),i=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[i%24]).join('')
 const validId=id=>typeof id==='string'&&/^\d{1,10}-\d{1,10}$/.test(id)

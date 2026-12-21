@@ -1,6 +1,6 @@
 // The same peer broker as Sherlock. A distinct namespace keeps the two
 // room types separate. No video or gesture data until the host admits a guest.
-import {Mesh} from './mesh.js?v=a917fab9926d'
+import {Mesh} from './mesh.js?v=inputs1'
 import {validHands,validRule} from './routes.mjs?v=307e5605548a'
 import {valid} from './strings.mjs?v=307e5605548a'
 const iceServers=[{urls:'stun:stun.l.google.com:19302'}]

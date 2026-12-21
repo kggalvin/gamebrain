@@ -1,4 +1,4 @@
-import {Room} from '../../sherlock-hums/lab/room.js?v=4'
+import {Room} from '../../sherlock-hums/lab/room.js?v=5'
 import {CameraMasks} from '../../sherlock-hums/lab/camera-masks.js'
 import {round,hz,clamp,controls} from './round.mjs'
 
@@ -6,7 +6,15 @@ const $=id=>document.getElementById(id)
 const say=(id,txt)=>{if($(id).textContent!==txt)$(id).textContent=txt}
 const pressed=(el,on)=>el.setAttribute('aria-pressed',String(on))
 const board=$('board'),ctx=board.getContext('2d',{alpha:false})
-const game=(await import('./'+document.body.dataset.collection+'/index.mjs')).default.find(g=>g.id===document.body.dataset.game)
+let game
+try{
+ const collection=await import('./'+document.body.dataset.collection+'/index.mjs')
+ game=collection.default.find(g=>g.id===document.body.dataset.game)
+}catch(error){
+ say('start','Failed to load')
+ say('notice','Check your connection and reload the page.')
+ throw error
+}
 const seats=new Map()
 let room,session,frame,connected=false,opening=false,phase='ready',watch=false,me=0
 let color=true,audio,sound=true,body=false,bots=game.bots??1,active=false
@@ -265,6 +273,7 @@ $('start').onclick=()=>{
  unlock();reset(true);board.focus({preventScroll:true})
 }
 init()
+for(const id of ['start','cam','mic','invite','join','bots','color','tones'])$(id).disabled=false
 const code=new URLSearchParams(location.search).get('join')
 if(/^[A-Z]{3}$/.test(code||'')){
  $('code').value=code;$('door').showModal();history.replaceState(null,'',location.pathname)

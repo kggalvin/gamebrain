@@ -36,4 +36,4 @@ thead .rating{width:148px}
 @media(max-width:380px){.game th{font-size:18px}.game .picture{width:55px}.game a,.game .players{padding-left:62px}.game a::before{display:none}.game .rating{padding-right:0}}
 @media print{.entryControls,dialog{display:none}}
 
-@media(max-width:660px){header:has(.links){flex-wrap:wrap;gap:6px;padding:14px 0 6px}.links{width:100%;justify-content:space-between}}
+@media(max-width:840px){header:has(.links){flex-wrap:wrap;gap:6px;padding:14px 0 6px}.links{width:100%;justify-content:space-between}}

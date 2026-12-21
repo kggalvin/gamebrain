@@ -1,5 +1,5 @@
 import {call,disconnect} from './transport.js'
-import {Mesh} from './mesh.js'
+import {Mesh} from './mesh.js?v=inputs1'
 import {StageCameras,portraitFeed} from './stage-camera.js'
 import {handFeed} from './hands.js'
 import {ShapeRound} from './shape-player.js?v=faed8c22e8e0'

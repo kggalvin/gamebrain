@@ -1,6 +1,7 @@
 # Game Deck
 
 Game Brain is the shared engine for rooms, media, AI interactions and playtests. Game Deck is its lobby.
+Choose **Devices** to test a microphone or camera and save the inputs in this browser. If a name is missing, run the corresponding test and allow access. Each game uses the saved device the next time you enable it. A missing device leaves that input off until you choose another or restore Browser default.
 
 [Game Deck](https://kggalvin.github.io/gamebrain/playtest/) has 43 games. Open **outta body** to try another 12 camera experiments. Use a gear for instructions, the technology behind a game, ideas for a next test and results.
 

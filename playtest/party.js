@@ -1,5 +1,5 @@
 import {CameraMasks} from '../sherlock-hums/lab/camera-masks.js'
-import {Room} from '../sherlock-hums/lab/room.js?v=3'
+import {Room} from '../sherlock-hums/lab/room.js?v=5'
 import {newShow,view,roster,apply,expire,changeDeck} from './party-rounds.js'
 
 export const $ = id => document.getElementById(id)

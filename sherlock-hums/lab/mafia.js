@@ -1,4 +1,4 @@
-import {Room} from './room.js?v=3'
+import {Room} from './room.js?v=5'
 import {CameraMasks} from './camera-masks.js'
 import {act,deal,departed,tick,view} from './mafia.mjs?v=2'
 
