@@ -1,6 +1,5 @@
 import {machine,discharge} from './mechanical.js?v=f5655ce48ba6'
-import {follow,perch} from './shoulder-fit.mjs?v=3575b7ef4bb2'
-import {Cutouts} from '../graphogram/cutout.js?v=995bac9b348a'
+import {follow,perch} from './shoulder-fit.mjs?v=mask1'
 const etched=typeof document!=='undefined'&&document.documentElement.hasAttribute('data-wire')
 // Six paper familiars. All coordinates are relative to the stage, including
 // the flight between the video crop and the tiny meeting in the middle.
@@ -168,24 +167,10 @@ export class ShoulderCast{
    m.track=track
    m.pose=null
    if(m.box)this.position(m)
-   if(this.matted)return
-   // Original, unmasked rooms only. Sample the already playing videos with
-   // one shared segmenter, without changing what the call sends or displays.
-   this.raw?.remove(screen.id)
-   if(!track)return
-   this.raw??=new Cutouts(null,(canvas,state)=>{
-     const seat=this.members.get(canvas.dataset.id)?.screen
-     seat?.onMatte?.(state==='active'?canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height):null)
-   })
-   const canvas=document.createElement('canvas')
-   canvas.dataset.id=screen.id
-   canvas.getContext('2d',{willReadFrequently:true})
-   this.raw.bind(screen.id,screen.film,canvas)
  }
  remove(id){
    const entry=this.members.get(id)
    if(entry)entry.screen.onMatte=null
-   this.raw?.remove(id)
    entry?.effect?.cancel()
    entry?.flight?.cancel()
    entry?.spot.remove();entry?.head.remove()
@@ -196,7 +181,6 @@ export class ShoulderCast{
    const cast=s.show?.shoulder&&s.show.partners
    if(!cast?.length){this.close();return}
    if(!this.grid){
-     this.matted=!!s.props
      this.grid=grid
      this.stage=el('div','shoulderHuddle',grid)
      this.stage.innerHTML='<div class="huddleDisc"></div><div class="huddleEye">'+huddleArt()+'<b>AI HUDDLE</b></div>'
@@ -284,10 +268,7 @@ export class ShoulderCast{
    const offset=etched?Math.max(d*.495,video?w*.225:w*.57-h*.245):Math.max(d*.54,w*(video?.19:.20))
    let x=left?offset:w-offset
    let y=etched?h*(video?.81:.78)-d*.40:Math.min(h-d*.53,h*(video?.688:.635))
-   if(m.pose){
-     const v=m.screen.film,aspect=this.matted?1:(v.videoWidth/v.videoHeight||1)
-     ;[x,y,d]=perch(m.pose,left,m.self,w,h,d,etched,aspect)
-   }
+   if(m.pose)[x,y,d]=perch(m.pose,left,m.self,w,h,d,etched)
    place(m.spot,x,y,d)
    if(m.flight&&!this.away)place(m.head,dx+x,dy+y,d)
    return [x,y,d]
@@ -329,7 +310,6 @@ export class ShoulderCast{
  close(){
    if(!this.grid)return
    this.observer.disconnect()
-   this.raw?.close();this.raw=null
    this.grid.classList.remove('shPaused')
    clearTimeout(this.retire)
    for(const id of this.members.keys())this.remove(id)

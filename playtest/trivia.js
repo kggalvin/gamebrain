@@ -1,4 +1,4 @@
-import {mount,$,text} from './party.js'
+import {mount,$,text} from './party.js?v=matte1'
 import {questions} from './trivia-deck.js?v=cast1'
 import {freshLine} from './fresh.js'
 

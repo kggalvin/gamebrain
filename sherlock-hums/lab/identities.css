@@ -283,8 +283,8 @@ body[data-game="11"]{
 #people{margin:.5rem 0 0;padding:.5rem 0 0;gap:.5rem}
 #people:has(.actor:only-child video.empty),#signal:empty,#tracking:empty,#takes:empty,#memory:empty{display:none}
 #people .actor{position:relative;flex:0 1 auto;max-width:100%}
-#people .actor video:not(.empty){width:clamp(108px,11vw,180px);height:auto;max-height:128px;object-fit:contain;background:var(--ink)}
-#people .actor:only-child video:not(.empty){width:clamp(158px,17vw,230px)}
+#people .actor .cameraCutout{width:clamp(108px,11vw,180px);height:auto;max-height:128px;object-fit:contain}
+#people .actor:only-child .cameraCutout{width:clamp(158px,17vw,230px)}
 #people .actor:has(video:not(.empty)) span{position:absolute;left:0;bottom:0;pointer-events:none;background:var(--ink);color:var(--paper);font-size:.69rem;padding:.1rem .3rem}
 #memory{display:block;font:.8rem/1.2 DM,sans-serif;margin-top:.5em}
 #printShop{margin-top:.6rem}
@@ -303,7 +303,7 @@ body[data-game="11"]{
   #devices .status{font-size:.92rem}
   #people{flex-wrap:nowrap;overflow-x:auto;margin:.28rem 0;padding:.28rem 0;border-top:none}
   #people .actor{flex:none}
-  #people .actor video:not(.empty),#people .actor:only-child video:not(.empty){width:clamp(112px,36vw,152px);max-height:98px}
+  #people .actor .cameraCutout,#people .actor:only-child .cameraCutout{width:clamp(112px,36vw,152px);max-height:98px}
   #memory{font-size:.78rem}
   #printShop{margin-top:.4rem}
   #catalog .edition{margin:1rem 0}

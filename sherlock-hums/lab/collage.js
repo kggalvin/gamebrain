@@ -179,9 +179,9 @@ export function spread(g,id,look,paper,videos,grade,owner){
  const night=look==='night'
  const wash=[0,1,2,11].includes(id)?null:paper
  g.drawImage(sheet(id,night,wash),0,0)
- const roll=videos.filter(v=>v?.readyState>=2&&v.videoWidth&&v.srcObject?.getVideoTracks().length)
+ const roll=videos.filter(Boolean)
  if(!roll.length)return
- // The outer edge takes a live offcut. Full, uncropped feeds stay below the score.
+ // The outer edge takes a live offcut. Clip the square without stretching the person.
  const left=night||id%2===1,x=left?103:902,y=left?131:109
  const video=roll[owner%roll.length]
  g.save()
@@ -190,7 +190,7 @@ export function spread(g,id,look,paper,videos,grade,owner){
  paste(g,strip,night?indigo:cream,night?mint:cream,()=>{
    g.scale(-1,1)
    g.filter=grade
-   g.drawImage(video,-136,-86,272,172)
+   g.drawImage(video,-136,-136,272,272)
    g.filter='none'
    g.globalCompositeOperation='multiply'
    g.fillStyle=night?mint:spot[id];g.fillRect(-124,-84,252,169)

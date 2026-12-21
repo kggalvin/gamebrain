@@ -1,6 +1,8 @@
 import {Room} from './room.js?v=3'
+import {CameraMasks} from './camera-masks.js'
 import {mount,validCard} from './improv.js?v=8'
 
+const masks=new CameraMasks()
 const $=id=>document.getElementById(id)
 const tiles=new Map()
 let room,state,revision=0,mediaError
@@ -34,7 +36,7 @@ function tile(id){
  if(tiles.has(id))return tiles.get(id)
  const el=document.createElement('figure'),cap=document.createElement('figcaption'),video=document.createElement('video')
  video.muted=id===room.id;video.autoplay=true;video.playsInline=true
- el.append(video,cap)
+ el.append(video,masks.sync(video),cap)
  const person={el,cap,video}
  tiles.set(id,person)
  return person
@@ -42,6 +44,7 @@ function tile(id){
 function stream(id,src){
  const {video,el}=tile(id)
  video.srcObject=src
+ masks.sync(video)
  el.classList.toggle('live',!!src?.getVideoTracks().length)
  if(src)video.play().catch(()=>{$('listen').hidden=false})
 }
@@ -49,7 +52,7 @@ function roster(ids){
  course.roster(ids)
  for(const [id,{el,video}] of tiles){
    if(ids.includes(id))continue
-   video.srcObject=null;el.remove();tiles.delete(id)
+   masks.remove(video);video.srcObject=null;el.remove();tiles.delete(id)
  }
  ids.forEach((id,i)=>{
    const {el,cap}=tile(id)
@@ -103,10 +106,12 @@ function setup(){
      controls(false)
      $('listen').hidden=true
      course.resetModel()
+     masks.close()
      setup()
      notice(reason)
    }
- },'gamebrain-improv-v1')
+ },'gamebrain-improv-v2')
+ masks.install(room)
  roster(room.ids)
 }
 
@@ -155,5 +160,5 @@ if(invited){
  $('door').showModal()
  history.replaceState(null,'',location.pathname)
 }
-window.onpagehide=()=>{room.close();course.close()}
+window.onpagehide=()=>{room.close();masks.close();course.close()}
 window.onpageshow=e=>{if(e.persisted)location.reload()}

@@ -1,9 +1,11 @@
 import {stylePlate} from './identities.js?v=307e5605548a'
 import {acts,countIn,parts,book,role,verbs,words,clamp,fresh,visible,tick,action,instruction} from './repertoire.mjs?v=4'
-import {plate,clearCuts} from './plates.js?v=5'
-import {Tracker,safe} from './tracking.js?v=4'
+import {plate,clearCuts} from './plates.js?v=6'
+import {Tracker,safe} from './tracking.js?v=5'
 import {Room} from './room.js?v=3'
+import {CameraMasks} from './camera-masks.js'
 import {mount,validCard} from './improv.js?v=8'
+const masks=new CameraMasks()
 const $=id=>document.getElementById(id)
 const people=$('people'),panel=people.parentElement
 const invitation=new URLSearchParams(location.search).get('join')
@@ -13,7 +15,10 @@ let state=null,room,tracker,live,pad=initial(),manualUntil=0,trackValue,course,r
 let last=0,transmitted=0,audio,beat=-1,event=-1,sung=-1,painted=-1
 const me=()=>room.ids.indexOf(room.id)
 const inputs=()=>room.ids.map(id=>signals.get(id)||initial())
-const videos=()=>room.ids.map(id=>media.get(id)?.video)
+const videos=()=>room.ids.map(id=>{
+ const canvas=media.get(id)?.canvas
+ return canvas?.hidden?null:canvas
+})
 const tell=t=>$('signal').textContent=t
 const active=(id,v)=>$(id).setAttribute('aria-pressed',v)
 const set=(el,msg)=>{if(el.textContent!==msg)el.textContent=msg}
@@ -49,9 +54,8 @@ function reconnect(){
  const status=$('tracking')
  set(status,live?'Camera on':'')
  if(!kind||kind==='none')return
- const video=media.get(room.id)?.video
  try{
-   tracker=new Tracker(video,kind,(v,msg)=>{
+   tracker=new Tracker(room.mesh.camera.source,kind,(v,msg)=>{
      trackValue=v
      set(status,msg)
    })
@@ -61,16 +65,16 @@ function person(id){
  if(media.has(id))return media.get(id)
  const el=document.createElement('div'),video=document.createElement('video'),cap=document.createElement('span')
  el.className='actor';video.className='empty';video.playsInline=true;video.autoplay=true;video.muted=id===room.id
- video.addEventListener('loadedmetadata',()=>video.style.aspectRatio=video.videoWidth+'/'+video.videoHeight)
- el.append(video,cap);$('people').append(el)
- const a={el,video,cap};media.set(id,a);return a
+ const canvas=masks.sync(video)
+ el.append(video,canvas,cap);$('people').append(el)
+ const a={el,video,canvas,cap};media.set(id,a);return a
 }
 function roster(ids){
  course?.roster(ids)
- for(const [id,a] of media)if(!ids.includes(id)){a.video.srcObject=null;a.el.remove();media.delete(id);signals.delete(id)}
+ for(const [id,a] of media)if(!ids.includes(id)){masks.remove(a.video);a.video.srcObject=null;a.el.remove();media.delete(id);signals.delete(id)}
  ids.forEach((id,i)=>{
    const a=person(id);a.cap.textContent=(i+1)+(room.id===id?' · You':'')
-   a.video.setAttribute('aria-label',a.cap.textContent+' camera')
+   a.canvas.setAttribute('aria-label',a.cap.textContent+' camera')
    if($('people').children[i]!==a.el)$('people').insertBefore(a.el,$('people').children[i]||null)
  })
  $('network').textContent=ids.length===1?'Solo · 1–5 players':ids.length+' / 5 · '+room.code
@@ -82,7 +86,8 @@ function setup(){
      const {video}=person(id)
      video.srcObject=stream;const cam=!!stream?.getVideoTracks().length
      video.classList.toggle('empty',!cam)
-     if(stream)video.play().catch(()=>{if(video.srcObject===stream)video.controls=true})
+     masks.sync(video)
+     if(stream)playFeed(video)
      if(id===room.id&&cam!==live){
        live=cam;reconnect()
        if(!cam){pad=initial();signals.set(id,pad)}
@@ -121,12 +126,13 @@ function setup(){
      }
    },
    end(reason){
-     live=false;tracker?.close();tracker=null
+     live=false;tracker?.close();tracker=null;masks.close();$('listen').hidden=true
      $('copy').hidden=$('leave').hidden=true;$('join').hidden=$('invite').hidden=false
      const game=state?.game
      state=null;signals.clear();setup();choose(game??null);$('network').textContent=reason
    }
- })
+ },'little-anatomy-v2')
+ masks.install(room)
  roster(room.ids)
 }
 setup()
@@ -146,6 +152,15 @@ $('copy').onclick=async()=>{
  try{await navigator.clipboard.writeText(url.href);$('network').textContent='Room link copied'}catch{$('network').textContent='Share '+room.code}
 }
 $('leave').onclick=()=>room.close('Left room · camera and mic off')
+function playFeed(video){
+ video.play().catch(e=>{
+   if(e.name!=='AbortError'&&video.isConnected&&video.srcObject)$('listen').hidden=false
+ })
+}
+$('listen').onclick=()=>{
+ $('listen').hidden=true
+ for(const {video} of media.values())if(video.srcObject)playFeed(video)
+}
 $('cam').onclick=()=>room.mesh.toggleCam()
 $('mic').onclick=()=>room.mesh.toggleMic()
 function dispatch(type,value,index=me()){
@@ -217,7 +232,7 @@ function show(s){
  if(people.parentElement!==parent){
    if(s)panel.insertBefore(people,$('memory'))
    else parent.prepend(people)
-   for(const {video} of media.values())if(video.srcObject)video.play().catch(()=>{video.controls=true})
+   for(const {video} of media.values())if(video.srcObject)playFeed(video)
  }
  history.replaceState(null,'',location.pathname+(s?'#'+book[s.game].id:''))
  document.title=(s?book[s.game].name+' · ':'')+'outta body · Game Deck'
@@ -358,7 +373,7 @@ window.addEventListener('hashchange',()=>{
  if(room.host&&game!==-1&&state?.game!==game)choose(game)
 })
 if(/^[A-Z]{3}$/.test(invitation||'')){$('door').querySelector('input').value=invitation;$('door').showModal()}
-window.onpagehide=()=>{clearCuts();room.close();tracker?.close();course?.close();audio?.close()}
+window.onpagehide=()=>{clearCuts();room.close();masks.close();tracker?.close();course?.close();audio?.close()}
 window.onpageshow=e=>{if(e.persisted)location.reload()}
 window.onblur=()=>held.clear()
 requestAnimationFrame(frame)

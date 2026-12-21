@@ -1,12 +1,18 @@
 export class Tracker{
- constructor(video,kind,callback){
+ constructor(track,kind,callback){
    this.kind=kind
    this.worker=new Worker(new URL('./vision.js',import.meta.url))
+   // Track the owner's original square, including fingertips outside the
+   // person mask. This private preview never leaves the device.
+   const video=this.video=document.createElement('video')
+   video.muted=video.playsInline=true
+   video.srcObject=new MediaStream([track])
    this.active=true
    const failed=()=>{
      if(!this.active)return
      this.close();callback(null,'Tracking unavailable · use manual controls')
    }
+   video.play().catch(failed)
    this.worker.onerror=failed
    this.worker.onmessage=e=>{
      if(!this.active)return
@@ -20,14 +26,14 @@ export class Tracker{
      const w=video.videoWidth,h=video.videoHeight,n=Math.min(w,h)
      if(!n||video.readyState<2||document.hidden){this.timer=setTimeout(run,130);return}
      try{
-       const frame=await createImageBitmap(video,(w-n)/2,(h-n)/2,n,n,{resizeWidth:384,resizeHeight:384})
+       const frame=await createImageBitmap(video,(w-n)/2,(h-n)*.35,n,n,{resizeWidth:384,resizeHeight:384})
        if(!this.active)return frame.close()
        this.worker.postMessage({frame,kind},[frame])
      }catch{failed()}
    }
    callback(null,'Loading '+kind+' tracker…');run()
  }
- close(){this.active=false;clearTimeout(this.timer);this.worker.terminate()}
+ close(){this.active=false;clearTimeout(this.timer);this.worker.terminate();this.video.srcObject=null}
 }
 const point=p=>Array.isArray(p)&&p.length===2&&p.every(x=>Number.isFinite(x)&&x>=0&&x<=1)
 export function safe(v){

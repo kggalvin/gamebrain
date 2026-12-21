@@ -1,3 +1,4 @@
+import {CameraMasks} from '../sherlock-hums/lab/camera-masks.js'
 import {Room} from '../sherlock-hums/lab/room.js?v=3'
 import {ask,configured} from './ai.js?v=3'
 import {publicLine} from './interaction.js'
@@ -290,6 +291,7 @@ function draw(tile){
 const resize=new ResizeObserver(list=>{
   for(const entry of list)draw(people.get(entry.target.dataset.id))
 })
+const masks=new CameraMasks()
 function person(id){
   if(people.has(id))return people.get(id)
   const el=document.createElement('figure'),video=document.createElement('video')
@@ -310,11 +312,13 @@ function stream(id,source){
   tile.el.classList.toggle('live',!!source?.getVideoTracks().length)
   draw(tile)
   if(source)tile.video.play().catch(()=>{if(tile.video.srcObject)$('listen').hidden=false})
+  tile.caption.before(masks.sync(tile.video))
 }
 function roster(ids){
   for(const [id,tile] of people){
     if(ids.includes(id))continue
     resize.unobserve(tile.el)
+    masks.remove(tile.video)
     tile.video.srcObject=null
     tile.el.remove()
     people.delete(id)
@@ -369,6 +373,7 @@ function setup(){
       notice('')
     },
     end(reason){
+      masks.close()
       stopSpeech()
       $('listen').hidden=true
       $('words').value=''
@@ -377,7 +382,8 @@ function setup(){
       setup()
       notice(reason)
     }
-  },'gamebrain-semantic-v1')
+  },'gamebrain-semantic-v2')
+  masks.install(room)
   roster(room.ids)
   render(validFrame(score))
   roomControls()
@@ -412,5 +418,5 @@ if(/^[A-Z]{3}$/.test(code||'')){
   $('door').showModal()
   history.replaceState(null,'',location.pathname)
 }
-window.onpagehide=()=>{stopSpeech();invalidate();room.close();resize.disconnect();music.close()}
+window.onpagehide=()=>{stopSpeech();invalidate();room.close();masks.close();resize.disconnect();music.close()}
 window.onpageshow=e=>{if(e.persisted)location.reload()}

@@ -1,3 +1,4 @@
+import {CameraMasks} from '../sherlock-hums/lab/camera-masks.js'
 import {Room} from '../sherlock-hums/lab/room.js?v=3'
 import {newShow,view,roster,apply,expire,changeDeck} from './party-rounds.js'
 
@@ -12,7 +13,7 @@ const clock=()=>performance.now()
 // camera, mic or network until the player asks for them.
 export function mount({mode,deck,render,afterReveal}) {
   let room,game,state,deadline,connecting,connected,previousReveal=0,mediaError
-  const tiles=new Map()
+  const tiles=new Map(),masks=new CameraMasks()
   function person(id) {
     if (tiles.has(id)) return tiles.get(id)
     const figure=document.createElement('figure')
@@ -20,12 +21,14 @@ export function mount({mode,deck,render,afterReveal}) {
     const caption=document.createElement('figcaption')
     video.autoplay=video.playsInline=true
     video.muted=id===room.id
+    figure.classList.toggle('self',video.muted)
     figure.append(video,caption)
     tiles.set(id,{figure,video,caption})
     return tiles.get(id)
   }
   function arrange(ids) {
     for (const [id,{figure,video}] of tiles) if (!ids.includes(id)) {
+      masks.remove(video)
       video.srcObject=null
       figure.remove()
       tiles.delete(id)
@@ -42,6 +45,7 @@ export function mount({mode,deck,render,afterReveal}) {
     video.srcObject=source
     figure.classList.toggle('live',!!source?.getVideoTracks().length)
     if (source) video.play().catch(()=>{ if (!video.muted&&video.srcObject) $('listen').hidden=false })
+    video.after(masks.sync(video))
   }
   function timer() {
     const left=state.phase==='playing'?Math.ceil(Math.max(0,deadline-clock())/1000):0
@@ -130,11 +134,13 @@ export function mount({mode,deck,render,afterReveal}) {
             room.ids.every((id,i)=>id===data.seats[i].id)) show(data)
       },
       end(reason) {
+        masks.close()
         $('listen').hidden=true
         setup()
         notice(reason)
       }
-    },'gamebrain-'+mode+'-v1')
+    },'gamebrain-'+mode+'-v2')
+    masks.install(room)
     game=newShow(mode,room.id,deck)
     arrange(room.ids)
     controls()
@@ -186,7 +192,7 @@ export function mount({mode,deck,render,afterReveal}) {
     if (room.host&&expire(game,clock())) broadcast()
     else if (state.phase==='playing') timer()
   },150)
-  window.addEventListener('pagehide',()=>room.close())
+  window.addEventListener('pagehide',()=>{room.close();masks.close()})
   window.addEventListener('pageshow',e=>{if (e.persisted) location.reload()})
   return {
     replaceDeck(list) {

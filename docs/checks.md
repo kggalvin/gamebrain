@@ -11,7 +11,7 @@ These checks used Chrome with simulated media on 20 December 2026. They are sepa
 | Improv Studio | Tested the exercise library, scripted and people-only modes, camera toggling and sending a guest reply at desktop and mobile widths. |
 | Marionettes | Two browser contexts tracked two hands each. Verified 5, 10, 15 and 20 strings, all 14 puppet choices, silent video and no mic requests. |
 | Sticky Fingers | Eight Chrome windows joined via PeerJS, synchronized 16 paper hands and 40 strings, changed a custom pair and recovered after a departure. Separate WebRTC loopback used eight simulated cameras and mics. Also checked solo two-hand and one-hand photo inputs and phone widths. No physical eight-device test. |
-| Published cameras | The previous release received moving frames in the 17 camera games on GitHub Pages. Witches Brew opened externally and does not use a camera. |
+| Published cameras | The previous release received moving frames in 18 camera games on GitHub Pages. The masking revision passed the 18-game local run. Witches Brew opened externally and does not use a camera. |
 | outta body | Changed among all 12 experiments with the same live camera, at desktop and phone widths. Tested denied access, manual controls, retry and two feeds in a room. The two-feed check used a local signaling stand-in. |
 | Exquisite Assembly | Blocked the face model, used the center crop and completed the five timed prints, movement, actions and reset. |
 | Ant Farm | Linked two Chrome contexts through PeerJS. A synthetic mic faded from silence to full level near a crossing. A note reached the other player. Tried turning, adding stand-ins and leaving. |

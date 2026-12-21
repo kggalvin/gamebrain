@@ -54,11 +54,8 @@ figure{position:relative;overflow:hidden;background:radial-gradient(circle at 50
 figcaption{position:absolute;bottom:10px;left:12px;padding:3px 7px;background:#0505197a;font-size:12px}
 video,canvas{position:absolute;width:100%;height:100%;inset:0}
 canvas{color:var(--line)}
-video{opacity:0;object-fit:cover}
-figure.live video{opacity:1}
-figure.self video{transform:scaleX(-1)}
-#people.mono video{filter:grayscale(1)}
-figure.live canvas{visibility:hidden}
+video{opacity:0}
+figure.live canvas:not(.cameraCutout){visibility:hidden}
 nav{flex-wrap:wrap;gap:7px}
 #score{display:flex;flex-direction:column}
 #score .bar{margin-bottom:18px}
@@ -182,3 +179,8 @@ footer button{flex-shrink:0}
  dd{font-size:clamp(16px,4.2vw,34px)}
  #mark{display:none}
 }
+
+.cameraCutout{object-fit:contain;object-position:center bottom}
+.self .cameraCutout{transform:scaleX(-1)}
+.mono .cameraCutout{filter:grayscale(1)}
+figure:has([data-matte=fallback])::after{content:'Crop · background may show';position:absolute;left:0;top:0;padding:3px 6px;color:white;background:#111b;font:12px/1.4 sans-serif}

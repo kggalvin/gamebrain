@@ -48,7 +48,7 @@ test('Ignore an isolated hand. Hold briefly on mask loss and recover without sta
  near(follow(normal,shifted,450).right.x,shoulders(shifted).right.x)
 })
 
-test('Local and remote cameras agree on the physical shoulder through mirroring, resizing and cropping',()=>{
+test('Local and remote cameras agree on the physical shoulder through mirroring and landscape or portrait resizing',()=>{
  const pose=shoulders(mask({cx:.42,tilt:-.18}))
  const [x,y,d]=perch(pose,false,true,300,300,94,true)
  const [rx,ry,rd]=perch(pose,true,false,150,150,47,true)
@@ -56,9 +56,12 @@ test('Local and remote cameras agree on the physical shoulder through mirroring,
  near(y,ry*2)
  near(d,rd*2)
  near((y+d*.36)/300,pose.left.y)
- const [wideX,wideY,wideD]=perch(pose,true,false,300,200,94,false,2)
+ const [wideX,wideY,wideD]=perch(pose,true,false,300,200,94,false)
  near(wideX,150+(pose.left.x-.5)*200)
  near(wideY+.29*wideD,pose.left.y*200)
+ const [tallX,tallY,tallD]=perch(pose,true,false,200,300,94,false)
+ near(tallX,pose.left.x*200)
+ near(tallY+.29*tallD,100+pose.left.y*200)
 })
 
 test('Each player can move only their own creature without changing the round',()=>{

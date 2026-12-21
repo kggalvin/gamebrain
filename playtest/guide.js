@@ -1,7 +1,7 @@
 // Keep instructions usable before camera permission, a model download or a second player.
 const guide = (steps,tech,ideas) => ({steps,tech,ideas})
 const gateway = 'Optional AI uses a configured LiteLLM gateway. Any chat model available to the server key may receive the request.'
-const lab = 'One to five players over PeerJS and WebRTC. Camera and mic are optional. Camera shares the full frame.'
+const lab = 'One to five players over PeerJS and WebRTC. Camera and mic are optional. The camera shares a masked portrait. When detection fails, a fixed crop can show background.'
 const face = 'MediaPipe Face Landmarker runs in the browser. Manual controls work without it.'
 const hand = 'MediaPipe Hand Landmarker tracks a fingertip locally. A pointer works too.'
 const stage = 'The host runs the rules. PeerJS and WebRTC carry the room, with optional camera and mic.'

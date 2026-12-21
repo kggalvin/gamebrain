@@ -93,14 +93,12 @@ export function follow(previous,frame,now){
  return next
 }
 
-// Project the square portrait back through the displayed video crop. The
-// original edition uses object-fit:cover. The parlour shows the whole matte.
-export function perch(pose,left,self,w,h,diameter,wire,aspect=1){
+// Match the square portrait's object-fit:contain, object-position:center bottom.
+export function perch(pose,left,self,w,h,diameter,wire){
  const a=pose[left!==self?'left':'right']
- const vw=Math.max(w,h*aspect),vh=vw/aspect
- const square=Math.min(vw,vh)
+ const square=Math.min(w,h)
  const x=w/2+(self ? .5-a.x : a.x-.5)*square
- const y=(h-vh)/2+(vh-square)*.35+a.y*square
+ const y=h-square+a.y*square
  const d=Math.min(diameter,Math.max(diameter*.58,square*pose.width*.405))
  const feet=wire ? .36 : .29
  return [clamp(x,d*.48,w-d*.48),clamp(y-feet*d,d*.5,h-d*.5),d]

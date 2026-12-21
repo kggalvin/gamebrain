@@ -1,6 +1,8 @@
 import {Room} from './room.js?v=3'
+import {CameraMasks} from './camera-masks.js'
 import {act,deal,departed,tick,view} from './mafia.mjs?v=2'
 
+const masks=new CameraMasks()
 const $=id=>document.getElementById(id)
 const text=(id,value)=>{ if($(id).textContent!==value)$(id).textContent=value }
 const notice=value=>text('notice',value)
@@ -42,7 +44,7 @@ function lobby(){
 function place(tile,id){
   const feed=feeds.get(id)
   if(!feed)return
-  tile.append(feed)
+  tile.append(feed,masks.sync(feed))
   tile.classList.toggle('camera',!feed.hidden)
   feed.play().catch(error=>{
     if(error.name!=='AbortError'&&feed.isConnected&&feed.srcObject&&!feed.muted)$('listen').hidden=false
@@ -56,7 +58,7 @@ function stream(id,source){
   video.srcObject=source
   video.hidden=!source?.getVideoTracks().length
   if(source)feeds.set(id,video)
-  else{feeds.delete(id);video.remove()}
+  else{masks.remove(video);feeds.delete(id);video.remove()}
   const tile=state?$('people').children[state.people.findIndex(p=>p.id===id)]:$('lobby').children[room.ids.indexOf(id)]
   if(tile){
     tile.classList.toggle('camera',!video.hidden)
@@ -69,6 +71,7 @@ function setup(){
   connected=busy=false
   $('listen').hidden=true
   for(const feed of feeds.values())feed.srcObject=null
+  masks.close()
   feeds.clear()
   room=new Room({
     stream,
@@ -89,7 +92,7 @@ function setup(){
     },
     admit:()=>!server&&confirm('Let a player join? They will see and hear any camera or mic you have turned on.'),
     roster(ids){
-      for(const [id,v] of feeds)if(!ids.includes(id)){v.srcObject=null;feeds.delete(id)}
+      for(const [id,v] of feeds)if(!ids.includes(id)){masks.remove(v);v.srcObject=null;feeds.delete(id)}
       if(room.host){
         if(server)departed(server,ids)
         publish()
@@ -110,7 +113,8 @@ function setup(){
       setup()
       notice(reason)
     }
-  },'gamebrain-mafia-v1')
+  },'gamebrain-mafia-v2')
+  masks.install(room)
   lobby()
 }
 
@@ -335,5 +339,5 @@ setInterval(()=>{
   if(server&&tick(server))publish()
   timeLeft()
 },300)
-window.addEventListener('pagehide',()=>room.close())
+window.addEventListener('pagehide',()=>{room.close();masks.close()})
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})

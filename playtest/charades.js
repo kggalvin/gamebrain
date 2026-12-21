@@ -1,4 +1,4 @@
-import {mount,$,text} from './party.js'
+import {mount,$,text} from './party.js?v=matte1'
 import {prompts,customDeck} from './charades-deck.js'
 import {publicLine} from './interaction.js'
 

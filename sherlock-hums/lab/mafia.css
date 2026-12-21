@@ -78,10 +78,11 @@ h2{font-size:clamp(50px,6.1vw,85px);margin-bottom:.2em;line-height:1.08}
 #people button:not(:disabled):hover:after{background:var(--ink);color:var(--paper)}
 #people button:is(.out){filter:grayscale(1);opacity:.72}
 #people button.out::before{content:'';position:absolute;inset:0;background:linear-gradient(to bottom right,transparent 49%,var(--paper) 49.4% 50.6%,transparent 51%);z-index:1}
-#people .portrait,video{position:absolute;width:100%;height:100%;inset:0;object-fit:cover;pointer-events:none}
+#people .portrait,video,.cameraCutout{position:absolute;width:100%;height:100%;inset:0;object-fit:cover;pointer-events:none}
 #people .portrait{z-index:-1;top:-11%;height:103%}
-video{object-position:center center}
-#people video{z-index:-1;height:70%}
+video{opacity:0}
+.cameraCutout{object-fit:contain;object-position:center bottom}
+#people .cameraCutout{z-index:-1;height:70%}
 #people .camera .portrait{display:none}
 .name,.marker,.tag{display:block;padding:4px 8px;background:var(--ink);color:var(--paper)}
 .name{font-size:clamp(23px,2.7vw,40px);padding-top:6px}

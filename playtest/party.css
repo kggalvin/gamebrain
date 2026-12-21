@@ -25,9 +25,8 @@ header .line{margin-left:auto}
 .layout{display:grid;align-items:start}
 #people{display:grid;gap:5px}
 figure{position:relative;overflow:hidden;background:var(--tile);border-radius:var(--radius,0)}
-video{height:100%;width:100%;position:absolute;inset:0;object-fit:cover;visibility:hidden}
-.live video{visibility:visible}
-.mono video{filter:grayscale(1)}
+video,.cameraCutout{height:100%;width:100%;position:absolute;inset:0}
+video{opacity:0}
 figcaption{position:absolute;left:6px;bottom:6px;font:13px Index,monospace;padding:4px 8px;background:var(--bg);color:var(--ink);border-radius:var(--radius,0)}
 .line.devices{margin-top:10px}
 .board{min-width:0}
@@ -69,3 +68,8 @@ dialog button{flex-grow:1}
  figcaption{font-size:11px;padding:4px 6px}
 }
 
+
+.cameraCutout{object-fit:contain;object-position:center bottom}
+.self .cameraCutout{transform:scaleX(-1)}
+.mono .cameraCutout{filter:grayscale(1)}
+figure:has([data-matte=fallback])::after{content:'Crop · background may show';position:absolute;left:0;top:0;padding:3px 6px;color:white;background:#111b;font:12px/1.4 sans-serif}

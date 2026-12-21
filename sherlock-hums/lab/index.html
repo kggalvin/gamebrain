@@ -2,9 +2,9 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>outta body · Game Deck</title>
-<link rel="stylesheet" href="./lab.css?v=5"><link rel="icon" href="../strings.svg">
-<script type="module" src="./desk.js?v=9"></script>
-<link rel="stylesheet" href="./identities.css?v=4">
+<link rel="stylesheet" href="./lab.css?v=6"><link rel="icon" href="../strings.svg">
+<script type="module" src="./desk.js?v=10"></script>
+<link rel="stylesheet" href="./identities.css?v=5">
 <link rel="stylesheet" href="../../graphogram/games/rate-button.css?v=1">
 <script type="module" src="../../graphogram/games/feedback.js?v=4"></script>
 </head>
@@ -17,9 +17,9 @@
 <div id="pick" hidden><button id="home">All twelve</button><select aria-label="Change experiment" id="game"></select></div>
 <div id="media">
 <button id="cam" aria-pressed="false" aria-describedby="permission"><svg viewBox="0 0 24 20" width="20" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="1" y="4" width="14" height="12" rx="2"/><path d="M15 8L22 4V16L15 12Z"/></svg><span id="camLabel">Turn on camera</span></button>
-<button id="mic" aria-pressed="false">Mic off</button><button id="color" aria-pressed="true">Color</button><button id="sound" aria-pressed="false">Tones</button></div>
+<button id="listen" hidden>Play room audio</button><button id="mic" aria-pressed="false">Mic off</button><button id="color" aria-pressed="true">Color</button><button id="sound" aria-pressed="false">Tones</button></div>
 </div>
-<div class="status"><small id="permission">Camera optional. Your full frame and gestures are shared with the room.</small>
+<div class="status"><small id="permission">Camera optional. The room sees your cutout and gestures. Some background can show.</small>
 <span role="status" id="signal"></span><span id="tracking"></span></div>
 </div>
 <section id="catalog">

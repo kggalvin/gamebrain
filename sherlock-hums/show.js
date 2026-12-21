@@ -13,7 +13,7 @@ import {Voices} from './voices.js?v=fresh1'
 import {Mesh} from './mesh.js?v=e1652c58446c'
 import {Choir} from './choir.js?v=96dde2dd0d50'
 import {Ritual} from './ritual.js?v=e585a27fa6e7'
-import {ShoulderCast,partnerPortrait} from './shoulder-art.js?v=3575b7ef4bb2'
+import {ShoulderCast,partnerPortrait} from './shoulder-art.js?v=mask1'
 import qr from './qr.js?v=995bac9b348a'
 import {$,esc,icon,btn,line,rules,guest,formatName,shoulderName,jamName,programme,publicShoulder,renderBoard,renderFile} from './ui.js?v=fresh1'
 import * as original from './art.js?v=995bac9b348a'
@@ -200,8 +200,8 @@ async function connect(op,name,code){
   const {state,token,ice}=result
   identity={code:state.code,token:token||saved().token,host:state.host===state.me}
   stash(state.demo?null:identity);history.replaceState(null,'',location.pathname+location.search);close()
-  if(state.props)cameras=new StageCameras()
-  mesh=new Mesh({maskCamera:state.props?portraitFeed:null,selfId:state.me,iceServers:ice||[],send:sendSignals,
+  cameras=new StageCameras()
+  mesh=new Mesh({maskCamera:portraitFeed,selfId:state.me,iceServers:ice||[],send:sendSignals,
     onStream:(id,stream)=>{const a=screens.get(id);if(a){a.stream=stream;media(a)}},
     onStatus:(id,status)=>{peers.set(id,status);showSupport()},
     onLocal:st=>{local=st;if(antVoices)routeAntMic();tools();if(st.error)toast(st.error)}})
@@ -375,8 +375,7 @@ function media(a){
  film.muted=a.id===s?.me||!roomAudio||!!mixed||!!antVoices&&!antVoices.level(a.id)
  film.volume=volume
  film.hidden=!stream?.getVideoTracks().length
- if(cameras)cameras.sync(a)
- else a.mask.hidden=!film.hidden
+ cameras?.sync(a)
  partners.camera(a)
  if(stream&&film.paused)film.play().catch(e=>{if(e.name==='NotAllowedError')$('unlock').hidden=false})
 }
@@ -395,7 +394,7 @@ function buttonsMedia(){
  for(const q of ['mic','cam']){
   $(q).innerHTML=icon(q,!local[q])+(q==='mic'?'Mic':'Cam')
   $(q).setAttribute('aria-pressed',String(!!local[q]))
-  $(q).title=(local[q]?'Turn off ':'Turn on ')+(q==='mic'?'microphone':'camera')
+  $(q).title=(local[q]?'Turn off ':'Turn on ')+(q==='mic'?'microphone':local.cam?'camera':'camera. The cutout can show some background.')
   $(q).disabled=!!local.busy
  }
 }

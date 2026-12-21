@@ -1,5 +1,5 @@
 import {parts,role,loop,verbs,countIn,cutOrder} from './repertoire.mjs?v=4'
-import {spread,inks} from './collage.js?v=5'
+import {spread,inks} from './collage.js?v=6'
 const tau=Math.PI*2
 const films=new Map()
 export function clearCuts(){films.clear()}
@@ -20,10 +20,10 @@ function palette(game){
 // One transparent work surface per feature, discarded when the cast changes.
 // Capture locally from the same mirrored square used by the tracker.
 function still(video,face,k){
- if(!face||!video?.videoWidth||video.readyState<2||!video.srcObject?.getVideoTracks().length)return null
+ if(!face||!video)return null
  const [,,w,h]=features[k],c=document.createElement('canvas')
  c.width=w;c.height=h
- const ctx=c.getContext('2d'),W=video.videoWidth,H=video.videoHeight,m=Math.min(W,H)
+ const ctx=c.getContext('2d'),W=video.width,H=video.height,m=Math.min(W,H)
  const sw=m*face[6]*ratios[k],sh=sw*h/w,[x,y]=face[k]
  ctx.translate(w,0);ctx.scale(-1,1)
  ctx.drawImage(video,(W-m)/2+(1-x)*m-sw/2,(H-m)/2+y*m-sh/2,sw,sh,0,0,w,h)
@@ -116,8 +116,8 @@ export function plate(canvas,s,inputs,videos=[],player=0,small=false){
  // Pixel sources and landmarks both refer to the centre square, mirrored.
  function image(j,x,y,w,h,centre=[.5,.5],size=1,alpha=1){
    const video=videos[j]
-   if(!video||video.readyState<2||!video.srcObject?.getVideoTracks().length)return false
-   const W=video.videoWidth,H=video.videoHeight,m=Math.min(W,H)
+   if(!video)return false
+   const W=video.width,H=video.height,m=Math.min(W,H)
    g.save();g.beginPath();g.rect(x-w/2,y-h/2,w,h);g.clip()
    g.globalAlpha=alpha;g.filter=grade
    g.translate(x,y);g.scale(-1,1)
