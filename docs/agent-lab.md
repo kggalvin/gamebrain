@@ -15,6 +15,10 @@ A character can lose something. When the player changes the terms, watch what th
 | Can a critic answer reliably? | Rescoring the same 31 complete synthetic takes with a shorter evidence instruction returned 27 valid reviews versus 24 before. This was a later run, with different load. | Keep failures outside the averages. Display human and critic scores separately. |
 | Does a scene partner invent evidence? | In [short cue tests](beat-check.md), two of ten Sherlock openings invented incidents. A physical action cue reduced that to zero in nine deliveries, with one timeout. | Keep the game in charge of evidence, legal actions, timing and scores. |
 
+### Does a different past change the reply?
+
+[First paired memory probe](memory-branch.md) used two histories with one changed noun, followed by identical recent dialogue and an identical request. All 12 replies on six routes identified the correct person. Four routes also met the brevity and question constraints on both branches. Seven replies arrived within three seconds. The [branch runner](../scripts/branch-trial.mjs) tests three additional situations. Matching a noun alone gives no evidence that the character made an interesting choice.
+
 ## Comparison protocol
 
 The [runner](../scripts/rehearse.mjs) used fictional inputs only. A through G are local labels for routes. They have no stable meaning outside these runs. Hardware and upstream load were uncontrolled. All times include the request and parsing at the gateway client. They exclude camera capture, transcription, speech playback and the browser trip to the adapter. Keep failed requests in completion counts.

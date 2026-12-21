@@ -11,6 +11,8 @@
 5. Test improvements with one changed variable per build. Reuse the same invitation, consent, ratings, export and replay questions across games.
 6. Export a small set of public cues to rehearsal tools. Test with a monitor and silent instruments before an operator connects any fixtures.
 
+The shared [input chooser](../playtest/devices.js) now saves a camera and microphone choice in this browser. [Capture selection](../graphogram/inputs.js) applies to Graphogram, Shape Tag and the shared stage engine. A separately supplied virtual webcam can be selected when the operating system exposes it. The chooser does not create or control NDI sources.
+
 ## What varies and what to keep
 
 Source paths refer to the browser implementations. The last column lists proposed changes.

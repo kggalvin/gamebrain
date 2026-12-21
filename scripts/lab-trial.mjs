@@ -83,7 +83,7 @@ function selection(env,n){
   return {judge,ids}
 }
 
-async function call(cfg,id,task,input){
+export async function call(cfg,id,task,input){
   const payload=prepare({task,input})
   if(!payload)throw Error('Invalid request fixture')
   const body=JSON.stringify(chatRequest(cfg,cfg.models[id],payload))

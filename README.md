@@ -42,6 +42,7 @@ Answers are stored per browser. You can also exchange answer files. Free text tr
 - [Shared tools, creator workflow and theater integrations](docs/tool-inventory.md)
 - [AI performance scorecard](docs/agent-scorecard.md) for testing listening, continuity, character and playable choices.
 - [Character Lab experiments](docs/agent-lab.md) with blind scores, delivery times, handoffs and limits.
+- [Release ledger](docs/workstreams.md) for the status, evidence and next check for each workstream.
 - [All model prompts](docs/prompts.md), [original edition](docs/prompts-original.md), [historical scripts with spoilers](docs/game-scripts.md) and [character rehearsal plan](docs/character-rehearsal.md). Run `node scripts/prompts.mjs` to refresh the current prompts.
 - [Optional LiteLLM companion](server/README.md) and [prompt definitions](server/prompts.mjs)
 
