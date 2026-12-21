@@ -54,3 +54,32 @@ details p{font-size:.83rem;margin:10px 0 16px}
   #brushes button b{max-width:44px}
   #shares{margin-top:0}
 }
+#video{width:100%;border-block:1px solid var(--line);padding:12px 0}
+#video [hidden],#notice:empty{display:none}
+.sources,#styles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#camera{display:flex;align-items:center;justify-content:center;gap:6px}
+#video button{font-size:.93rem;min-height:42px}
+.sources button[aria-pressed=true]{color:var(--paper);background:var(--ink)}
+#styles{margin:8px 0 6px;gap:0;background:#e7e4dc}
+#styles button{border:none}
+#styles button[aria-pressed=true]{box-shadow:inset 0 -3px}
+#video p{font-size:.88rem;margin-top:7px}
+#video #privacy{font-size:.79rem;color:#56535a}
+#video #notice{font-weight:600}
+.video-actions,#cut{display:flex;align-items:center;gap:6px}
+.video-actions{justify-content:space-between}
+#cut,#isolate{cursor:pointer}
+#isolate{width:17px;height:17px}
+.video-actions button{border:0;padding:0 2px;text-decoration:underline;text-underline-offset:3px}
+#video .video-actions button{font-size:.85rem}
+#video:has(#live:not([hidden])){padding-bottom:2px}
+#video+#help{margin-top:0}
+@media(max-width:400px){
+  #video button{font-size:.85rem}
+  #camera svg{width:16px}
+  figcaption,#video .video-actions button{font-size:.73rem}
+}
+@media(max-width:360px){
+  #camera svg{display:none}
+  #video .video-actions button,figcaption{font-size:.66rem}
+}

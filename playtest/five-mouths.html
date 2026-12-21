@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#f7f4ea">
   <title>Five Mouths · Game Deck</title>
   <link rel="icon" href="./five-mouths.svg">
-  <link rel="stylesheet" href="./five-mouths.css">
-  <script type="module" src="./five-mouths.mjs"></script>
+  <link rel="stylesheet" href="./five-mouths.css?v=2">
+  <script type="module" src="./five-mouths.mjs?v=2"></script>
   <script type="module" src="../graphogram/games/feedback.js?v=4"></script>
 </head>
 <body>
@@ -18,7 +18,7 @@
   <main>
     <figure>
       <canvas id="field" width="160" height="160" tabindex="0" aria-label="Paint a species. Use the arrows to move and Space to paint." aria-describedby="help"></canvas>
-      <figcaption><span id="state">Preview</span><span id="count">Generation 0</span></figcaption>
+      <figcaption><span id="state">Preview</span><span id="source"></span><span id="count">Generation 0</span></figcaption>
     </figure>
     <article>
       <h1>Five Mouths</h1>
@@ -31,6 +31,33 @@
         <button aria-pressed="false">Tides</button>
         <button aria-pressed="false">Swarm</button>
       </div>
+      <section id="video" aria-label="Video input">
+        <div class="sources">
+          <button type="button" id="camera" aria-pressed="false">
+            <svg width="20" height="18" viewBox="0 0 24 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1" y="3" width="15" height="14" rx="2"/><path d="m16 8 7-4v12l-7-4Z"/></svg>
+            Camera
+          </button>
+          <button type="button" id="clip">Open clip</button>
+          <input id="file" hidden type="file" accept="video/*">
+          <button type="button" id="demo" aria-pressed="false">Try demo</button>
+        </div>
+        <div id="live" hidden>
+          <div id="styles" role="group" aria-label="Video effect">
+            <button type="button" data-effect="print" aria-pressed="true">Print</button>
+            <button type="button" data-effect="echo" aria-pressed="false">Echo</button>
+            <button type="button" data-effect="feast" aria-pressed="false">Devour</button>
+          </div>
+          <p id="explain"></p>
+          <div class="video-actions">
+            <label id="cut"><input id="isolate" type="checkbox" checked> Mask</label>
+            <button type="button" id="shift">Shift colors</button>
+            <button type="button" id="again" hidden>Reprint</button>
+            <button type="button" id="stopVideo">Video off</button>
+          </div>
+        </div>
+        <p id="notice" role="status"></p>
+        <p class="fine" id="privacy">Video stays on this device. No microphone.</p>
+      </section>
       <p id="help">Choose a color and drag to paint. Each species eats the next two in line. After 5 comes 1.</p>
       <div id="brushes" role="group" aria-label="Species, keys 1 to 5"></div>
       <div id="shares" aria-hidden="true"></div>
@@ -42,6 +69,7 @@
         <label>Attack size<input id="threshold" type="range" min="1" max="3" value="2"><output for="threshold">2</output></label>
         <label>Volume<input id="volume" type="range" min="0" max="100" value="48"><output for="volume">48%</output></label>
         <p>Attack size sets how many neighbors of one species it takes to eat a cell. A captured cell holds its color for six steps. Listen for each species in turn. More bites make louder notes, panned toward the action.</p>
+        <p>Choose your camera and mask in <a href="device-lab.html">Device Lab</a>. The demo uses a five-tone study of <a href="https://www.pexels.com/video/a-woman-closing-her-eyes-8376413/" rel="noopener noreferrer" target="_blank">footage by SHVETS production</a>.</p>
       </details>
       <p id="note" role="status"></p>
     </article>

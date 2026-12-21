@@ -1,3 +1,6 @@
+import {VideoSource} from './mouth-video.mjs'
+import {VideoField} from './mouth-print.mjs'
+
 const $=id=>document.getElementById(id)
 const canvas=$('field'),ctx=canvas.getContext('2d',{alpha:false})
 const size=canvas.width, area=size*size
@@ -12,8 +15,15 @@ let field=new Uint8Array(area),next=new Uint8Array(area)
 let generation=0,brush=1,playing=false,preview=!matchMedia('(prefers-reduced-motion: reduce)').matches
 let pointer=null,last=0,muted=false,audio
 const cursor={x:size/2,y:size/2}
+const print=new VideoField(size)
+let source=null,effect='print',shift=0,pattern=0
 
-function seed(pattern){
+function press(){
+  if(!source?.frame)return
+  print.press(source.frame,field,resting,effect,brush,shift)
+}
+
+function seed(){
   generation=0
   resting.fill(0)
   const phase=Math.random()*Math.PI*2
@@ -36,6 +46,8 @@ function seed(pattern){
     }
     field[i]=Math.floor(5*angle/(Math.PI*2)+50)%5
   }
+  print.reset()
+  press()
   draw()
 }
 
@@ -67,6 +79,8 @@ function step(){
     }
   }
   const old=field;field=next;next=old
+  source?.update()
+  press()
   generation++
   if(playing)score()
   draw()
@@ -150,6 +164,8 @@ function score(){
 function transport(run){
   playing=run
   preview=false
+  if(run)source?.resume()
+  else source?.pause()
   if(run)enableAudio()
   else silence()
   $('play').textContent=run?'Ⅱ Pause':'▶ Play'
@@ -168,9 +184,90 @@ for(const button of $('presets').children){
   button.onclick=()=>{
     const presets=[...$('presets').children]
     presets.forEach(b=>b.setAttribute('aria-pressed',String(b===button)))
-    seed(presets.indexOf(button))
+    pattern=presets.indexOf(button)
+    seed()
     transport(true)
   }
+}
+const effects={
+  print:'Light and shadow keep feeding the five colors.',
+  echo:'Move to leave a trail. Pick a color to change it.',
+  feast:'The grid eats one frame. Reprint to catch another.'
+}
+function videoControls(){
+  const kind=source?.kind
+  for(const id of ['demo','camera','clip'])$(id).setAttribute('aria-pressed',String(kind===id))
+  $('live').hidden=!source
+  $('cut').hidden=kind==='demo'
+  $('isolate').checked=!!source?.masked
+  $('again').hidden=effect!=='feast'
+  $('privacy').hidden=!!source
+  for(const b of $('styles').children)b.setAttribute('aria-pressed',String(b.dataset.effect===effect))
+  $('explain').textContent=effects[effect]
+  const style=$('styles').querySelector('[aria-pressed=true]').textContent
+  $('source').textContent=kind?kind[0].toUpperCase()+kind.slice(1)+' · '+style:''
+}
+function notice(message){
+  if($('notice').textContent!==message)$('notice').textContent=message
+}
+function clearSource(){
+  if(!source)return
+  source.stop()
+  source=null
+  // Leave no imprint of a camera or a file in the field.
+  seed()
+  notice('')
+  videoControls()
+}
+async function choose(kind,file){
+  const toggle=kind!=='clip'&&source?.kind===kind
+  clearSource()
+  if(toggle)return
+  const video=new VideoSource(kind,size,message=>{
+    if(source!==video)return
+    clearSource()
+    notice(message)
+  },notice)
+  source=video
+  print.reset()
+  videoControls()
+  notice({camera:'Waiting for camera…',clip:'Opening clip…',demo:'Loading demo…'}[kind])
+  if(!playing&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    preview=true
+    $('state').textContent='Preview'
+  }
+  if(!await video.start(file)||video!==source)return
+  if(!playing&&!preview)video.pause()
+  press()
+  draw()
+}
+function reprint(){
+  print.reset()
+  press()
+  draw()
+  videoControls()
+}
+$('camera').onclick=()=>choose('camera')
+$('demo').onclick=()=>choose('demo')
+$('clip').onclick=()=>$('file').click()
+$('file').onchange=event=>{
+  const file=event.target.files[0]
+  if(file)choose('clip',file)
+  event.target.value=''
+}
+$('stopVideo').onclick=clearSource
+$('isolate').onchange=async()=>{
+  const video=source
+  const update=video.setMask($('isolate').checked)
+  seed()
+  await update
+  if(source===video&&print.fresh){press();draw()}
+}
+$('again').onclick=reprint
+$('shift').onclick=()=>{shift=(shift+1)%5;reprint()}
+for(const button of $('styles').children)button.onclick=()=>{
+  effect=button.dataset.effect
+  reprint()
 }
 for(const input of document.querySelectorAll('details input')){
   input.oninput=()=>{
@@ -203,6 +300,7 @@ function paint(x,y){
       const cell=wrap(y+dy)*size+wrap(x+dx)
       field[cell]=brush
       resting[cell]=6
+      if(source)print.paint[cell]=12
     }
   }
 }
@@ -237,11 +335,15 @@ canvas.onkeydown=e=>{
 document.addEventListener('keydown',e=>{
   if(!e.altKey&&!e.ctrlKey&&!e.metaKey&&/^[1-5]$/.test(e.key))select(Number(e.key)-1)
 })
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)transport(false)})
-window.addEventListener('pagehide',()=>transport(false))
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden)return
+  if(playing||source&&preview)transport(false)
+  if(source?.kind==='camera')clearSource()
+})
+window.addEventListener('pagehide',()=>{transport(false);clearSource()})
 function frame(now){
   if(playing||preview){
-    const interval=playing?1000/Number($('speed').value):420
+    const interval=playing||source?1000/Number($('speed').value):420
     if(now-last>=interval){
       last=now-(now-last)%interval
       step()
@@ -250,5 +352,6 @@ function frame(now){
   requestAnimationFrame(frame)
 }
 select(1)
-seed(0)
+seed()
+if(new URLSearchParams(location.search).get('video')==='demo')choose('demo')
 requestAnimationFrame(frame)

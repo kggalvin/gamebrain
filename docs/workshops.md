@@ -12,6 +12,10 @@ In **Camera mask**, start with person masking. Green removes only matching color
 
 [Play](https://kggalvin.github.io/gamebrain/playtest/five-mouths.html). Paint along the edge of a color you want to protect. Listen before looking at the counts. Swap roles with a partner and try to identify the change by sound alone. The five-color grid uses local captures and a short rest before another capture. It is a creative simulation. It makes no guarantee of coexistence or fixed proportions.
 
+[Try video](https://kggalvin.github.io/gamebrain/playtest/five-mouths.html?video=demo). Press Play for sound. Print keeps the face in view. Try raising one hand in Echo and tracing the outline of your face with a finger. In Devour, catch one expression, then let it disappear. Press Reprint on the downbeat.
+
+Camera uses the selected Device Lab input and mask. Open clip plays a local file on a silent loop with optional person masking. Both stay in the browser. The demo uses 80 five-tone frames sampled from [SHVETS production’s footage](https://www.pexels.com/video/a-woman-closing-her-eyes-8376413/) and loops forward and backward.
+
 ## Foley Relay
 
 [Play](https://kggalvin.github.io/gamebrain/playtest/foley-relay.html). Use one screen. Performer A gives the first sound a physical cause. B changes the consequence without contradicting A. Alternate until the fifth sound ends the scene. Solo performers play both parts. Replay with a different balance of power.

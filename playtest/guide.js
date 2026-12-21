@@ -15,9 +15,9 @@ export const guides = {
     ['Local Web Audio and a thirty-second clock. Use a downloaded Character Lab cue as the third sound. The file stays here.'],
     ['Repeat with the roles reversed.', 'Use the same cue in three locations. What changes its meaning?']),
   'five-mouths': guide(
-    ['Press Play.', 'Paint on the grid. Each color eats two others.', 'Change the preset and listen for the shift.'],
-    ['A local grid simulation drives a canvas and Web Audio. No microphone, camera or server.'],
-    ['Try protecting the rarest color. How long does it last?', 'Close your eyes and guess when the balance changes.']),
+    ['Press Play for sound. Drag to paint.', 'Choose Camera, Open clip or Try demo.', 'Try Echo. Wave a hand, then hold still.'],
+    ['The grid turns light into five competing species. Web Audio plays their captures. Video stays in the browser. The camera uses the Device Lab selection and mask. No microphone.'],
+    ['In Devour, reprint a face on every downbeat.', 'Close your eyes and guess when the balance changes.']),
   ...studyGuides,
   graph: guide(
     ['Drag YOU around the circle.', 'Tap a player to connect. Tap again to disconnect.', 'Use the mic or type to an agent.'],
