@@ -1,5 +1,6 @@
 // Run once on the camera owner's device. portrait-feed.js only transmits
 // composited pixels and the silhouette, never the raw camera track.
+import {readMask,keyGreen} from '../playtest/device-lab-mask.mjs'
 const local=file=>new URL('./vision/'+file,import.meta.url).href
 let library
 function load(){
@@ -32,7 +33,7 @@ export class Cutouts{
  source=canvas(size)
  probe=canvas(18).getContext('2d',{willReadFrequently:true})
  stopped=false
- constructor(onChange,onFrame){this.onChange=onChange;this.onFrame=onFrame}
+ constructor(onChange,onFrame){this.onChange=onChange;this.onFrame=onFrame;this.mask=readMask()}
  status(job,what){
    if(job.state===what||!this.jobs.has(job.id))return
    job.state=what
@@ -43,7 +44,7 @@ export class Cutouts{
    const job={id,video,target,ctx:target.getContext('2d')}
    this.jobs.set(id,job)
    this.status(job,'loading')
-   if(!this.setup)this.setup=this.start()
+   if(!this.setup&&this.mask?.mode!=='green')this.setup=this.start()
    this.wake()
  }
  remove(id){
@@ -94,6 +95,15 @@ export class Cutouts{
    const job=this.running
    if(!job||this.jobs.get(job.id)!==job)return
    const g=job.ctx
+   if(this.mask?.mode==='green'){
+     g.drawImage(this.source,0,0)
+     const frame=g.getImageData(0,0,size,size)
+     keyGreen(frame.data,this.mask)
+     g.putImageData(frame,0,0)
+     this.status(job,'active')
+     this.onFrame?.(job.target,job.state)
+     return
+   }
    let enough=false
    if(mask){
      const p=this.probe

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Device Lab · Game Deck</title>
+<link rel="icon" href="../graphogram/games/gamebrain.svg?v=2">
+<link rel="stylesheet" href="./device-lab.css">
+<script type="module" src="./device-lab.js"></script>
+</head>
+<body>
+<header>
+  <nav><a href="./">← Game Deck</a><span id="live" role="status">Test off</span></nav>
+  <div class="mast">
+    <h1><svg viewBox="0 0 80 60" aria-hidden="true">
+      <path fill="currentColor" d="M0 0h80v60H0z"/>
+      <g fill="var(--signal)"><circle cx="29" cy="30" r="20"/><path d="M54 22h5v16h-5zM64 12h5v36h-5z"/></g>
+      <circle fill="currentColor" cx="29" cy="30" r="8"/>
+    </svg>Device Lab</h1>
+    <button type="button" id="start">Start test</button>
+  </div>
+  <p id="help">Start to check your camera and microphone. Everything stays on this device.</p>
+</header>
+<main>
+  <noscript>Enable JavaScript to test your devices.</noscript>
+  <div class="bench">
+    <section aria-labelledby="cameraHeading">
+      <h2 id="cameraHeading">Camera</h2>
+      <div class="feeds"><div class="screen" id="monitor">
+        <div class="testCard"><span>Camera off</span></div>
+        <video id="camera" muted playsinline hidden aria-label="Camera preview"></video>
+        <canvas id="cutout" width="320" height="320" hidden aria-label="Portrait preview"></canvas>
+      </div><video id="second" muted playsinline hidden aria-label="Second camera preview"></video></div>
+      <label for="primary" class="sr">Primary camera</label>
+      <select id="primary"></select>
+      <p class="status" role="status" id="primaryState"></p>
+    </section>
+    <section class="sound" aria-labelledby="soundHeading">
+      <h2 id="soundHeading">Microphone</h2>
+      <label for="microphone" class="sr">Microphone</label>
+      <select id="microphone"></select>
+      <div class="level">
+        <meter id="meter" min="-60" max="0" value="-60" aria-label="Microphone level in decibels"></meter>
+        <div id="bar" aria-hidden="true"></div>
+      </div>
+      <div class="ticks" aria-hidden="true"><span>−60</span><span>−45</span><span>−30</span><span>−15</span><span>0</span></div>
+      <div class="row"><span id="levelHint">Speak to move the meter.</span><output id="db">— dB</output></div>
+      <p class="status" role="status" id="micState"></p>
+      <h2>Speakers</h2>
+      <label for="speakers" class="sr">Audio output for this test</label>
+      <select id="speakers"></select>
+      <div class="row">
+        <button type="button" id="tone">Play test tone</button>
+        <span class="status" role="status" id="toneState">Start with low volume.</span>
+      </div>
+    </section>
+  </div>
+  <div class="actions">
+    <button type="button" id="save">Save camera &amp; mic</button>
+    <p class="status" role="status" id="saved">Games use these inputs next time you turn them on.</p>
+    <button type="button" class="link" id="refresh">Refresh list</button>
+  </div>
+  <details>
+    <summary>Advanced <span>Second camera, masks &amp; sound</span></summary>
+    <div class="bench">
+      <section>
+        <h2>Second camera</h2>
+        <p>Select a different camera. NDI Webcam appears here if your browser lists it as a camera.</p>
+        <label class="sr" for="secondary">Second camera</label>
+        <select id="secondary"></select>
+
+        <p class="status" role="status" id="secondaryState">Both previews run together during the test.</p>
+        <h2>Sound</h2>
+        <label for="volume">Test tone volume</label>
+        <input type="range" id="volume" min="1" max="100" value="28">
+        <button type="button" id="outputPicker" hidden>Choose another output</button>
+        <p>Speaker and second camera choices apply only to this test. The microphone never plays through your speakers.</p>
+      </section>
+      <section>
+        <h2>Camera mask</h2>
+        <label for="mode">Preview on the primary camera</label>
+        <select id="mode">
+          <option value="raw">Original camera</option>
+          <option value="person">Person cutout</option>
+          <option value="green">Remove a green screen</option>
+        </select>
+        <p class="status" role="status" id="maskState"></p>
+        <canvas hidden id="detail" width="320" height="320" aria-label="Mask detail"></canvas>
+        <div id="keying" hidden>
+          <label for="threshold">Green threshold <output id="thresholdValue"></output></label>
+          <input type="range" min="5" max="180" id="threshold">
+          <label for="softness">Edge softness <output id="softnessValue"></output></label>
+          <input type="range" min="1" max="80" id="softness">
+          <label><input type="checkbox" id="despill"> Reduce green edges</label>
+        </div>
+        <label id="backdrop" hidden>Preview background <input type="color" id="color" value="#6c56a2"></label>
+        <p>Green keying only works with a green backdrop. Other parts of your room can remain visible.</p>
+        <div class="row">
+          <button type="button" id="saveMask" disabled>Save mask</button>
+          <button type="button" id="clearMask" class="link">Reset mask</button>
+        </div>
+        <p class="status" role="status" id="maskSaved">Applies to compatible portrait games. Original camera is preview only.</p>
+      </section>
+    </div>
+  </details>
+</main>
+</body>
+</html>

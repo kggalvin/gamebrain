@@ -10,6 +10,10 @@ const cards = '48 exercise cards with rules and prompts. Add an exercise or use 
 const offer = 'Play with people or enable an AI partner. Paired AI opens built-in exercises. Remember this scene shares up to four of your exchanges until you change cast or exercise.'
 
 export const guides = {
+  'five-mouths': guide(
+    ['Press Play.', 'Paint on the grid. Each color eats two others.', 'Change the preset and listen for the shift.'],
+    ['A local grid simulation drives a canvas and Web Audio. No microphone, camera or server.'],
+    ['Try protecting the rarest color. How long does it last?', 'Close your eyes and guess when the balance changes.']),
   ...studyGuides,
   graph: guide(
     ['Drag YOU around the circle.', 'Tap a player to connect. Tap again to disconnect.', 'Use the mic or type to an agent.'],

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f4ea">
+  <title>Five Mouths · Game Deck</title>
+  <link rel="icon" href="./five-mouths.svg">
+  <link rel="stylesheet" href="./five-mouths.css">
+  <script type="module" src="./five-mouths.mjs"></script>
+  <script type="module" src="../graphogram/games/feedback.js?v=4"></script>
+</head>
+<body>
+  <header>
+    <a href="./">← Game Deck</a>
+    <button type="button" data-rate="five-mouths" aria-haspopup="dialog">☆ Rate</button>
+  </header>
+  <main>
+    <figure>
+      <canvas id="field" width="160" height="160" tabindex="0" aria-label="Paint a species. Use the arrows to move and Space to paint." aria-describedby="help"></canvas>
+      <figcaption><span id="state">Preview</span><span id="count">Generation 0</span></figcaption>
+    </figure>
+    <article>
+      <h1>Five Mouths</h1>
+      <div class="transport">
+        <button id="play">▶ Play</button>
+        <button id="sound" aria-pressed="true">Sound on</button>
+      </div>
+      <div id="presets" role="group" aria-label="Start a pattern">
+        <button aria-pressed="true">Spiral</button>
+        <button aria-pressed="false">Tides</button>
+        <button aria-pressed="false">Swarm</button>
+      </div>
+      <p id="help">Choose a color and drag to paint. Each species eats the next two in line. After 5 comes 1.</p>
+      <div id="brushes" role="group" aria-label="Species, keys 1 to 5"></div>
+      <div id="shares" aria-hidden="true"></div>
+      <p id="diet" aria-live="polite"></p>
+      <details>
+        <summary>Advanced</summary>
+        <label>Speed<input id="speed" type="range" min="2" max="20" value="9"><output for="speed">9/s</output></label>
+        <label>Brush radius<input id="radius" type="range" min="1" max="18" value="6"><output for="radius">6</output></label>
+        <label>Attack size<input id="threshold" type="range" min="1" max="3" value="2"><output for="threshold">2</output></label>
+        <label>Volume<input id="volume" type="range" min="0" max="100" value="48"><output for="volume">48%</output></label>
+        <p>Attack size sets how many neighbors of one species it takes to eat a cell. A captured cell holds its color for six steps. Listen for each species in turn. More bites make louder notes, panned toward the action.</p>
+      </details>
+      <p id="note" role="status"></p>
+    </article>
+  </main>
+</body>
+</html>

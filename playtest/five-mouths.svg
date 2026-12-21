@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <defs><path id="arm" d="M0 0C-38 -9 -80 -145 95 -230L248.10 19.28C113.18 -120.89 -3.18 -38.92 0 0Z"/></defs>
+  <g transform="translate(120 120)" stroke="none" shape-rendering="crispEdges">
+    <use href="#arm" fill="#15141c"/>
+    <use href="#arm" fill="#fb6034" transform="rotate(72)"/>
+    <use href="#arm" fill="#384ad7" transform="rotate(144)"/>
+    <use href="#arm" fill="#fee899" transform="rotate(216)"/>
+    <use href="#arm" fill="#c09cf6" transform="rotate(288)"/>
+  </g>
+</svg>

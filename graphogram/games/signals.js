@@ -3,6 +3,7 @@ import {studies} from './studies.js'
 const entry = (title, ...mechanics) => ({title, mechanics})
 export const games = {
   ...studies,
+  'five-mouths': entry('Five Mouths','Paint a species','Shift a boundary','Switch sound patterns'),
   graph: entry('Graphogram', 'Link two voices', 'Move around a circle', 'Talk to an AI'),
   hmm: entry('Sherlock Hmmms', 'Compare clues', 'Spot a lie', 'Vote on a suspect'),
   brew: entry('Witches Brew', 'Stir to make music', 'Change a voice', 'Randomize a spell'),
