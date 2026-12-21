@@ -1,14 +1,17 @@
 import {Mesh} from '../mesh.js?v=f5655ce48ba6'
 const iceServers=[{urls:'stun:stun.l.google.com:19302'}]
 const makeCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(3)),i=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[i%24]).join('')
+const validId=id=>typeof id==='string'&&/^\d{1,10}-\d{1,10}$/.test(id)
 const send=(c,msg)=>{
- if(!c?.open||((msg.type==='input'||msg.type==='frame')&&c.dataChannel?.bufferedAmount>30000))return
+ if(!c?.open||((msg.type==='input'||msg.type==='frame'&&!msg.reliable)&&c.dataChannel?.bufferedAmount>30000))return
  try{c.send(JSON.stringify(msg))}catch{c.close()}
 }
 export class Room{
- constructor(ui,label='little-anatomy-v1'){
+ constructor(ui,label='little-anatomy-v1',{capacity=5,receiveLimit=170}={}){
    this.label=label
    this.ui=ui
+   this.capacity=capacity
+   this.receiveLimit=receiveLimit
    this.id=crypto.getRandomValues(new Uint32Array(2)).join('-')
    this.ids=[this.id];this.host=true;this.links=new Map()
    this.mesh=new Mesh({selfId:this.id,iceServers,onLocal:ui.media,onStream:ui.stream,
@@ -61,7 +64,7 @@ export class Room{
        else {clearTimeout(this.timer);this.ui.ready(this.code)}
      })
      peer.on('connection',c=>{
-       if(!this.host||c.label!==label||this.closed||this.ids.length>=5){c.close();return}
+       if(!this.host||c.label!==label||this.closed||this.ids.length>=this.capacity){c.close();return}
        this.listen(c)
      })
    }catch{this.close('Invite unavailable. Solo still works.')}
@@ -76,21 +79,22 @@ export class Room{
      }
    })
    c.on('data',raw=>{
-     if(this.closed)return
+     if(this.closed||!c.open)return
      if(Date.now()-start>1000){start=Date.now();rate=0}
-     if(typeof raw!=='string'||raw.length>50000||++rate>170)return
+     if(typeof raw!=='string'||raw.length>50000||++rate>(this.host?170:this.receiveLimit))return
      let m
      try{m=JSON.parse(raw)}catch{return}
      if(!m||typeof m!=='object')return
      if(!this.host&&m.type==='roster'){
-       if(!Array.isArray(m.data)||m.data.length>5||!m.data.includes(this.id)||!m.data.every(id=>typeof id==='string'&&/^\d+-\d+$/.test(id)))return
+       if(!Array.isArray(m.data)||m.data.length>this.capacity||!m.data.includes(this.id)||
+          m.data[0]===this.id||new Set(m.data).size!==m.data.length||!m.data.every(validId))return
        clearTimeout(timeout);clearTimeout(this.timer)
        this.ids=m.data;member=this.ids[0]
        this.ui.ready(this.code);this.arrange()
        return
      }
      if(!member){
-       if(!this.host||m.type!=='join'||typeof m.data!=='string'||!/^\d+-\d+$/.test(m.data)||this.ids.includes(m.data)||this.ids.length>=5)return c.close()
+       if(!this.host||m.type!=='join'||!validId(m.data)||this.ids.includes(m.data)||this.ids.length>=this.capacity)return c.close()
        if(!this.ui.admit()||!c.open)return c.close()
        member=m.data;clearTimeout(timeout)
        this.links.set(member,c);this.roster()
@@ -98,7 +102,8 @@ export class Room{
      }
      if(this.host){
        if(!['input','action','signal'].includes(m.type))return
-       m={type:m.type,from:member,to:m.to,data:m.data}
+       if(m.type==='input'&&this.ui.allowInput&&!this.ui.allowInput(m.data,member))return
+       m={type:m.type,from:member,to:m.type==='signal'?m.to:undefined,data:m.data}
        if(m.type!=='action')this.distribute(m)
      }else if(!this.ids.includes(m.from))return
      if(m.type==='signal'){

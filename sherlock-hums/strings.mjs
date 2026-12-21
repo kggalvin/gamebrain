@@ -24,7 +24,7 @@ export function tension(left,right,i,offset=1.2){
  return {length,pitch,light:1-(left[1]+right[1])/2}
 }
 export class Instrument{
- constructor(){this.notes=[]}
+ constructor(){this.notes=[];this.active=0}
  async enable(){
    if(!this.ctx){
      const ctx=this.ctx=new (window.AudioContext||window.webkitAudioContext)()
@@ -32,42 +32,64 @@ export class Instrument{
      master.gain.value=0
      const limiter=ctx.createDynamicsCompressor()
      master.connect(limiter).connect(ctx.destination)
-     this.addBank()
    }
    await this.ctx.resume()
    this.enabled=true
-   this.master.gain.setTargetAtTime(.62,this.ctx.currentTime,.025)
+   this.mix()
  }
- addBank(){
+ mix(){
+   // Keep roughly the level of the original five-note chord, even if
+   // all sixteen hands pluck the same pitches at the same time.
+   const level=.62/Math.max(1,this.active/5)
+   this.master.gain.setTargetAtTime(level,this.ctx.currentTime,.025)
+ }
+ createNote(){
    const ctx=this.ctx
-   for(let i=0;i<5;i++){
-     const o=ctx.createOscillator(),filter=ctx.createBiquadFilter(),v=ctx.createGain(),pan=ctx.createStereoPanner()
-     v.gain.value=0
-     filter.type='lowpass';filter.Q.value=.4;pan.pan.value=(i-2)*.23
-     o.connect(filter).connect(v).connect(pan).connect(this.master)
-     o.start()
-     this.notes.push({o,filter,v})
-   }
+   const o=ctx.createOscillator(),filter=ctx.createBiquadFilter(),v=ctx.createGain(),pan=ctx.createStereoPanner()
+   v.gain.value=0
+   filter.type='lowpass';filter.Q.value=.4
+   o.connect(filter).connect(v).connect(pan).connect(this.master)
+   o.start()
+   return {o,filter,v,pan,active:false}
  }
  mute(){
    this.enabled=false
-   for(const {v} of this.notes)v.gain.setTargetAtTime(0,this.ctx.currentTime,.01)
+   for(const note of this.notes){
+     if(!note)continue
+     note.o.stop(this.ctx.currentTime+.08)
+   }
+   this.notes=[]
+   this.active=0
    if(this.master)this.master.gain.setTargetAtTime(0,this.ctx.currentTime,.01)
  }
- play(i,info,energy,voice){
+ play(i,info,energy,voice,finger=i%5){
    if(!this.enabled)return
-   if(!this.notes[i]){
-     if(!info)return
-     while(!this.notes[i])this.addBank()
+   if(!info&&!this.notes[i]?.active)return
+   const note=this.notes[i]??=this.createNote()
+   const {o,v,filter,pan}=note,time=this.ctx.currentTime
+   if(note.active!==!!info){
+     note.active=!!info
+     this.active+=info?1:-1
+     this.mix()
    }
-   const {o,v,filter}=this.notes[i],time=this.ctx.currentTime
-   const kind={glass:'sine',reed:'sawtooth',wire:'triangle'}[voice]
-   if(o.type!==kind)o.type=kind
    if(info){
-     o.frequency.setTargetAtTime(info.pitch,time,.035)
-     filter.frequency.setTargetAtTime(info.pitch*(1.35+info.light*4+energy*3),time,.04)
+     const kind={glass:'sine',reed:'sawtooth',wire:'triangle'}[voice]
+     if(o.type!==kind)o.type=kind
+     if(note.finger!==finger){
+       pan.pan.setTargetAtTime((finger-2)*.23,time,.015)
+       note.finger=finger
+     }
+     // The display refreshes faster than tracking. Only schedule new
+     // automation when a parameter changes.
+     if(energy<.001)energy=0
+     const cutoff=info.pitch*(1.35+info.light*4+energy*3)
+     if(note.pitch!==info.pitch)o.frequency.setTargetAtTime(info.pitch,time,.035)
+     if(note.cutoff!==cutoff)filter.frequency.setTargetAtTime(cutoff,time,.04)
+     note.pitch=info.pitch;note.cutoff=cutoff
    }
-   v.gain.setTargetAtTime(info ? .018+energy*.21:0,time,energy>.42 ? .009:.055)
+   const gain=info ? .018+energy*.21 : 0
+   if(note.gain!==gain)v.gain.setTargetAtTime(gain,time,energy>.42 ? .009 : .055)
+   note.gain=gain
  }
  close(){this.mute();this.ctx?.close().catch(()=>{})}
 }

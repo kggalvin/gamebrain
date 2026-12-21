@@ -1,267 +1,261 @@
-import {session} from './hand-room.js?v=307e5605548a'
-import {fingers,inks,flip,tension,clamp,Instrument} from './strings.mjs?v=307e5605548a'
-import {defaults,pairNames,routes} from './routes.mjs?v=307e5605548a'
+import {StickyRoom} from './sticky-room.js'
+import {circleRoutes} from './sticky-routes.mjs'
+import {radius,seatFrame,paperHands,drawSeat,label} from './sticky-stage.mjs'
+import {defaults} from './routes.mjs?v=307e5605548a'
+import {fingers,inks,tension,clamp,Instrument} from './strings.mjs?v=circle1'
+
 const $=id=>document.getElementById(id)
-const stage=$('stage'),sound=new Instrument()
-const wire=$('wires').getContext('2d')
-const base=[[.52,.155],[.803,.324],[.885,.494],[.818,.661],[.66,.812]]
-const bases=[[.26,.36],[.45,.415],[.49,.53],[.46,.635],[.385,.708]]
-const originalHint=$('hint').textContent
-const canvas=side=>$(side).querySelector('canvas')
-// Paper hands share the exact fingertip coordinates used by live video.
-const scale=.565
-const anchor=i=>[.205,i?.49:-.007]
-function drawn(id,two=false){
- const hands=two?[0,1].map(i=>base.map(p=>p.map((v,k)=>anchor(i)[k]+scale*v))):[base,null]
- return id==='left'?hands:hands.map(h=>h&&flip(h))
-}
-const paper=(side,hands)=>{
- const c=canvas(side),g=c.getContext('2d')
- const key=JSON.stringify(hands)
- if(c.dataset.hand===key)return
- c.dataset.hand=key
- g.setTransform(640,0,0,640,0,0)
- g.clearRect(0,0,1,1)
- if(!hands)return
- const two=hands.every(Boolean)
- hands.forEach((hand,i)=>{
-   if(hand)drawHand(g,side==='left'?hand:flip(hand),side==='right',two?scale:1,two?anchor(i):[0,0])
- })
-}
-function drawHand(g,tips,right,zoom,[dx,dy]){
- const end=tips.map(([x,y])=>[(x-dx)/zoom,(y-dy)/zoom])
- g.setTransform(right?-640:640,0,0,640,right?640:0,0)
- g.translate(dx,dy);g.scale(zoom,zoom)
- const delta=u=>end.reduce((d,p,i)=>d+(p[u]-base[i][u])*.17,0)
- const x=delta(0),y=delta(1)
- g.lineCap=g.lineJoin='round'
- function bones(i){
-   const a=bases[i],b=end[i]
-   const ax=a[0]+x,ay=a[1]+y
-   g.beginPath();g.moveTo(ax,ay)
-   g.quadraticCurveTo((ax+b[0])*.5,(ay+b[1])*.5-.017,...b)
- }
- const palm=new Path2D('M-.5 .43L.065 .43Q.133 .38 .26 .357L.46 .389Q.535 .519 .471 .669L.38 .728Q.246 .76 .078 .665L-.5 .69Z')
- for(const outline of [true,false]){
-   g.strokeStyle=g.fillStyle=outline?'#161817':'#f9f8f1'
-   g.save();g.translate(x,y);g.fill(palm);g.lineWidth=outline ? .035:.022;g.stroke(palm);g.restore()
-   end.forEach((point,i)=>{bones(i);g.lineWidth=(i===0 ? .108:i===4 ? .07:.086)+(outline ? .01:0);g.stroke()})
- }
- g.strokeStyle='#73736e';g.lineWidth=.0026
- end.forEach(([bx,by],i)=>{
-   const [ax,ay]=[bases[i][0]+x,bases[i][1]+y]
-   for(const f of [.44,.71]){
-     const mx=ax+(bx-ax)*f,my=ay+(by-ay)*f
-     g.beginPath();g.arc(mx,my,.018,0,2*Math.PI);g.stroke()
+const stage=$('stage'),canvas=$('wires'),g=canvas.getContext('2d'),sound=new Instrument()
+const press=(el,on)=>el.setAttribute('aria-pressed',String(on))
+const status=text=>{$('status').textContent=text}
+const videos=new Map(),packets=new Map(),bursts=new Set()
+const normalHint=$('hint').textContent
+let paper=paperHands(false),drag,cam=false,mono=false,exiting=false
+let rule=defaults(),ready=false,room=new StickyRoom({
+ status,admit:()=>confirm('Let another player into the circle?'),
+ ready(code){
+   ready=true
+   $('copy').textContent=code+' · Copy';$('copy').hidden=false
+   history.replaceState(null,'','#'+code)
+   arrange()
+ },
+ roster(ids){
+   for(const id of packets.keys())if(!ids.includes(id))packets.delete(id)
+   arrange()
+ },
+ media({cam:active,mic,busy,error}){
+   cam=active
+   if(cam)drag=null
+   $('camera').disabled=$('mic').disabled=busy
+   $('camera').textContent=cam?'Camera on':'Camera off';press($('camera'),cam)
+   $('mic').textContent=mic?'Mic on':'Mic off';press($('mic'),mic)
+   $('extra-left').hidden=cam;$('color').hidden=!cam&&!videos.size
+   $('hint').textContent=error||(busy?'Opening device…':cam?'Show one or two hands. Spread your fingers and move them to bend the notes.':normalHint)
+ },
+ stream(id,stream){
+   let video=videos.get(id)
+   if(!stream){
+     if(video){video.srcObject=null;video.remove();videos.delete(id)}
+   }else{
+     if(!video){
+       video=document.createElement('video');video.autoplay=video.playsInline=true
+       videos.set(id,video);$('feeds').append(video)
+     }
+     video.muted=id===room.id||!sound.enabled
+     video.srcObject=stream
+     video.play().catch(()=>{})
    }
-   bones(i);g.stroke()
- })
- g.save();g.translate(x,y)
- for(let i=0;i<11;i++){
-   g.beginPath();g.moveTo(-.5,.452+.018*i);g.quadraticCurveTo(.12,.47+i*.017,.36,.405+.028*i);g.stroke()
+   $('color').hidden=![...videos.values()].some(v=>v.srcObject?.getVideoTracks().length)
+ },
+ receiveHands(id,hands,drawing){packets.set(id,{hands,drawing,at:performance.now()})},
+ rule(next){rule=next;showRule()},
+ note:i=>pluck(i,false),
+ end(reason){
+   ready=false
+   for(const video of videos.values()){video.srcObject=null;video.remove()}
+   videos.clear();packets.clear()
+   if(exiting)return
+   room=new StickyRoom(this)
+   rule=defaults()
+   history.replaceState(null,'',location.pathname+location.search)
+   $('join').hidden=$('host').hidden=false
+   $('copy').hidden=$('leave').hidden=true
+   arrange()
+   if(reason)status(reason)
  }
- g.restore()
+})
+function count(){return room.ids.length===1?Number($('size').value):room.ids.length}
+let frames=[]
+function arrange(){
+ drag=null
+ const n=room.ids.length
+ $('practice').hidden=n>1
+ status(n>1?n+' / 8 players':ready?'Waiting · Mirror hands':'Solo · Mirror hands')
+ frames=Array.from({length:count()},(_,i)=>seatFrame(i,count()))
+ stage.dataset.players=n
+ showRule()
 }
-let rule=defaults(),lastLayout=''
-const strings=Array.from({length:10},()=>({level:0,last:0}))
-let side='left',remote='right',liveCam=false,drag,enableMirror=false,doubleMirror=null,lastSend=0
-const duet=session({
- reset(){drag=null;enableMirror=false},
- live(){if(duet.host)duet.send({rule})},
- route(next){rule=next;if(duet.host)duet.send({rule})},
- note:i=>pluck(i,false)
-},sound,drawn)
-let local=duet.local
-const audible=duet.audible
+function open(code){
+ $('join').hidden=$('host').hidden=true;$('leave').hidden=false
+ room.open(code)
+}
+$('host').onclick=()=>open()
+$('leave').onclick=()=>room.close()
+$('copy').onclick=async()=>{
+ const code=room.code
+ try{
+   await navigator.clipboard.writeText(location.href)
+   $('copy').textContent='Copied'
+   setTimeout(()=>{if(room.code===code)$('copy').textContent=code+' · Copy'},1400)
+ }catch{status('Invite code · '+code)}
+}
+$('join').onclick=()=>{$('dialog').showModal();$('code').focus()}
+$('cancel').onclick=()=>{$('dialog').close();history.replaceState(null,'',location.pathname+location.search)}
+$('joinForm').onsubmit=e=>{e.preventDefault();$('dialog').close();open($('code').value.toUpperCase())}
+if(/^#[a-z]{3}$/i.test(location.hash)){
+ $('code').value=location.hash.slice(1).toUpperCase();$('join').click()
+}
+window.addEventListener('pagehide',()=>{exiting=true;room.close();sound.close()})
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+$('mic').onclick=()=>room.toggleMic()
+$('camera').onclick=()=>room.toggleCam()
+$('extra-left').onclick=()=>{
+ paper=paperHands(!paper[1]);drag=null
+ press($('extra-left'),!!paper[1]);$('extra-left').textContent=paper[1]?'− Hand':'+ Hand'
+}
+$('size').onchange=()=>{
+ room.rule({...rule,picks:rule.picks.map(p=>p==='off'?p:'auto')})
+ arrange()
+}
+$('color').onclick=()=>{mono=!mono;press($('color'),!mono);$('color').textContent=mono?'B&W':'Color'}
+async function audible(on=true){
+ if(on&&!sound.enabled){
+   try{await sound.enable()}catch{status('Sound unavailable.');return}
+ }else if(!on)sound.mute()
+ press($('sound'),on);$('sound').textContent=on?'Sound on':'Sound off'
+ for(const [id,video] of videos){
+   video.muted=id===room.id||!on
+   if(on&&video.paused)video.play().catch(()=>{})
+ }
+}
+$('sound').onclick=()=>audible(!sound.enabled)
 function pluck(i,share=true){
- strings[i].level=strings[i+5].level=1
- if(share)duet.send({pluck:i})
+ bursts.add(i)
+ const button=document.querySelector('.notes').children[i]
+ button.classList.add('struck')
+ setTimeout(()=>button.classList.remove('struck'),190)
+ if(share)room.pluck(i)
 }
 for(const [i,name] of fingers.entries()){
- const button=document.createElement('button')
- button.style.setProperty('--note',inks[i]);button.textContent=name
- button.title='Pluck '+name+' · '+(i+1)
- button.onclick=()=>{audible();pluck(i)}
- document.querySelector('.notes').append(button)
+ const b=document.createElement('button')
+ b.style.setProperty('--note',inks[i]);b.textContent=name;b.title='Pluck '+name+' · '+(i+1)
+ b.onclick=()=>{audible();pluck(i)}
+ document.querySelector('.notes').append(b)
 }
 window.addEventListener('keydown',e=>{
- if(!$('dialog').open&&!e.repeat&&/^[1-5]$/.test(e.key)){audible();pluck(+e.key-1)}
+ if(e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.target.closest('select,input,textarea,dialog')||document.querySelector('dialog[open]'))return
+ if(/^[1-5]$/.test(e.key)){audible();pluck(+e.key-1)}
 })
 function point(e){
- const box=$(side).getBoundingClientRect()
- const x=(e.clientX-box.x)/box.width,y=(e.clientY-box.y)/box.height
- return [x,y]
+ const r=canvas.getBoundingClientRect()
+ const seat=room.ids.indexOf(room.id)
+ return frames[seat].inverse([(e.clientX-r.left)*1000/r.width,(e.clientY-r.top)*1000/r.height])
 }
 stage.onpointerdown=e=>{
- if(!e.isPrimary||e.button!==0)return
- audible();enableMirror=true
- if(liveCam)return
+ if(!e.isPrimary||e.button!==0||cam)return
  const [x,y]=point(e)
- if(x<0||x>1)return
- let distance=Infinity,slot=0,index=0
- local.forEach((hand,j)=>hand?.forEach(([a,b],i)=>{
-   const d=Math.hypot(x-a,y-b)
-   if(d<distance){distance=d;slot=j;index=i}
+ if(x<0||x>1||y<0||y>1)return
+ let closest=Infinity,slot,index
+ paper.forEach((hand,j)=>hand?.forEach(([u,v],i)=>{
+   const d=Math.hypot(u-x,v-y)
+   if(d<closest){closest=d;slot=j;index=i}
  }))
- if(distance>(local[1]?.075:.11))index=-1
- drag={x,y,slot,hand:local[slot],i:index}
+ if(closest>(paper[1]?.085:.12))index=-1
+ drag={x,y,slot,hand:paper[slot],index}
  stage.setPointerCapture(e.pointerId)
+ audible()
  if(index>=0)pluck(index)
 }
 stage.onpointermove=e=>{
- if(!e.isPrimary||!drag||liveCam)return
+ if(!drag||!e.isPrimary)return
  const [x,y]=point(e)
- local[drag.slot]=drag.hand.map(([a,b],i)=>drag.i<0||i===drag.i?
-  [clamp(a+x-drag.x,.035,.965),clamp(b+y-drag.y,.035,.965)]:[a,b])
+ const d=[x-drag.x,y-drag.y]
+ paper[drag.slot]=drag.hand.map((p,i)=>drag.index<0||drag.index===i?p.map((v,k)=>clamp(v+d[k],.04,.96)):p)
 }
-stage.onlostpointercapture=stage.onpointercancel=()=>{drag=null}
-function mirror(now){
- const active=local.filter(Boolean)
- const two=doubleMirror??active.length===2
- return drawn(remote,two).map((rest,j)=>{
-   if(!rest)return null
-   const hand=active[j]||active[0]
-   const target=hand?flip(hand):rest
-   // Preserve room between the two drawings when just one player has two hands.
-   const same=!!active[1]===two
-   return rest.map(([x,y],i)=>{
-     const t=now*.0015+i*.87+j*2
-     const ty=!same&&two?anchor(j)[1]+scale*target[i][1]:target[i][1]
-     return [clamp(x*.56+target[i][0]*.44+(enableMirror?.04*Math.sin(t):0)),
-       clamp(y*.54+ty*.46+(enableMirror?.055*Math.cos(t*1.35):0))]
-   })
- })
-}
-function setRule(next){
- rule=next
- duet.send({rule})
-}
-for(const b of document.querySelectorAll('[data-rule]'))b.onclick=()=>{
- const mode=b.dataset.rule
- if(!duet.paired&&mode==='split'&&local.filter(Boolean).length<2)doubleMirror=true
- setRule({...rule,mode})
-}
-$('swap').onclick=()=>setRule({...rule,swap:!rule.swap})
-for(const [f,name] of fingers.entries()){
- const pick=document.createElement('select')
- pick.setAttribute('aria-label',name+' connection')
- pick.add(new Option('Pairs','auto'))
- for(const pair of pairNames)pick.add(new Option(pair[0]+'–'+pair[1],pair))
- pick.add(new Option('Off','off'))
- pick.onchange=()=>{
-   const picks=rule.picks.slice()
-   picks[f]=pick.value
-   setRule({...rule,picks})
- }
- $('patch').append(pick)
-}
-for(const id of ['left','right'])$('extra-'+id).onclick=()=>{
- if(id===side&&!liveCam){
-   duet.paper(!local[1]);local=duet.local
- }else if(id===remote&&!duet.paired)doubleMirror=!(doubleMirror??local.every(Boolean))
-}
-function controls(hands){
- const key=[hands.map(Boolean),liveCam,side,duet.paired,rule]
- const layout=JSON.stringify(key)
- if(lastLayout===layout)return
- lastLayout=layout
- const count=hands.filter(Boolean).length
- for(const id of ['left','right']){
-   const b=$('extra-'+id)
-   b.hidden=id===side?liveCam:!!duet.paired
-   b.textContent=hands[id==='left'?1:3]?'− Hand':'+ Hand'
- }
- for(const b of document.querySelectorAll('[data-rule]'))b.setAttribute('aria-pressed',String(b.dataset.rule===rule.mode))
- $('swap').hidden=count<3||rule.mode==='custom'||!hands.slice(0,2).some(Boolean)||!hands.slice(2).some(Boolean)
- $('swap').setAttribute('aria-pressed',String(rule.swap))
- $('patch').hidden=rule.mode!=='custom'
- for(const [i,pick] of [...$('patch').children].entries()){
-   const pair=rule.picks[i]
-   pick.value=pair
-   pick.classList.toggle('missing',pair.length===2&&(!hands[pair[0]-1]||!hands[pair[1]-1]))
- }
+stage.onlostpointercapture=()=>{drag=null}
+
+const rules=[...document.querySelectorAll('[data-rule]')]
+for(const b of rules)b.onclick=()=>room.rule({...rule,mode:b.dataset.rule})
+$('swap').onclick=()=>room.rule({...rule,swap:!rule.swap})
+function showRule(){
+ press($('swap'),rule.swap)
+ for(const b of rules)press(b,b.dataset.rule===rule.mode)
  $('ruleHint').textContent={
-   pairs:'Like fingers play together. A single hand can play both partners.',
-   split:count<3?'Add a third hand to split the strings.':'Thumb and index pair up. Ring and pinky cross. Middle fingers link nearby hands.',
+   pairs:'Match fingers across the circle. Swap turns the far partners.',
+   split:'Send different fingers to different partners. Try two hands.',
    reverse:'Thumb to pinky. Index to ring. Middle to middle.',
-   custom:'Pick hand numbers below each finger. A dashed choice waits for a missing hand.'
+   custom:'Choose two hand numbers for each color. Missing hands wait.'
  }[rule.mode]
- if(liveCam)$('hint').textContent=local.some(Boolean)?'Raise a second hand or bend a finger to change the sound.':'Show one or two hands to play.'
- else $('hint').textContent=originalHint
+ const patch=$('patch')
+ patch.hidden=rule.mode!=='custom'
+ if(patch.hidden)return
+ patch.replaceChildren()
+ fingers.forEach((name,i)=>{
+   const row=document.createElement('label'),a=document.createElement('select'),b=document.createElement('select')
+   row.append(name,a,b);patch.append(row)
+   a.ariaLabel=name+' from hand';b.ariaLabel=name+' to hand'
+   a.add(new Option('Auto','auto'));a.add(new Option('Off','off'))
+   const [first,second]=rule.picks[i].split(':')
+   for(let j=1;j<=count()*2;j++){
+     a.add(new Option(j,j));if(j!==Number(first))b.add(new Option(j,j))
+   }
+   a.value=first;b.disabled=!second
+   if(second)b.value=second
+   a.onchange=b.onchange=()=>{
+     const picks=rule.picks.slice()
+     const end=b.value===a.value?(a.value==='1'?'2':'1'):b.value
+     picks[i]=Number(a.value)?[a.value,end].sort((x,y)=>x-y).join(':'):a.value
+     room.rule({...rule,picks})
+   }
+ })
 }
-function badge(hand,i,unit,dual,paper){
- const x=paper?(i<2?.105:.895):clamp(hand.reduce((s,p)=>s+p[0]/5,0),.06,.94)
- const y=paper?(dual?(i%2?.77:.27):.51):clamp(Math.min(...hand.map(p=>p[1]))-.085,.059,.94)
- const size=clamp(unit*.055,13,20)
- wire.font='600 '+size+'px DM, sans-serif'
- wire.textAlign='center';wire.textBaseline='middle'
- const X=(x+(i>=2?1.2:0))*unit,Y=y*unit
- wire.lineWidth=3.5;wire.strokeStyle='#fff';wire.strokeText(i+1,X,Y)
- wire.fillStyle='#171817';wire.fillText(i+1,X,Y)
-}
-let previous=0
+arrange()
+new ResizeObserver(()=>{
+ const px=Math.ceil(stage.clientWidth*Math.min(2,window.devicePixelRatio||1))
+ if(px&&canvas.width!==px)canvas.width=canvas.height=px
+}).observe(stage)
+let previous=[],last=0
 function draw(now){
- const dt=clamp((now-previous)/1000,.001,.12);previous=now
- const state=duet.read(now)
- ;({local,side,remote,liveCam}=state)
- const {other,drawing}=state
- if(duet.paired&&now-lastSend>40){
-   duet.send({hands:local,tips:local.find(Boolean)||null,drawing:!liveCam});lastSend=now
+ const dt=clamp((now-last)/1000,.001,.1)
+ last=now
+ const mine=room.hands(now)??paper
+ room.sendHands(mine,!cam)
+ const hands=[],seats=[]
+ g.setTransform(canvas.width/1000,0,0,canvas.height/1000,0,0)
+ g.clearRect(0,0,1000,1000)
+ g.save()
+ g.beginPath();g.arc(500,500,radius,0,2*Math.PI)
+ g.fillStyle='#f1eeff';g.fill();g.clip()
+ for(const [i,frame] of frames.entries()){
+   const id=room.ids[i]??room.id
+   const me=id===room.id,remote=packets.get(id)
+   const pair=me?mine:remote&&now-remote.at<1100?remote.hands:[null,null]
+   const drawing=me?!cam:remote?.drawing
+   hands.push(...pair);seats.push(pair)
+   drawSeat(g,frame,i,pair,drawing,videos.get(id),mono)
  }
- const partner=duet.paired?other:mirror(now)
- paper(side,liveCam?null:local)
- paper(remote,!duet.paired||drawing?partner:null)
- const hands=side==='left'?[...local,...partner]:[...partner,...local]
- controls(hands)
- const links=routes(hands,rule)
- const width=stage.clientWidth,unit=width/2.2,dpr=Math.min(2,window.devicePixelRatio||1)
- const w=Math.round(width*dpr),height=Math.round(unit*dpr)
- if(wire.canvas.width!==w||wire.canvas.height!==height){wire.canvas.width=w;wire.canvas.height=height}
- wire.setTransform(dpr,0,0,dpr,0,0);wire.clearRect(0,0,width,unit)
- if(stage.dataset.strings!==String(links.length))stage.dataset.strings=links.length
- const handSlots=hands.map((h,i)=>h?i+1:'').join('')
- if(stage.dataset.hands!==handSlots)stage.dataset.hands=handSlots
- const used=new Set(),dots=new Map()
- for(const [l,f,r,g] of links){
-   const i=used.has(f)?f+5:f
-   used.add(i)
-   const v=strings[i],a=hands[l][f],b=hands[r][g]
-   const offset=l<2&&r>=2?1.2:0
-   const info=tension(a,b,f,offset),key=[l,f,r,g].join()
-   if(v.key!==key){v.level=0;v.a=null;v.key=key}
-   const motion=v.a?Math.hypot(a[0]-v.a[0],a[1]-v.a[1],b[0]-v.b[0],b[1]-v.b[1]):0
-   if(motion>.026&&now-v.last>110){
-     v.level=Math.max(v.level,clamp(motion*9));v.last=now
+ const tips=hands.map((hand,i)=>hand?.map(frames[i>>1].project))
+ const routes=circleRoutes(hands,rule)
+ const next=[]
+ routes.forEach(([l,f,r,k],i)=>{
+   const a=tips[l][f],b=tips[r][k]
+   const info=tension(a.map(x=>x/1000),b.map(x=>x/1000),f,0)
+   info.pitch*=2**(info.length*.67)
+   const key=[l,f,r,k].join('.'),prev=previous[i]
+   let energy=0
+   if(prev?.key===key){
+     const motion=Math.hypot(a[0]-prev.a[0],a[1]-prev.a[1],b[0]-prev.b[0],b[1]-prev.b[1])
+     energy=Math.max(prev.energy*Math.exp(-dt*4),clamp((motion-1.2)/33))
    }
-   const x=((l>=2?1.2:0)+a[0])*unit,y=a[1]*unit,X=((r>=2?1.2:0)+b[0])*unit,Y=b[1]*unit
-   const wobble=Math.sin(now*.052+i)*v.level*unit*.047
-   const sag=unit*.055/(.62+info.length)
-   const bend=offset?0:(l<2?1:-1)*unit*.13
-   wire.beginPath();wire.moveTo(x,y)
-   wire.bezierCurveTo(x+(X-x)*.33+bend,y+sag+wobble,X-(X-x)*.33+bend,Y+sag-wobble,X,Y)
-   wire.strokeStyle='#ffffffab';wire.lineWidth=4+v.level*2;wire.stroke()
-   wire.strokeStyle=inks[f];wire.lineWidth=1.8+v.level*2;wire.stroke()
-   dots.set(l*5+f,[inks[f],v.level]);dots.set(r*5+g,[inks[f],v.level])
-   v.a=a;v.b=b
-   sound.play(i,info,v.level,$('voice').value)
-   v.level*=Math.exp(-dt*6.2)
- }
- strings.forEach((v,i)=>{
-   if(!used.has(i)&&v.key){
-     sound.play(i,null,0,$('voice').value);v.key=null;v.level=0
-   }
+   if(bursts.has(f))energy=1
+   next.push({key,a,b,energy})
+   sound.play(i,info,energy,$('voice').value,f)
+   const bend=.085+(energy*.11*Math.cos(now*.043+i))
+   g.beginPath();g.moveTo(...a)
+   g.quadraticCurveTo((a[0]+b[0])*.5+(b[1]-a[1])*bend,(a[1]+b[1])*.5-(b[0]-a[0])*bend,...b)
+   g.lineWidth=3+4*energy;g.strokeStyle=inks[f];g.stroke()
  })
- hands.forEach((h,j)=>{
-   if(!h)return
-   h.forEach(([x,y],f)=>{
-     const [color,energy]=dots.get(j*5+f)||[inks[f],0]
-     wire.beginPath()
-     wire.arc(((j<2?0:1.2)+x)*unit,y*unit,Math.max(3,unit*.012)+energy*3,0,2*Math.PI)
-     wire.fillStyle=color;wire.fill();wire.strokeStyle='#fff';wire.lineWidth=1.2;wire.stroke()
-   })
-   const virtual=(j<2)===(side==='left')?!liveCam:!duet.paired||drawing
-   badge(h,j,unit,!!hands[j^1],virtual)
+ for(let i=next.length;i<previous.length;i++)sound.play(i,null,0)
+ previous=next;bursts.clear()
+ for(const hand of tips)hand?.forEach(([x,y],i)=>{
+   g.beginPath();g.arc(x,y,hands.length>10?6.7:8,0,2*Math.PI)
+   g.lineWidth=2.2;g.strokeStyle='#fff';g.stroke();g.fillStyle=inks[i];g.fill()
  })
+ g.restore()
+ frames.forEach((frame,i)=>label(g,frame,i,room.ids[i]===room.id,seats[i],rule.mode==='custom'))
+ const live=hands.flatMap((h,i)=>h?[i+1]:[]).join(',')
+ if(stage.dataset.hands!==live){stage.dataset.hands=live;stage.dataset.handCount=hands.filter(Boolean).length}
+ if(+stage.dataset.strings!==routes.length)stage.dataset.strings=routes.length
  requestAnimationFrame(draw)
 }
 requestAnimationFrame(draw)
