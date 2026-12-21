@@ -1,5 +1,5 @@
 import {publicAIDetail} from '../../playtest/interaction.js?v=2'
-import {games} from './signals.js?v=2'
+import {games} from './signals.js?v=3'
 import {newCode} from './inbox.js?v=2'
 
 const prefix='gamebrain.timeline.v1.'

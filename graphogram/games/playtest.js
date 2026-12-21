@@ -1,6 +1,6 @@
 import {beginTimeline,endTimeline} from './timeline-view.js?v=2'
 import {ask,configured} from '../../playtest/ai.js'
-import {games, summarize, brief} from './signals.js?v=2'
+import {games, summarize, brief} from './signals.js?v=3'
 import {collect, loadRows, download, prefix} from './responses.js?v=3'
 import {newCode, startInbox} from './inbox.js?v=2'
 

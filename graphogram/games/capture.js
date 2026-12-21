@@ -1,4 +1,4 @@
-import {games} from './signals.js?v=2'
+import {games} from './signals.js?v=3'
 import {listenForTurns} from '../../playtest/interaction.js'
 
 // Controls across all game runtimes use ids or data-do. Neither their visible

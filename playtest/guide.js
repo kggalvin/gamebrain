@@ -12,7 +12,7 @@ export const guides = {
   graph: guide(
     ['Drag YOU around the circle.', 'Tap a player to connect. Tap again to disconnect.', 'Use the mic or type to an agent.'],
     ['PeerJS and WebRTC route voice links. Canvas draws the view. MediaPipe Selfie Segmentation cuts out camera backgrounds.',
-      'Paired actors can open a scene. Remember this exchange shares up to four of your exchanges with this character. Solo memory stays in your browser until you forget it. Unpaired replies use SmolLM2 135M through Wllama.', gateway],
+      'Paired actors can open a scene. Remember this exchange shares up to four of your exchanges with this character. Solo memory stays in your browser until you forget it. Unpaired replies run on this device.', gateway],
     ['Preview who can hear you before the mic opens. Count unintended connections.', 'Compare dragging with two large step buttons on a phone.']),
   hmm: guide(
     ['Read your role.', 'Compare the witness clue with the objects people claim.', 'Vote for the killer.'],
@@ -78,6 +78,10 @@ export const guides = {
     ['Type a line or choose Speak, then Live cues.', 'Watch the tags change as you talk. The room gets the finished phrase.', 'Open Reading to see the shift, stakes and a direction to try.'],
     [lab, 'Local rules and optional AI choose from 17 tones, 18 intentions and 18 story beats. A paired reading can quote the line and suggest subtext, stakes and a playable choice. Those notes stay on your device after the reply.', gateway, 'Live speech uses immediate local tags. You can opt into AI for a single live session. The browser may use a speech service.'],
     ['Read the same line twice with different intentions. Ask the actor which cue fit.', 'Compare audience reactions to immediate and slow color changes.']),
+  movement: guide(
+    ['Use arrows, WASD or the on-screen controls.', 'Invite up to seven people. Try to meet on one square.', 'The host can switch between Original and Alt.'],
+    ['A shared grid for one to eight players. The room host checks each move and sends positions over PeerJS data connections. No camera, microphone or AI needed.'],
+    ['Try moving in a circle without speaking.', 'Count how often two players can stop on the same square on cue.']),
   charades: guide(
     ['Use the deck or add your own prompts.', 'Act out your prompt in silence.', 'Everyone else guesses aloud or types.'],
     [lab, 'A host timer and a private prompt drive each turn. Typed guesses can match automatically. The actor can credit a spoken answer. No model judges the performance.'],
