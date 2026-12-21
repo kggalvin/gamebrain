@@ -23,6 +23,8 @@ h1 b{font-weight:900;background:var(--b);color:var(--p);padding:0 .08em;display:
 #status,.cast strong,footer{font:700 .85rem monospace;text-transform:uppercase}
 #hint{font-weight:700;font-size:1.2rem;margin:1.5em 0 .65em;letter-spacing:-.03em}
 section,nav,footer{flex-wrap:wrap;margin:.65rem 0}
+#handCount{gap:0;flex-wrap:nowrap}
+#handCount button+button{border-left:0}
 nav button{flex:1;white-space:nowrap;padding:.56em .22em}
 .cast{margin:.35em 0;min-height:42px}
 .cast strong{min-width:5rem}

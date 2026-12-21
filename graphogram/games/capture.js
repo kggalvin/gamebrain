@@ -10,7 +10,7 @@ const safe=new Set(`host join demo solo start leave invite inviteAI invitePerson
   pick done post submit reveal repeat credits bot remove add end endAll bye note hum clap cue tube
   shareMic floor joinFloor stopFloor everyone broadcast focus audioMode space hear resetPov resetColors checkVoices
   avatarSize near far light syncAgents blend skin grid single multiple transcribe improvise
-  jamPower jamMonitor jamPreset jamTest mode mask palette extra extra-left extra-right swap echo
+  jamPower jamMonitor jamPreset jamTest mode mask palette oneHand extra extra-left extra-right swap echo
   playShapes input scene film filmMove roomSets pickSet resetProps bulletin fetchNews
   surprise expand size treatment another return edit discard send hold blackout once live output mono
   enable full line swap spot clear filmHair newsWindow section`.split(/\s+/))

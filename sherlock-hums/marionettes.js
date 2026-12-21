@@ -1,7 +1,7 @@
 import {session} from './hand-room.js?v=doll2'
 import {Puppet,figure} from './marionette.mjs?v=307e5605548a'
 import {names,drawCreature} from './menagerie.mjs?v=307e5605548a'
-import {PuppetHands} from './puppet-hands.mjs'
+import {PuppetHands} from './puppet-hands.mjs?v=doll3'
 import {clamp,flip,inks} from './strings.mjs?v=307e5605548a'
 
 const $=id=>document.getElementById(id)
@@ -35,7 +35,8 @@ for(const [i,select] of [...document.querySelectorAll('.role')].entries()){
  select.value=(i<2?cast:partner)[i%2]
  select.onchange=()=>{(i<2?cast:partner)[i%2]=Number(select.value)}
 }
-$('extra').onclick=()=>room.paper(!room.two)
+$('oneHand').onclick=()=>{if(room.two)room.paper(false)}
+$('extra').onclick=()=>{if(!room.two)room.paper(true)}
 $('echo').onclick=()=>{mirror=!mirror;$('echo').setAttribute('aria-pressed',mirror);$('echo').textContent=mirror?'Mirror on':'Mirror off'}
 $('palette').onchange=()=>{
  const [a,b,c,p,k]=dyes[+$('palette').value]
@@ -154,10 +155,17 @@ function draw(now){
  if(key!==stage.dataset.key){
    stage.dataset.key=key;stage.dataset.hands=hands.map((h,i)=>h?i+1:'').join('')
    stage.dataset.strings=count*5
-   $('extra').textContent=room.two?'− Hand':'+ Hand'
+   $('oneHand').setAttribute('aria-pressed',!room.two)
    $('extra').setAttribute('aria-pressed',room.two)
    $('echo').hidden=room.paired
-   $('hint').textContent=liveCam?local.some(Boolean)?room.two?'Show both hands, fingertips down.':'Curl each finger. Tap + Hand for a second puppet.':'Show a hand, fingertips pointing down.':'Drag a dot to pull a string. Drag the palm to travel.'
+   const tracked=local.filter(Boolean).length
+   let hint='Drag a dot to pull a string. Drag the palm to travel.'
+   if(liveCam){
+     if(!tracked)hint=room.two?'Show both palms apart, fingertips down.':'Show a hand, fingertips pointing down.'
+     else if(room.two&&tracked===1)hint='One hand tracked. Show your other palm to add its puppet.'
+     else hint=room.two?'Two hands tracked. Lift a finger to pull a string.':'Curl a finger. Choose 2 hands to play both puppets.'
+   }
+   $('hint').textContent=hint
    $('theirs').parentElement.parentElement.hidden=!second.some(Boolean)
    $('mine').textContent=right?'B':'A';$('theirs').textContent=right?'A':'B'
    document.querySelectorAll('.role').forEach((s,i)=>{

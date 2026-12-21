@@ -44,7 +44,7 @@ export const guides = {
     [lab, 'Canvas draws twelve experiments, including photo collage and Night press. Each loads only the tracking it uses. The Understudy can use a language model.'],
     ['Let the next player choose the experiment. Check that the call and camera survive every switch.']),
   doll: guide(
-    ['Show a hand or drag a control point. Choose + Hand for a second puppet.', 'Move the palm to carry the puppet.', 'Lift individual fingers to pull its strings.'],
+    ['Turn on Camera or drag a dot. Choose 2 hands and show both palms to play two puppets with one camera.', 'Move the palm to carry the puppet.', 'Lift individual fingers to pull its strings.'],
     ['Two cameras share silent video and hand positions over WebRTC. Mirror adds a stand-in.', 'MediaPipe tracks up to two hands per camera. Canvas draws simulated joints. The middle finger controls the head, the outer pair the wrists and the other two the knees.'],
     ['Try one lifted finger at a time. Record how often the wrong limb follows.', 'Cross hands in the middle to check for swapped puppets.']),
   trail: guide(
