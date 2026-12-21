@@ -1,5 +1,5 @@
 import {Room} from './room.js?v=3'
-import {mount,validCard} from './improv.js?v=6'
+import {mount,validCard} from './improv.js?v=8'
 
 const $=id=>document.getElementById(id)
 const tiles=new Map()
@@ -46,6 +46,7 @@ function stream(id,src){
  if(src)video.play().catch(()=>{$('listen').hidden=false})
 }
 function roster(ids){
+ course.roster(ids)
  for(const [id,{el,video}] of tiles){
    if(ids.includes(id))continue
    video.srcObject=null;el.remove();tiles.delete(id)
@@ -146,9 +147,10 @@ $('listen').onclick=async()=>{
 $('browse').onclick=course.browse
 $('shuffle').onclick=course.change
 setup()
-course.open()
 const code=new URLSearchParams(location.search).get('join')
-if(/^[A-Z]{3}$/.test(code||'')){
+const invited=/^[A-Z]{3}$/.test(code||'')
+course.open({waiting:invited})
+if(invited){
  $('door').querySelector('input').value=code
  $('door').showModal()
  history.replaceState(null,'',location.pathname)

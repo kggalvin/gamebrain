@@ -1,4 +1,4 @@
-import {startTrail,carry,walk,trailView} from './colony.mjs?v=307e5605548a'
+import {startTrail,carry,walk,trailView} from './colony.mjs?v=fresh1'
 export {startTrail,carry}
 import {rooms,roomIndex,stories} from './scenes.mjs?v=307e5605548a'
 // One killing, two claims to one prop, one sealed ballot.
@@ -93,19 +93,21 @@ export function command(r,p,b,now){
 export function exchange(r,now){
   return walk(r,now,id=>{
     const c=r.take.claims[id]
-    return c?'I carried the '+label(c.prop,c.detail)+'.':''
+    return c?'Alibi · '+label(c.prop,c.detail):''
   })
 }
 export function tick(r,now){
   const t=r.take
   if(t.finished||r.paused||r.closed)return false
-  let changed=exchange(r,now)
-  if(now-r.since<950)return changed
+  if(now-r.since<950)return exchange(r,now)
+  let changed=false
   const players=seats(r)
   for(const p of players.filter(p=>p.bot)){
     if(r.phase==='alibi'&&!t.claims[p.id]){botClaim(t,p);changed=true}
     if(r.phase==='accuse'&&!Object.hasOwn(t.ballots,p.id)){t.ballots[p.id]=botVote(t,p,players);changed=true}
   }
+  // Only pass an actual claim or a player’s note, never invented testimony.
+  changed=exchange(r,now)||changed
   if(changed)checkReady(r,now)
   return changed
 }

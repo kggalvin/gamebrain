@@ -25,7 +25,7 @@ export const programme=s=>({radio:'Pirate Choir',show:formatName,shoulder:should
 export const guest=(s,id)=>s.players.find(p=>p.id===id)
 export const rules='<p><b>Get everyone on the call.</b> Host a game and send the invitation. Up to six people can join with a screen name. Alone? Start with a stand-in or pick up to five. These built-in players take their own turns without an account.</p>'+
   '<h4>Case files</h4><ol><li>Choose truth or dare when the light finds you. Speak, mime, sing, type or pass. Inventing is allowed.</li><li>Coil adds a twist. The others can applaud or send a second twist. A completed turn gets one point plus one per clap. Every turn releases evidence, even a pass.</li><li>Three alibis check out. Everyone votes privately for the remaining suspect. A correct vote earns three points. Highest approval wins.</li></ol>'+
-  '<p>The room runs inside the host’s tab. Keep it open and awake. Closing or reloading that tab ends the call.</p><p>Velvet cues the lights, audio mix and chorus. Moth whispers privately. Coil complicates everything. Use <b>Agent</b> to summon the choir or change your costume.</p>'+
+  '<p>The room runs inside the host’s tab. Keep it open and awake. Closing or reloading that tab ends the call.</p><p>Velvet cues the lights, audio mix and chorus. Coil complicates everything. Use <b>Agent</b> to summon the choir or change your costume.</p>'+
   '<p class="micro">Mic and camera start off. Only you can switch them on. Other players may hear or see what you send. The game does not record media. No personal secrets required.</p>'
 export const resetBtn=()=>btn('Back to lobby','reset','btn primary wide')
 function lobby(s){
@@ -136,7 +136,6 @@ export function renderBoard(s,stage){
  if(s.show){
   const t=s.show
   let go=tag(t.progression)+title(t.title)+para(stage?t.sub:t.task)
-  if(t.leak)go+=box('Leaked · agents only',t.leak)
   if(!stage&&!t.submitted&&!t.finished){
    go+='<div class="options">'+t.choices.map((c,i)=>btn(c,'submit','candidate',i)).join('')+'</div>'+answersInput(t.placeholder||'Write your own line')+
     line(btn('Send my line','post'),btn('Pass','pass','link'))

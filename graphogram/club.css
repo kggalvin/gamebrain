@@ -181,7 +181,12 @@ main{display:grid;grid-template-columns:minmax(0,1fr) clamp(290px,24vw,350px);mi
 #routes .gate[aria-pressed=false]{background:#f1f1f1;color:#666}
 #routes .gate[aria-pressed=false]:after{content:'';position:absolute;width:21px;height:2px;transform:rotate(-45deg);background:#444;box-shadow:0 -1px #f1f1f1}
 #mixHint{margin-top:8px;font-size:13px;color:var(--muted)}
-#mixer #checkVoices{font-size:13px;width:100%;margin-top:10px;min-height:32px}
+#memoryControls{font-size:13px;margin-top:5px}
+#memoryControls label{display:flex;align-items:center;gap:6px;cursor:pointer;min-height:32px}
+#remember{accent-color:var(--text);margin:0;width:15px;height:15px}
+#memoryNote{color:var(--muted);font-size:12px}
+#forget,#forgetSolo{font-size:13px;text-decoration:underline;min-height:32px}
+#forgetSolo{margin-left:23px}
 @media(max-width:900px){
  #roomSound{scroll-margin-top:calc(var(--bar) + 12px)}
  #routes{grid-template-columns:minmax(84px,1fr) 54px 54px 38px}
@@ -191,6 +196,9 @@ main{display:grid;grid-template-columns:minmax(0,1fr) clamp(290px,24vw,350px);mi
 #floor>#agentState:not(:empty){position:absolute;top:10px;left:50%;transform:translateX(-50%);max-width:45%;background:#fffffff2;padding:4px 7px;pointer-events:none;z-index:5}
 
 #line{padding:17px 0 20px;border-top:1px solid var(--rule)}
+#desk.actorView #line{order:-4;border-top:0;border-bottom:1px solid var(--rule)}
+#actorChooser{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:13px}
+#actor{flex:1;min-width:0;max-width:100%;padding:7px 4px;border:1px solid #aaa;background:white}
 .linkbar{gap:8px}
 #hear{font-size:13px;min-height:32px;padding:0 10px;gap:6px}
 #hear [data-icon] svg{width:15px}
@@ -505,3 +513,10 @@ h1 a:hover{text-decoration:underline}
 .phone #club #desk #roomControls{order:-1}
 .phone #roomSound .roomButtons button{min-height:44px}
 .phone #floorStatus button{font-size:12px;min-height:40px}
+
+/* Direct character links keep the actor in view above the conversation.
+   The full ring returns to the top as soon as the drawer closes. */
+.phone #club main:has(#desk.actorView:not([hidden])){
+ display:flex;flex-direction:column;--strip:clamp(122px,26dvh,235px)
+}
+.phone #club main:has(#desk.actorView:not([hidden])) #floor{order:1}

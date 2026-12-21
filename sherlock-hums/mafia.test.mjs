@@ -45,6 +45,20 @@ test('a private view omits other live roles, target choices and private investig
   assert.equal(view(g,'e').people[0].role,null)
 })
 
+test('public accusations record who picked whom and only typed chat is attributed as speech',()=>{
+  const g=deal(['a'],5,first)
+  assert.ok(action(g,'a',1))
+  assert.equal(g.phase,'discuss')
+  assert.equal(g.accusations.length,3)
+  assert.ok(action(g,'a',2,'accuse'))
+  assert.ok(action(g,'a',null,'chat','Check the clock.'))
+  const lines=g.accusations.map(({from,to})=>'Accusation · '+g.people[from].name+' → '+g.people[to].name)
+  lines.push('Voss — Check the clock.')
+  assert.deepEqual(view(g,'a').discussion,lines)
+  assert.ok(action(g,'a'))
+  assert.deepEqual(view(g,'a').discussion,lines)
+})
+
 test('actions require correct phase, current game, real actor, valid target and unused turn',()=>{
   const g=deal(seats,5,first)
   const m={game:g.game,turn:g.turn,type:'choose',target:2}

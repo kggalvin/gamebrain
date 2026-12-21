@@ -1,17 +1,9 @@
 import {machines} from './cast-names.js?v=96dde2dd0d50'
 // Over Your Shoulder. Each partnership lasts three rounds. The only inputs
 // are button choices and the clock. A player's camera never enters the game.
-import * as cast from './standins.mjs?v=96dde2dd0d50'
+import * as cast from './standins.mjs?v=fresh1'
 
 export const partnerNames=['Pip','Echo','Fig','Dot','Lux','Plum']
-export const partnerLines={
-  pack:'Pick a gift. Keep it secret.',
-  huddle:'Quick. The humans are looking away.',
-  trust:'Trust me. I brought you a present.',
-  unmask:'Open the parcels.',
-  finale:'Time for the final scores.'
-}
-
 // A secret object, a director's note, and a public-safe description of the
 // mime. The recipient gets only that last cue if they need a text alternative.
 const collections=[
@@ -199,7 +191,7 @@ export function view(r,p,now){
   const t=r.take,players=seats(r),packing=r.phase==='pack',reading=r.phase==='trust'
   const [duration,,,title,sub,task]=phases[r.phase]
   const answers=packing||reading?players.filter(q=>Object.hasOwn(deck(r),q.id)).map(q=>({name:q.name,line:'Ready'})):[]
-  const result={shoulder:true,title,sub,task,line:partnerLines[r.phase],duration,
+  const result={shoulder:true,title,sub,task,duration,
     progression:'Delivery '+t.bar+' / '+t.themes.length,bar:t.bar,limit:t.themes.length,
     partners:players.map(q=>partner(t,q)),away:r.phase==='huddle',mine:privateCard(r,p,now),
     choices:packing?gifts(t).map(g=>g[0]):reading?decisions:[],

@@ -4,6 +4,7 @@ Game Brain is the shared engine for rooms, media, AI interactions and playtests.
 
 [Game Deck](https://kggalvin.github.io/gamebrain/playtest/) has 19 games. Open **outta body** to try another 12 camera experiments. Use a gear for instructions, the technology behind a game, ideas for a next test and results.
 
+- [Chat with a character](https://kggalvin.github.io/gamebrain/playtest/graphogram.html?solo&actor=2) in Graphogram. Select one of eight roles. Pair AI in Game Deck first for generated openings. Select **Remember this exchange** for continuity. **Forget** clears the saved turns.
 - [Green Screen](https://kggalvin.github.io/gamebrain/playtest/green-screen.html) puts one to five people on the same stage. Search 90 sets, try 30 accessories, swap places and pass a prop. See [locations](docs/green-places.md), [panoramas](docs/poly-sets.md), [museum scenery](docs/art-sets.md) and [wig designs](docs/hair.md) and [photographed costumes](playtest/green-wear-photos/README.md).
 - [Cold Read](https://kggalvin.github.io/gamebrain/playtest/cold-read.html?scene=news) has 15 scripts. In Live from My House, the director can move a cast member into the inset with **Shot**. Use **Hair** for wigs. The desk starts with your own clothes and hair.
 - [Improv Studio](https://kggalvin.github.io/gamebrain/playtest/improv.html) offers 48 exercises. Respond aloud or in movement, then choose **Next cue**. You can also type a reply and send it.
@@ -36,7 +37,8 @@ Answers are stored per browser. You can also exchange answer files. Free text tr
 - [Rubric and observation sheet](docs/rubric.md)
 - [How to record a tab](docs/recording.md)
 - [Shared tools, creator workflow and theater integrations](docs/tool-inventory.md)
-- [All model prompts](docs/prompts.md), [original edition](docs/prompts-original.md), [script appendix with spoilers](docs/game-scripts.md) and [character rehearsal plan](docs/character-rehearsal.md). Run `node scripts/prompts.mjs` to refresh the current prompts.
+- [AI performance scorecard](docs/agent-scorecard.md) for testing listening, continuity, character and playable choices.
+- [All model prompts](docs/prompts.md), [original edition](docs/prompts-original.md), [historical scripts with spoilers](docs/game-scripts.md) and [character rehearsal plan](docs/character-rehearsal.md). Run `node scripts/prompts.mjs` to refresh the current prompts.
 - [Optional LiteLLM companion](server/README.md) and [prompt definitions](server/prompts.mjs)
 
 ## Develop

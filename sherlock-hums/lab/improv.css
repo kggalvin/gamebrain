@@ -59,7 +59,12 @@ nav button{flex:1}
 #respond{margin-top:18px;font-size:17px}
 #options{border-top:1px solid #bcb2ac;padding-top:3px}
 #options>summary{font-weight:500;font-size:15px;color:#574c4c}
-#options .choices{display:flex;gap:6px}
+#options .choices,.sceneMemory{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.sceneMemory{border-top:1px solid #bcb2ac;margin-top:12px;padding:9px 0}
+.sceneMemory label{display:flex;align-items:center;gap:5px;font-weight:600}
+#rememberScene{min-height:0;width:18px;height:18px;accent-color:var(--ink)}
+#forgetScene{padding:.4em .6em;font-size:14px;min-height:32px}
+#memoryHelp{display:block;line-height:1.35}
 #alternate summary{font-size:15px}
 #offers input{background:white}
 #offers #nextOffer{min-width:9em}

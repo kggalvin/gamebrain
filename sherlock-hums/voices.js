@@ -1,39 +1,4 @@
-import {players as inkCast,recording} from './cast-names.js?v=96dde2dd0d50'
-import * as index from './voice-index.js?v=995bac9b348a'
-// Speech is controlled per device. Only local English synthesis and bundled clips are used.
-const lines={
-  Midge:'I clap for a living.',
-  Hector:'I distrust the butter.',
-  Pixel:'I can hear a crooked note.',
-  Lulu:'Even my silence has vibrato.',
-  Dizzy:'I object to the next question.',
-  Moss:'If I whisper, the walls lean in.',
-  Moth:'Welcome. I have a role for you.',
-  Coil:'The plot just thickened.',
-  Velvet:'Let me hear your smallest hum.'
-}
-export const greetings=Object.freeze({...lines,...Object.fromEntries(inkCast.map(n=>[n,lines[recording(n)]]))})
-
-// Load one cast recording at a time, only on devices that play speech.
-// The file version belongs to the byte ranges, even after a Pages update.
-const banks=new Map()
-function bank(file='voices.mp3'){
- if(!banks.has(file)){
-   const url=new URL(file,import.meta.url)
-   if(index.bankID)url.searchParams.set('v',index.bankID)
-   banks.set(file,fetch(url).then(r=>{
-     if(!r.ok)throw Error('Voice clips unavailable')
-     return r.arrayBuffer()
-   }).catch(err=>{banks.delete(file);throw err}))
- }
- return banks.get(file)
-}
-function clipFor(name,text){
- const key=recording(name)+'\n'+text
- const {clips}=index
- if(Object.hasOwn(clips,key))return clips[key]
- if(Object.hasOwn(clips,text))return clips[text]
-}
+// Speak the current live line or the selected Cold Read text on this device.
 function quality(v){
  const name=v.name
  const rank=/natural|neural|premium/i.test(name)?3:/enhanced/i.test(name)?2:
@@ -48,22 +13,12 @@ function native(){
      .sort((a,b)=>quality(b)-quality(a))
  }catch{return []}
 }
-// Mouth opening follows the real envelope of the clip wherever available.
-function envelope(buffer){
- const data=buffer.getChannelData(0), step=Math.floor(buffer.sampleRate/25), levels=[]
- for(let i=0;i<data.length;i+=step){
-  let sum=0
-  for(let j=i;j<Math.min(i+step,data.length);j++)sum+=data[j]*data[j]
-  levels.push(Math.min(1,Math.sqrt(sum/step)*9))
- }
- return levels
-}
-function animate(el,rate,buffer){
+function animate(el,rate){
  el?.classList.add('is-speaking')
  const lip=el?.querySelector('[data-mouth]')
  if(!lip?.animate||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return
  const kind=lip.dataset.mouth
- const levels=buffer?envelope(buffer):[.15,.92,.53,.07,.76,.55,1,.28,.09,.61,.85,.22,.15]
+ const levels=[.15,.92,.53,.07,.76,.55,1,.28,.09,.61,.85,.22,.15]
  const frames=levels.map(q=>{
    let y=.35+q*1.09,down=0
    if(kind==='jaw'||kind==='aria'){y=.52+q*.62;down=1.8*q}
@@ -73,7 +28,7 @@ function animate(el,rate,buffer){
    return {transform:'translateY('+down+'px) scale('+(1.04-.11*q)+','+y+')'}
  })
  lip.style.transformBox='fill-box';lip.style.transformOrigin='50% 25%'
- return lip.animate(frames,{duration:(buffer?buffer.duration*1000:820)/rate,iterations:buffer?1:Infinity})
+ return lip.animate(frames,{duration:820/rate,iterations:Infinity})
 }
 
 export class Voices {
@@ -88,16 +43,9 @@ export class Voices {
  }
  get available(){return native().length>0}
  get choices(){return native().map(v=>({id:v.voiceURI||v.name,label:v.name+' · '+v.lang}))}
- canRead(name,text){return !!clipFor(name,text)||this.available}
  enable(on){
    this.enabled=!!on
    if(!on){this.stop();return false}
-   // Prime on a deliberate user gesture. No microphone access or uploads.
-   try{
-     const Audio=window.AudioContext||window.webkitAudioContext
-     if(Audio)this.context??=new Audio()
-     if(this.context?.state==='suspended')this.ready=this.context.resume().catch(()=>{})
-   }catch{}
    return this.available
  }
  speak({id,name,text,el,avatar}){
@@ -130,11 +78,6 @@ export class Voices {
      job.u.onstart=job.u.onend=job.u.onerror=job.u.onboundary=null
      if(cancel)window.speechSynthesis?.cancel()
    }
-   if(job.node){
-     job.node.onended=null
-     if(cancel)try{job.node.stop()}catch{}
-     job.node.disconnect()
-   }
    if(this.queue.length)this.gap=setTimeout(()=>{this.gap=null;this.next()},150)
  }
  next(){
@@ -146,11 +89,7 @@ export class Voices {
    const options=native()
    const selected=options.find(v=>(v.voiceURI||v.name)===this.choice)
    job.voice=selected||options[0]
-   job.clip=clipFor(job.name,job.text)
-   // Keep the studio cast at its original pitch and speed. An explicit
-   // local voice overrides the cast and also reads unscripted lines.
-   if(selected)this.synthesize(job)
-   else this.recorded(job)
+   this.synthesize(job)
  }
  caption(job){
    job.anim=animate(job.el,1)
@@ -167,7 +106,7 @@ export class Voices {
        job.u=null
        window.speechSynthesis?.cancel()
      }
-     this.recorded(job)
+     this.caption(job)
    }
    try{
      const u=job.u=new SpeechSynthesisUtterance(job.text)
@@ -188,37 +127,6 @@ export class Voices {
      u.onerror=()=>job.started?this.finish(job):fallback()
      job.timer=setTimeout(fallback,2400)
      window.speechSynthesis.speak(u)
-   }catch{fallback()}
- }
- async recorded(job){
-   if(!job.clip)return this.synthesize(job)
-   const fallback=()=>{
-     if(this.current!==job||!job.clip||job.started)return
-     clearTimeout(job.timer)
-     job.clip=null
-     this.synthesize(job)
-   }
-   job.timer=setTimeout(fallback,6500)
-   const ctx=this.context
-   try{
-     if(ctx?.state==='suspended'&&this.ready)await this.ready
-     if(this.current!==job||!job.clip)return
-     if(!ctx||ctx.state!=='running')return fallback()
-     const [start,end,,file]=job.clip
-     const bytes=await bank(file)
-     if(this.current!==job||!job.clip)return
-     const buffer=await ctx.decodeAudioData(bytes.slice(start,end))
-     if(this.current!==job||!job.clip)return
-     const node=job.node=ctx.createBufferSource()
-     node.buffer=buffer
-     node.connect(ctx.destination)
-     node.onended=()=>this.finish(job)
-     node.start()
-     job.started=true
-     this.onAir(true)
-     clearTimeout(job.timer)
-     job.timer=setTimeout(()=>this.finish(job,true),1000+1000*buffer.duration)
-     job.anim=animate(job.el,1,buffer)
    }catch{fallback()}
  }
 }

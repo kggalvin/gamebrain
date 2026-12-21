@@ -1,12 +1,12 @@
 import {rooms,objects} from './scenes.mjs?v=cr2'
 import * as film from './cinema.mjs?v=cr3'
-import * as ants from './colony.mjs?v=307e5605548a'
-import * as murder from './murder.mjs?v=307e5605548a'
+import * as ants from './colony.mjs?v=fresh1'
+import * as murder from './murder.mjs?v=fresh1'
 // The Bureau never receives media. It responds to player choices, reactions and elapsed time.
-import * as cast from './standins.mjs?v=96dde2dd0d50'
-import * as radio from './radio.mjs?v=96dde2dd0d50'
-import * as show from './takeover.mjs?v=96dde2dd0d50'
-import * as shoulder from './shoulder.mjs?v=a6e315d81629'
+import * as cast from './standins.mjs?v=fresh1'
+import * as radio from './radio.mjs?v=fresh1'
+import * as show from './takeover.mjs?v=fresh1'
+import * as shoulder from './shoulder.mjs?v=fresh1'
 import * as jam from './jam.mjs?v=995bac9b348a'
 import {cases} from './cases.mjs?v=995bac9b348a'
 
@@ -130,9 +130,7 @@ function act(r,kind,now){
   const p=active(r)
   r.used??={truth:[],dare:[]}
   if(p.bot){
-    const {prompt,line}=cast.performance(p,r.index,kind,r.used[kind])
-    r.promptIndex=prompt;r.response=line
-    log(r,p.name,line)
+    r.promptIndex=cast.performance(p,r.used[kind])
   }else r.promptIndex=r.prompts[kind][r.turn%4]
   r.used[kind].push(r.promptIndex)
   r.applause=crew(r).filter(q=>q.bot&&q!==p&&cast.applause(q)).map(q=>q.id)
@@ -176,6 +174,8 @@ function releaseStandIn(r){
 }
 function reset(r){
   delete r.colony
+  delete r.cues
+  delete r.response
   releaseStandIn(r)
   r.players=crew(r);r.hum=null;r.note=null;r.turn=0;r.chat=[];r.phase='lobby';r.paused=false;r.current=null;r.order=null;r.take=null;r.focus=null;r.chant=null;r.evidence=[]
   for(const p of r.players){p.vote=null;p.score=0;p.advice=''}
@@ -216,6 +216,9 @@ export function tick(r,now){
   else return applause
   return true
 }
+function currentCues(r){
+  return r.cues&&r.cues.turn===r.current&&r.cues.phase===r.phase?r.cues.lines:[]
+}
 export function change(r,p,b,now){
   const cmd=b.op
   const host=()=>check(p.id===r.host,'Only the host can do that.',403)
@@ -224,9 +227,34 @@ export function change(r,p,b,now){
     if(cmd==='bot'){host();addBot(r,now);return}
     check(['ant','remove','leave','say'].includes(cmd)||cmd==='settings'&&b.setting==='lock')
   }
+  if(cmd==='cue'){
+    host()
+    // A phase can change without a new turn in the truth-or-dare format.
+    if(!r.current||r.current!==b.turn||r.phase!==b.phase||r.paused||r.take?.finished)return
+    if((b.setting??-1)!==(r.setting??-1))return
+    check(['murder','mystery','radio','shoulder','show'].includes(r.format))
+    const lines=currentCues(r),line=text(b.line,220)
+    if(!line||lines.some(q=>q.speaker===b.speaker||q.line===line))return
+    if(b.speaker!=='desk'){
+      const bot=crew(r).find(q=>q.bot&&q.id===b.speaker)
+      if(!bot)return
+      if(r.format==='show')show.perform(r,bot,line,now)
+      else{
+        check(r.format==='mystery'&&r.phase==='act'&&bot===active(r))
+        r.response=line
+        log(r,bot.name,line)
+      }
+    }
+    r.cues={turn:r.current,phase:r.phase,lines:[...lines,{speaker:b.speaker,line}]}
+    return
+  }
   if(cmd==='setRoom'){
     host()
     check(r.props&&Number.isInteger(b.setting)&&b.setting>=-1&&b.setting<rooms.length)
+    if((r.setting??-1)!==b.setting){
+      delete r.cues
+      delete r.response
+    }
     r.setting=b.setting
     murder.startTrail(r,now)
     return
@@ -335,7 +363,7 @@ export function view(r,p,now){
   const proof=i=>({index:i,body:c.evidence[i]})
   const farm=r.take?.ants
   return {
-    format:r.format,setting:r.setting??-1,props:r.props&&structuredClone(r.props),capacity:r.ink?8:6,show:farm?ants.view(r,p,now):r.take?{...programmes.get(r.format).view(r,p,now),featured:r.focus}:null,
+    cues:currentCues(r),format:r.format,setting:r.setting??-1,props:r.props&&structuredClone(r.props),capacity:r.ink?8:6,show:farm?ants.view(r,p,now):r.take?{...programmes.get(r.format).view(r,p,now),featured:r.focus}:null,
     at:r.since||now,now,note:r.note&&now-r.note.at<1600?r.note:null,hum:r.hum&&now-r.hum.at<6000?r.hum:null,chant:r.take?r.chant:({choose:'suspicion',act:r.extra==null?'wonder':'revolt',vote:'grief',reveal:'recognition'})[r.phase],
     code:r.code,me:p.id,host:r.host,demo:r.demo,chat:r.chat,phase:r.phase,round:r.round,
     standins:r.host===p.id&&crew(r).length<(r.ink?8:6)?cast.available(crew(r),r.ink):[],

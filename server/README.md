@@ -27,6 +27,8 @@ node server/gateway.mjs
 | `GAMEBRAIN_LITELLM_URL` | `http://127.0.0.1:4200/v1`. Plain HTTP is restricted to loopback. A remote gateway must use HTTPS. |
 | `GAMEBRAIN_MODELS` | Optional comma-separated preferences, such as `stage-local,provider/chat-model`. Use exact aliases. An alias can have any provider prefix or none. Other chat models remain available for fallback. |
 | `GAMEBRAIN_SEMANTIC_MODELS` | Optional comma-separated aliases to prefer just for Semantic Systems. Other tasks retain the usual order. |
+| `GAMEBRAIN_DEFAULT_SAMPLING_MODELS` | Aliases that reject temperature. Omit the parameter and reserve 320 extra output tokens for reasoning. |
+| `GAMEBRAIN_LOW_EFFORT_MODELS` | Aliases tested with low reasoning effort and `max_completion_tokens`. Uses the same extra allowance. |
 | `GAMEBRAIN_FAST_MODELS` | Optional comma-separated aliases tested with `chat_template_kwargs.enable_thinking=false`. The adapter omits this provider option on all other routes. |
 | `GAMEBRAIN_ORIGINS` | Exact comma-separated browser origins. Defaults are `https://kggalvin.github.io`, `http://localhost:8000` and `http://127.0.0.1:8000`. Override to allow only your trusted origin. |
 | `GAMEBRAIN_PORT` | 8954. The listener always binds to `127.0.0.1`. |
@@ -50,11 +52,11 @@ The endpoint accepts only the fields below. The [task instructions and limits](p
 | Task | Allowed input |
 | --- | --- |
 | `semantic` | `text` for an approved line. Three stage tags are validated. Private rehearsal notes require a supporting phrase copied from the line. Semantic requests have 14 seconds and a 320-token budget. |
-| `improv` | `exercise` with rule, turn and optional previous generated offer, and `line` which may be blank |
-| `character` | `seat` selects a server card, `moment` is opening or reply, `text` is the current line and `previous` is the last paired line from this connection. Both lines are empty for an opening. |
+| `improv` | `exercise` with rule, focus, constraints, turn and optional previous offer. `line` may be blank. Optional `memory` contains turns from the same exercise. |
+| `character` | `seat` selects a server card, `moment` is opening or reply, `text` is the current line and `previous` is the last paired line from this connection. Both lines are empty for an opening. Optional `context` gives public spatial details and interaction intent. Optional `memory` includes opted-in exchanges. |
 | `agent` | `role` and `text` for older clients |
-| `trivia` | Published `question` and known `answer` for a host aside |
-| `cue` | Public `game` and `phase` for a short spoken cue |
+| `trivia` | Published `question` and known `answer`, optional public `context` and prior generated aside as `memory` |
+| `cue` | Public `game`, `phase` and optional `context` for acting or direction. Optional `memory` carries up to two generated cast lines. |
 | `design` | Aggregate playtest `brief` without player notes or IDs |
 
 A session lasts one hour, accepts at most 20 requests per minute and 300 requests total. The process caps work at three concurrent turns and 60 turns per minute, 32 KiB per request and 7.7 seconds per model operation including failover. Pairing a thirteenth tab revokes the oldest active session. The server forwards no client model parameters, tools or system messages.
@@ -66,3 +68,9 @@ node --test tests/gateway.test.mjs tests/semantic.test.mjs
 ```
 
 The tests use a short-lived fake upstream on loopback. If pairing fails, verify the exact browser origin, local network permission, key scope, gateway address and alias names. Obtain a new code for an expired or already paired tab.
+
+Game Deck can request an opening when a paired tab enters an agent conversation, a show phase or a built-in improv exercise. It requires separate approval for custom improv material. Cold Read keeps authored dialogue. Unpaired game rules still work and supported local partners can generate responses.
+
+**Memory** is limited to four selected exchanges and a 2,400-character input. It is off by default for player lines. Graphogram saves opted-in solo turns as text in local browser storage per portrait. Shared visits keep separate in-memory records by partner. Improv retains the current scene in memory until a change of exercise, participants or mode. Forget removes the local record. This cannot undo a request already processed by a provider. The duplicate check stores digests of up to 256 generated lines per scope. Blocking site storage limits repeat protection to the current visit.
+
+**Rehearsals** in `scripts/rehearse.mjs`, `scripts/audition.mjs` and `scripts/beat-check.mjs` send synthetic cases to a private operator-defined shortlist. Running them uses provider quota. They bypass discovery and failover so each response can be attributed to the tested route. They never accept arbitrary player prompts. Keep route aliases, raw results and keys outside this repository.

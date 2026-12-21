@@ -1,6 +1,6 @@
 import {wigs} from '../playtest/green-wear-hair.js?v=2'
 import {scripts,programmeOrder} from './cinema.mjs?v=cr3'
-import {btn,line,esc,guest,programme,renderBoard,renderFile} from './ui.js?v=307e5605548a'
+import {btn,line,esc,guest,programme,renderBoard,renderFile} from './ui.js?v=fresh1'
 import {stories} from './scenes.mjs?v=cr2'
 const games=[
  ['murder','Midnight Murder','Find the killer'],
@@ -18,7 +18,7 @@ const instructions={
  mystery:'Tell a truth, take a dare or pass. Each turn clears a suspect. Vote for the one left.',
  jam:'Enable the mix to hear effects. Trade controls, then let the AI take over. Your mic sends plain audio. Use headphones to monitor yourself.',
  radio:'Conduct four notes. Everyone else copies. A match scores one. A perfect group earns the conductor two.',
- show:'Choose a line or improvise one. Perform it. Six scenes, then awards.'
+ show:'Improvise a line for each act. Vote in the fifth. Six scenes, then awards.'
 }
 export function help(format,nest=false){
  if(format==='ants')return '<p>You walk automatically. Turn around to change direction.</p><p>Switch on Mic. Voices fade as ants move apart. Bots are silent.</p><p>Carry sends a note to the next ant you pass. Chat reaches everyone.</p>'

@@ -51,11 +51,11 @@ The [browser client](../playtest/ai.js) uses an optional temporary pairing. The 
 
 | Where | Input to a paired model | What the result can do |
 | --- | --- | --- |
-| Graphogram | A portrait index, opening or reply, current message and optionally the last AI line from that connection | Initiate and continue a character exchange. |
-| Improv Studio and The Understudy | An exercise, active rule, turn, supplied line and optional previous generated offer | Open a scene or give one playable line. |
+| Graphogram | A portrait index, opening or reply, public position and change, current message, previous AI offer and optional actor memory | Initiate and continue a character exchange. |
+| Improv Studio and The Understudy | Exercise, active rule, focus, intent, turn, supplied line and optional scene memory | Open a scene or give one playable line. |
 | Semantic Systems | A submitted line or a finished phrase from an opted-in live session | Suggest a reading grounded in the words. Only tone, intent and story tags go back to the room with each line. Hold, Blackout and the live call stay under operator control. |
-| Dunno | The question and verified answer | Comment after the reveal. The deck determines the score. |
-| Games with AI cue | Game title and public phase | Display one direction on request. |
+| Dunno | Opening situation or the question and verified answer, public round, seat count and earlier generated aside | Open the broadcast or comment after the reveal. The deck determines the score. |
+| Games with AI cue | Game title, public phase and acting or directing context. The host can add up to two generated lines. | Display a requested direction or improvise a public turn in selected games. |
 | Design review | An aggregate brief selected for review | Propose one round to try and one replay test. A person reviews the proposal before any build changes. |
 
 Test every task with no pairing, a malformed reply and a timeout. Include a private vote and a camera frame in the test room. Verify that neither enters the model request.

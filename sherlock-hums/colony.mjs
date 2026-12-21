@@ -17,7 +17,7 @@ export function view(r,p,now){
  return {ants:true,trail,mine:{box}}
 }
 function ant(id,x,i){
- return {id,x,v:(i%2?-1:1)*(1+.071*i)/22000,mail:[],next:'',sent:'',touch:0}
+ return {id,x,v:(i%2?-1:1)*(1+.071*i)/22000,mail:[],next:'',sent:''}
 }
 export function enter(r,p,now){
  tick(r,now)
@@ -39,7 +39,6 @@ export function startTrail(r,now){
  const cast=crew(r)
  r.colony={time:r.paused||now,seed:crypto.getRandomValues(new Uint32Array(1))[0],ants:cast.map((p,i)=>ant(p.id,i/cast.length,i))}
 }
-const scent=['There was sugar on the queen’s tongue.','The guard changed shifts early.','The royal nursery was locked from outside.','The honeydew smelled bitter.','Follow the missing worker.','Someone erased the scent trail.','I counted one extra egg.','Nobody checked the roots.']
 export function walk(r,now,claim){
  const c=r.colony
  if(!c||r.take?.finished||r.paused||!inNest(r))return false
@@ -51,13 +50,13 @@ export function walk(r,now,claim){
  }
  function give(a,b,at){
    const other=crew(r).find(p=>p.id===b.id),player=crew(r).find(p=>p.id===a.id)
-   const line=a.next||(r.take.ants?'':claim(a.id)||scent[(ants.indexOf(a)+a.touch)%scent.length])
+   const line=a.next||claim?.(a.id)
    if(a.next){a.next='';a.sent=other.name}
    if(line){
      b.mail.unshift({from:player.name,line,at})
      b.mail.length=Math.min(5,b.mail.length)
    }
-   a.touch++;a.last=at
+   a.last=at
  }
  for(const {a,b,t} of meets.sort((a,b)=>a.t-b.t)){
    const at=now-dt+t

@@ -59,6 +59,8 @@ h3{font-size:clamp(25px,2.45vw,43px);letter-spacing:-.038em;margin:.34em 0}
 #rehearse{margin-top:24px}
 #rehearse input,#rehearse select,#rehearse textarea{max-width:100%;width:100%}
 #rehearse details{padding:1em 0}
+#rehearse #rememberScene{width:1em;height:1em;vertical-align:middle}
+#rehearse .sceneMemory{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:.5em}
 #rehearse summary{cursor:pointer}
 #rehearse p{margin:12px 0}
 #rehearse .catalogue{display:grid;grid-template-columns:1fr 1.35fr;gap:2em}

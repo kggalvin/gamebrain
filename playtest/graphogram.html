@@ -9,7 +9,7 @@
 <title>Graphogram · Game Deck</title>
 <meta name="description" content="Sit in a circle with people and AI performers. Move around the room, mix colors and connect voices.">
 <link rel="icon" href="./club.svg?v=faed8c22e8e0" type="image/svg+xml">
-<link rel="stylesheet" href="./club.css?v=audio3">
+<link rel="stylesheet" href="./club.css?v=actors1">
 <link rel="stylesheet" href="./stage.css?v=faed8c22e8e0">
 <link rel="stylesheet" href="./games/rate-button.css?v=1">
 <script type="module" src="./games/feedback.js?v=4"></script>
@@ -99,10 +99,12 @@
     </div>
     <div id="routes"></div>
     <p id="mixHint"></p>
-    <button id="checkVoices" class="btn" data-do="checkVoices" hidden>Hear agents together</button>
    </section>
+   <label id="actorChooser" hidden>Character
+    <select id="actor"><option value="" disabled>Choose a character</option></select>
+   </label>
    <div class="linkbar"><h2 id="connection" aria-live="polite">Chat</h2>
-    <button id="hear" class="btn" data-do="hear" hidden><span data-icon="sound"></span><span>Replay voice</span></button>
+    <button id="hear" class="btn" data-do="hear" hidden><span data-icon="sound"></span><span>Connect</span></button>
    </div>
    <p id="idle" class="sub">Select a number to connect.</p>
    <div id="talk" hidden>
@@ -112,6 +114,13 @@
       <input id="message" aria-label="Message" maxlength="240" placeholder="Type a message…" autocomplete="off">
       <button type="submit" aria-label="Send message"><span data-icon="send"></span></button>
     </form>
+    <div id="memoryControls" hidden>
+      <div class="sectionTitle">
+        <label><input type="checkbox" id="remember" aria-describedby="memoryNote"> Remember this exchange</label>
+        <button type="button" id="forget" hidden>Forget</button>
+      </div>
+      <p id="memoryNote"></p>
+    </div>
     <div id="game" hidden></div>
    </div>
   </section>
@@ -119,11 +128,13 @@
   </div>
   <div id="viewControls">
   <details id="settings">
-   <summary>Agent settings</summary>
+   <summary>Agent settings<span id="memorySummary"></span></summary>
    <label><input type="checkbox" id="transcribe" checked>Talk to agents in English</label>
    <p>On this device · 47 MB on first mic use with an agent.</p>
    <label><input type="checkbox" id="improvise" checked>Let agents improvise</label>
-   <p>If paired, agents speak first. The AI server gets your current line and that agent’s last reply. Local fallback downloads 94 MB for chat and 18 MB for voice. Turn off for scripted replies.</p>
+   <p>Paired agents can speak first. The AI server gets the current line or hum cue, last AI reply and circle context. Without pairing, you start. Local chat downloads 94 MB and voice 18 MB.</p>
+   <p>Choose Remember this exchange in an agent’s chat. While enabled, recent turns with that character go to the paired AI. Solo memories stay in this browser. Shared room memories end when you leave.</p>
+   <button type="button" id="forgetSolo" hidden>Forget all solo memories</button>
   </details>
    <div id="colors">
     <div class="sectionTitle">
@@ -191,6 +202,6 @@
 </dialog>
 <div id="notice" role="status" hidden></div>
 <noscript>Please turn on JavaScript to enter Graphogram.</noscript>
-<script type="module" src="./club.js?v=character1"></script>
+<script type="module" src="./club.js?v=actors1"></script>
 </body>
 </html>

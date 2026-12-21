@@ -1,9 +1,10 @@
 import {mount,$,text} from './party.js'
-import {questions,asides} from './trivia-deck.js'
+import {questions} from './trivia-deck.js?v=cast1'
+import {freshLine} from './fresh.js'
 
-import {ask,configured} from './ai.js'
+import {ask,configured} from './ai.js?v=3'
 
-let voice=false,spoken,reading=''
+let voice=false,spoken,reading='',phase,round,count,opening='',previous='',pending
 function say(line) {
   reading=line
   if (!voice||!line||spoken===line) return
@@ -20,24 +21,38 @@ $('speak').onclick=()=>{
   voice=!voice
   $('speak').setAttribute('aria-pressed',voice)
   text('speak',voice?'Voice on':'Voice off')
-  if (voice) {spoken=null;say(reading)}
-  else speechSynthesis.cancel()
+  if(!voice){
+    speechSynthesis.cancel()
+    if(phase==='idle')pending?.abort()
+  }else if(phase==='idle'&&!opening&&configured())welcome()
+  else say(reading)
 }
-window.addEventListener('pagehide',()=>{if (voice) speechSynthesis.cancel()})
+window.addEventListener('pagehide',()=>{pending?.abort();if(voice)speechSynthesis.cancel()})
 
-// Only a published question and its known answer ever reach the optional host.
-// Neither the score nor advancing the room waits for the gateway.
-async function afterReveal(card,set) {
-  const fallback=()=>set(asides[Math.floor(Math.random()*asides.length)])
-  try {
-    if (!configured()) return fallback()
-    const response=await Promise.race([
-      ask('trivia',{question:card.prompt,answer:card.correct}),
-      new Promise(resolve=>setTimeout(()=>resolve(null),4500))
-    ])
-    if (typeof response==='string'&&response.trim()) set(response.trim().slice(0,180))
-    else fallback()
-  } catch { fallback() }
+// Only the public beat and earlier generated patter go to the model. Leave
+// the mic clear on a miss. The room clock and verified answers never wait.
+async function hostLine(task,input){
+  pending?.abort()
+  pending=new AbortController()
+  const signal=AbortSignal.any([pending.signal,AbortSignal.timeout(4500)])
+  return freshLine('dunno',attempt=>ask(task,{
+    ...input,context:input.context+(attempt?' Change the first words and the predicament.':'')
+  },{signal}),signal)
+}
+async function welcome(){
+  const line=await hostLine('cue',{game:'Dunno',phase:'opening',
+    context:'Act as the quiz host at sound check. '+count+' seats. Invite the first move with a new on-air predicament.'})
+  if(!line||!voice||phase!=='idle')return
+  opening=line
+  text('aside',line);text('origin','AI host')
+  say(line)
+}
+async function afterReveal(card,set){
+  if(!configured())return
+  const line=await hostLine('trivia',{question:card.prompt,answer:card.correct,
+    context:'Round '+round+' of 5. '+count+' seats. '+(round===5?'End the broadcast.':'Give the room a breath before the next question.'),
+    ...(previous?{memory:previous}:{})})
+  if(line){previous=line;set(line)}
 }
 
 function render(state,{seat,send}) {
@@ -47,14 +62,20 @@ function render(state,{seat,send}) {
   text('rule',idle?'Play alone or invite friends. Pick one answer in 30 seconds.':
     ended?'':(state.pick!==undefined?'Locked in · ':'Choose one · ')+state.locked+' / '+state.seats.length+' answered')
   const correct=ended?state.options[state.correct]:''
-  const line=idle?'My planet takes 165 years to go around the Sun. I’ll give you 30 seconds.':
-    ended?state.aside||'Tuning in…':'Question '+state.round+' coming in from the outer planets.'
-  text('aside',line)
-  text('origin',ended&&state.aside?(asides.includes(state.aside)?'Scripted':'AI host'):'')
-  if (idle) say('Alec Tribeck here, from Neptune. '+line)
-  else if (!ended) say(state.prompt+' '+state.options.join('. ')+'.')
-  else if (state.aside) say('The answer is '+correct+'. '+line)
-  else if (voice) speechSynthesis.cancel()
+  if(phase!==state.phase||round!==state.round){
+    pending?.abort()
+    if(voice)speechSynthesis.cancel()
+    if(idle){opening='';previous=''}
+    if(!ended&&state.round===1)previous=''
+    phase=state.phase;round=state.round
+    reading='';spoken=null
+  }
+  count=state.seats.length
+  const line=idle?opening:ended?state.aside:''
+  text('aside',line||'')
+  text('origin',line?'AI host':'')
+  if(!idle&&!ended)say(state.prompt+' '+state.options.join('. ')+'.')
+  else if(line)say(line)
   // Another player's pick updates the count. Preserve focus on unanswered options.
   const stamp=state.turn+'-'+state.pick+'-'+state.phase
   if ($('options').dataset.show!==stamp) {

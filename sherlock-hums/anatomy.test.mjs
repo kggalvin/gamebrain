@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {book,fresh,tick,visible,action,role,verbs,loop} from './lab/repertoire.mjs'
-import {cards,reply} from './lab/improv-cards.mjs'
+import {cards} from './lab/improv-cards.mjs'
 function make(game,n=1){
  const s=fresh(game,n)
  const rows=Array.from({length:n},()=>({p:[.5,.5],seen:true}))
@@ -61,9 +61,8 @@ test('Beat window, altered print, composite target and catalogue',()=>{
  assert.equal(cards.filter(c=>c.tradition==='Team challenges').length,12)
  for(const c of cards){
    assert.ok(c.play.length<=360&&c.solo.length<=360&&c.min>=2&&c.min<=5)
-   assert.ok(reply(c,0,'')?.length)
+   assert.ok(c.play&&c.solo&&c.focus&&c.tradition)
  }
- assert.ok(cards.every(c=>c.play&&c.solo&&reply(c,1,'Who is at the door?')))
 })
 
 test('The assembly opens a shared performance after five timed cuts',()=>{

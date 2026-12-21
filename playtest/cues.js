@@ -1,4 +1,5 @@
-import {ask,configured} from './ai.js'
+import {ask,configured} from './ai.js?v=3'
+import {freshLine} from './fresh.js'
 import {games} from '../graphogram/games/signals.js?v=2'
 
 // Never use a player's display name, private role or chat as a cue prompt.
@@ -27,7 +28,12 @@ if(rate && configured()){
    const phase=getPhase()
    button.disabled=true
    button.textContent='…'
-   const text=await ask('cue',{game:games[id].title,phase})
+   const count=Number(document.querySelector('#studio [data-count]')?.dataset.count)
+   const context=(count>=1&&count<=8?count+' seats. ':'')+
+     (phase==='opening'||phase==='home'?'Help the room find a first move.':'Offer a change of tactic for this phase.')
+   const text=await freshLine('cue.'+id,attempt=>phase===getPhase()?ask('cue',{
+     game:games[id].title,phase,context:context+(attempt?' Use a different physical action and rhythm.':'')
+   }):'')
    button.disabled=false
    button.textContent='AI cue'
    clearTimeout(timeout)

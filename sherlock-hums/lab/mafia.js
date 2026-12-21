@@ -1,5 +1,5 @@
 import {Room} from './room.js?v=3'
-import {act,deal,departed,tick,view} from './mafia.mjs?v=1'
+import {act,deal,departed,tick,view} from './mafia.mjs?v=2'
 
 const $=id=>document.getElementById(id)
 const text=(id,value)=>{ if($(id).textContent!==value)$(id).textContent=value }

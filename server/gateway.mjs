@@ -44,6 +44,8 @@ export function configFromEnv(env) {
   const port = Number(env.GAMEBRAIN_PORT || 8954)
   const origins = env.GAMEBRAIN_ORIGINS ? split(env.GAMEBRAIN_ORIGINS) : defaultOrigins
   const models = env.GAMEBRAIN_MODELS ? split(env.GAMEBRAIN_MODELS) : []
+  const defaultSampling = env.GAMEBRAIN_DEFAULT_SAMPLING_MODELS ? split(env.GAMEBRAIN_DEFAULT_SAMPLING_MODELS) : []
+  const lowEffort = env.GAMEBRAIN_LOW_EFFORT_MODELS ? split(env.GAMEBRAIN_LOW_EFFORT_MODELS) : []
   const semanticModels = env.GAMEBRAIN_SEMANTIC_MODELS ? split(env.GAMEBRAIN_SEMANTIC_MODELS) : []
   const fastModels = env.GAMEBRAIN_FAST_MODELS ? split(env.GAMEBRAIN_FAST_MODELS) : []
   const url = new URL(env.GAMEBRAIN_LITELLM_URL || 'http://127.0.0.1:4200/v1')
@@ -52,11 +54,30 @@ export function configFromEnv(env) {
     const u = new URL(origin)
     if (!allowedURL(u) || u.origin !== origin || u.hostname.includes('*')) throw Error()
   }
-  if (![...models,...fastModels,...semanticModels].every(validAlias)) throw Error()
+  if (![...models,...fastModels,...semanticModels,...defaultSampling,...lowEffort].every(validAlias)) throw Error()
   if (env.GAMEBRAIN_LITELLM_KEY && env.GAMEBRAIN_KEY_FILE) throw Error()
   const key = env.GAMEBRAIN_KEY_FILE ? readFileSync(env.GAMEBRAIN_KEY_FILE,'utf8').trim() : env.GAMEBRAIN_LITELLM_KEY
   if (!key || !/^[!-~]{1,2048}$/.test(key)) throw Error()
-  return {port, origins, models, fastModels, semanticModels, key, base:url.href.replace(/\/+$/,'')}
+  return {port, origins, models, fastModels, semanticModels, defaultSampling, lowEffort, key, base:url.href.replace(/\/+$/,'')}
+}
+
+// Different gateways accept different sampling controls. Keep provider
+// options server-owned and scoped to explicitly configured model aliases.
+export function chatRequest(config,model,payload) {
+  const body={...payload,model}
+  if(config.fastModels?.includes(model))body.chat_template_kwargs={enable_thinking:false}
+  if(config.defaultSampling?.includes(model)||config.lowEffort?.includes(model)){
+    delete body.temperature
+    // Reasoning shares the output budget on these routes. The caller's
+    // character/field limits are still applied after the completion.
+    body.max_tokens+=320
+  }
+  if(config.lowEffort?.includes(model)){
+    body.reasoning_effort='low'
+    body.max_completion_tokens=body.max_tokens
+    delete body.max_tokens
+  }
+  return body
 }
 
 class Failure extends Error {
@@ -149,10 +170,7 @@ export function createGateway(config,{clock=Date.now, timeout=7700, semanticTime
     const models=[...new Set([...preferred.filter(id=>all.includes(id)),...all])].slice(0,2)
     for (const model of models) {
       try {
-        // Some chat templates consume a short performance turn on reasoning.
-        // This option is specific to explicitly tested server aliases.
-        const fast=config.fastModels?.includes(model)?{chat_template_kwargs:{enable_thinking:false}}:{}
-        const result=await upstream('/chat/completions',signal,{...payload,model,...fast})
+        const result=await upstream('/chat/completions',signal,chatRequest(config,model,payload))
         const text=textFor(task,result.choices?.[0]?.message?.content,source)
         if (!text) throw new Failure(502)
         return {text}

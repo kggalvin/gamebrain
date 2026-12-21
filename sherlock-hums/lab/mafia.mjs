@@ -83,14 +83,9 @@ function suspect(g,p,rng){
   return choices.map(i=>({i,s:score(i)})).sort((a,b)=>b.s-a.s)[0]?.i
 }
 
-function argue(g,p,i,rng){
-  const t=g.people[i]
+function accuse(g,p,i){
   g.accusations.push({from:p.i,to:i})
-  const line=p.id?'I suspect '+t.name+'.':
-    p.checks.some(c=>c.i===i&&c.mafia)||mafia(p)&&rng()<.25?'I checked '+t.name+'. Mafia.':
-    g.seen.includes(i)?pick(['The witness saw '+t.name+'.','Where were you, '+t.name+'?','I want an alibi from '+t.name+'.'],rng):
-    'My money’s on '+t.name+'.'
-  g.discussion.push(p.name+' — '+line)
+  g.discussion.push('Accusation · '+p.name+' → '+g.people[i].name)
 }
 
 function chat(g,p,body){
@@ -109,7 +104,7 @@ export function act(g,id,m,rng=random){
   if(g.phase==='discuss'){
     if(m.type==='chat')return chat(g,p,m.text)
     if(m.type==='accuse'&&!g.choices.has(p.i)&&!g.accusations.some(a=>a.from===p.i)&&targets(g,p).includes(m.target)){
-      argue(g,p,m.target,rng)
+      accuse(g,p,m.target)
       return true
     }
   }
@@ -169,7 +164,7 @@ function morning(g,rng){
   const others=split(alive(g).filter(p=>p!==attacker),rng)
   g.seen=split([attacker,...others.slice(0,2)],rng).map(p=>p.i)
   log(g,'Seen · '+g.seen.map(i=>g.people[i].name).join(', ')+'.')
-  for(const p of split(alive(g).filter(p=>!p.id),rng))argue(g,p,suspect(g,p,rng),rng)
+  for(const p of split(alive(g).filter(p=>!p.id),rng))accuse(g,p,suspect(g,p,rng))
 }
 
 function countVotes(g,rng){

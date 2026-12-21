@@ -6,7 +6,7 @@ function entry(name,html,base) {
  html=html.replaceAll('href="../graphogram/games/"','href="../playtest/"')
   .replaceAll('href="../../graphogram/games/"','href="../../playtest/"')
  if(html.includes('src="./show.js') || name==='mafia' || name==='shape-tag')
-  html=html.replace('</body>',`<script type="module" src="${name==='mafia'?'./':name==='shape-tag'?'../../playtest/':'../playtest/'}cues.js"></script>\n</body>`)
+  html=html.replace('</body>',`<script type="module" src="${name==='mafia'?'./':name==='shape-tag'?'../../playtest/':'../playtest/'}cues.js?v=cast1"></script>\n</body>`)
  const file=new URL('../playtest/'+name+'.html',import.meta.url)
  if(process.argv.includes('--check')) {
    if(read('playtest/'+name+'.html')!==html) throw Error('Refresh '+name+' with npm run entries')

@@ -39,15 +39,3 @@ export const questions = [
   ['What do we call a change from liquid to gas?', 'Vaporization', 'Freezing', 'Condensation', 'Melting'],
   ['Which is the chemical formula for water?', 'H₂O', 'CO₂', 'NaCl', 'O₂']
 ].map(([prompt, correct, a, b, c, source]) => ({prompt, correct, options:[correct,a,b,c], source}))
-
-export const asides = [
-  'Triton confirms. The signal arrives backwards, naturally.',
-  'I have sent the answer to Earth. Expect it after lunch.',
-  'I learned that one from a very patient cloud.',
-  'A point here lasts a hundred and sixty-five Earth years.',
-  'My rings are picking up applause.',
-  'I can hear the other planets checking their notes.',
-  'That answer came through a very long blue wire.',
-  'The sea of ice below me has fallen completely silent.'
-]
-

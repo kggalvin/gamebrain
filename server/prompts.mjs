@@ -1,5 +1,6 @@
 import {tones, intents, stories, aiReading} from '../playtest/semantic-scene.mjs'
 
+import {partner,actorSkill,graphSkill,improvSkill,cast,continuity} from './performance.mjs'
 import {characters} from '../graphogram/characters.mjs'
 
 // Only server-owned directions can be interpolated into system messages.
@@ -22,7 +23,7 @@ const tasks = {
     fields:{question:500,answer:250}, tokens:110, characters:180,
     prompt:'You are Alec Tribeck, a deadpan quiz host broadcasting from a failing studio on Neptune. You need to keep the sponsor from noticing. '+
       'The correct answer has just appeared. Turn a specific word in the question or answer into a small, absurd studio predicament. '+
-      'Give one dry spoken aside under 22 words. Keep it kind. No introductions, generic praise, added facts, contestant judgments or changes to the answer.'
+      'Let the public round and the end of the quiz affect your timing. Vary the predicament and wording. Give one dry spoken aside under 22 words. Keep it kind. No introductions, generic praise, added facts, contestant judgments or changes to the answer.'
   },
   semantic: {
     fields:{text:360}, tokens:320,
@@ -38,19 +39,15 @@ const tasks = {
   },
   character: {
     fields:{seat:1,moment:7,text:1200,previous:192}, tokens:130, characters:192,
-    prompt:'You are one voice on a private circuit in Graphogram. Play the character below in English. '+
-      'On opening, take the first turn with a specific request or dilemma your partner can act on now. Start mid-action. '+
-      'On reply, answer the current words, let one detail change your tactic, and keep faith with your previous offer. '+
-      'If refused, adapt without pressing. Leave your partner free to act. Never write their response. '+
-      'Speak one line up to 24 words. Omit labels, stage directions, introductions, explanations, and quotes around the line. '
+    prompt:graphSkill+partner
   },
   agent: {
     fields:{role:120,text:1200}, tokens:100, characters:230,
     prompt:'Play the supplied fictional role in a private conversation. Find one concrete detail in the current line. Answer it with a request that reveals what your character wants. Use one short spoken line. Omit introductions and stage directions.'
   },
   improv: {
-    fields:{exercise:600,line:480}, tokens:110, characters:250,
-    prompt:'Play one partner in a fictional scene for a mixed-age troupe. Perform the active exercise, including any alphabet, word count or question constraint. On opening, initiate a specific action in a shared place with a small urgent need. On later turns, take one detail from the partner seriously and change what you do because of it. With a blank reply, advance the previous offer. Give your scene partner a real choice. Speak only your own playable line under 25 words. No coaching, labels, stage directions or commentary.'
+    fields:{exercise:950,line:480}, tokens:110, characters:250,
+    prompt:improvSkill+partner
   },
   cue: {
     fields:{game:120,phase:180}, tokens:90, characters:220,
@@ -69,10 +66,14 @@ export function prepare(body) {
   if (!object(body) || Object.keys(body).length !== 2 ||
       typeof body.task !== 'string' || !Object.hasOwn(tasks, body.task) || !object(body.input)) return null
   const {task,input} = body
-  const {fields,prompt,tokens} = tasks[task]
-  if (Object.keys(input).length !== Object.keys(fields).length) return null
+  const {fields,tokens} = tasks[task]
+  let {prompt}=tasks[task]
+  const schema={...fields}
+  if(['character','cue','trivia'].includes(task) && Object.hasOwn(input,'context'))schema.context=420
+  if(['character','cue','trivia','improv'].includes(task) && Object.hasOwn(input,'memory'))schema.memory=2400
+  if (Object.keys(input).length !== Object.keys(schema).length) return null
   const data = {}
-  for (const [name,length] of Object.entries(fields)) {
+  for (const [name,length] of Object.entries(schema)) {
     let value = input[name]
     if (name === 'role' && Number.isInteger(value) && value >= 0 && value <= 7) value = String(value)
     if (typeof value !== 'string' || value.length > length || /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(value)) return null
@@ -85,8 +86,12 @@ export function prepare(body) {
     if(data.moment==='opening' ? data.text||data.previous : !data.text)return null
     direction=characters[data.seat]
   }else if(task==='cue'){
-    direction=cueRoles.get(data.game)||'Use a gesture that everyone can perform from their seat.'
+    if(data.context?.startsWith('Act as ')&&cast.has(data.game)){
+      prompt=actorSkill
+      direction=cast.get(data.game)
+    }else direction=cueRoles.get(data.game)||'Use a gesture that everyone can perform from their seat.'
   }
+  if(data.memory)direction+=continuity
   return {
     messages:[{role:'system',content:prompt+direction+limits},{role:'user',content:JSON.stringify(data)}],
     temperature:task === 'semantic' ? 0.1 : 0.65,

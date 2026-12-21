@@ -1,19 +1,21 @@
 import {AntVoices} from './earshot.mjs?v=e1652c58446c'
-import {inNest,nestIndex} from './colony.mjs?v=307e5605548a'
+import {inNest,nestIndex} from './colony.mjs?v=fresh1'
 import {rooms,roomIndex} from './scenes.mjs?v=cr2'
 import {FilmStage,foley} from './cinema-stage.js?v=cr3'
 import {StageCameras,portraitFeed} from './stage-camera.js?v=cr2'
 import {Parlour} from './parlour.js?v=cr2'
-import * as bill from './playbill.js?v=cr3'
-import {publicMurder} from './murder.mjs?v=307e5605548a'
-import {call,disconnect} from './transport.js?v=cr3'
-import {Voices,greetings} from './voices.js?v=96dde2dd0d50'
+import * as bill from './playbill.js?v=fresh1'
+import {publicMurder} from './murder.mjs?v=fresh1'
+import {call,disconnect} from './transport.js?v=fresh1'
+import {ask,configured} from '../playtest/ai.js'
+import {produceCues,continueCues,cueShift} from './show-cues.mjs?v=fresh1'
+import {Voices} from './voices.js?v=fresh1'
 import {Mesh} from './mesh.js?v=e1652c58446c'
 import {Choir} from './choir.js?v=96dde2dd0d50'
 import {Ritual} from './ritual.js?v=e585a27fa6e7'
 import {ShoulderCast,partnerPortrait} from './shoulder-art.js?v=3575b7ef4bb2'
 import qr from './qr.js?v=995bac9b348a'
-import {$,esc,icon,btn,line,rules,guest,formatName,shoulderName,jamName,programme,publicShoulder,renderBoard,renderFile} from './ui.js?v=307e5605548a'
+import {$,esc,icon,btn,line,rules,guest,formatName,shoulderName,jamName,programme,publicShoulder,renderBoard,renderFile} from './ui.js?v=fresh1'
 import * as original from './art.js?v=995bac9b348a'
 const wire=document.documentElement.hasAttribute('data-wire')
 // Register controls immediately, even when the portrait mesh is still in flight.
@@ -66,12 +68,12 @@ const stash=o=>{try{if(o)sessionStorage.setItem(roomKey,JSON.stringify(o));else 
 const self=()=>guest(s,s.me)
 let s=null,identity=null,mesh,local={},cursor=0,polling,queue=Promise.resolve(),joining=false,mode='',outbox=[],flushing=false
 let chant='silent',release,timeout,chorusClock,scoreClock,speak=!stage,roomAudio=true,oldNote=0,initial=true
-let openAgent=true,voice='Moth',seenChat=0,lastHum=0,relayFx=null
+let voice='Moth',seenChat=0,lastHum=0,relayFx=null
 const partners=new ShoulderCast(left=>command('perch',{left}))
 const partner=()=>s.show?.partners?.find(q=>q.id===s.me)
-let partnerClock
+let cueRun,recentCues=[]
 const speaker={soundcheck:'Velvet · Soundcheck',trade:'Coil · Mixer',takeover:'Velvet · Conductor',duet:'Moth · Collaborator',coda:'Velvet · Coda',pack:'Moth · Customs',huddle:'Coil · Conspirator',trust:'Moth · Interpreter',unmask:'Velvet · Inspector',finale:'Velvet · Judge',conduct:'Velvet · Band leader',listen:'Coil · Interceptor',remix:'Moth · Arranger',encore:'Velvet · Academy',lobby:'Moth · Producer',choose:'Moth · Host',act:'Coil · Provocateur',vote:'Velvet · Judge',reveal:'Velvet · Judge',broadcast:'Moth · Newsroom',interview:'Coil · Interviewer',cinema:'Moth · Director',choir:'Velvet · Conductor',coup:'Coil · Dissident',coronation:'Velvet · Academy'}
-const promptText={recognition:'We know that voice.',suspicion:'Someone here is humming a lie.',revolt:'We refuse the next instruction.',grief:'We miss the mouth we used to have.',wonder:'Is that what a human sounds like?'}
+const moods=['recognition','suspicion','revolt','grief','wonder']
 const face={Moth:1,Velvet:5,Coil:2}
 const getLink=()=>new URL((nestHome?'?game=ants':'')+'#join='+s.code,location.origin+location.pathname).href
 const pretty=code=>code.length===3?code:code.slice(0,4)+' '+code.slice(4)
@@ -103,16 +105,14 @@ function soundLabel(){
 }
 soundLabel()
 const voices=new Voices(on=>choir.duck(on))
-const deskLines={lobby:'Welcome. I have a role for you.',choose:'Truth or dare? You may always pass.',act:'The plot just thickened.',vote:'The ballot is yours.',reveal:'The case is closed.',broadcast:'The nine o’clock hum is on the air.',interview:'The hum needs advice.',cinema:'Give me one silent shot.',choir:'Let me hear your smallest hum.',coup:'Who owns the last breath?',coronation:'Time for the curtain call.',conduct:'Take the baton.',listen:'Steal the tune.',remix:'Here comes the harmony.',encore:'Take a bow.'}
-const botCues={conduct:'Follow my hand.',listen:'My echo is in.'}
 const speaking=()=>speak&&choir.enabled
 const voiceNote=()=>!choir.enabled?'Show audio muted. Unmute it in the header.':!speak?'Captions only.':
-  voices.choice?'Device voice and captions.':voices.available?'Studio cast and captions. Live lines use a device voice.':'Studio cast and captions. Unrecorded lines are text only.'
+  voices.available?'Live lines use a device voice.':'Live lines are captioned on this device.'
 function updateVoiceMenu(){
  const menu=$('speakingVoice')
  if(!menu)return
  const list=voices.choices
- menu.replaceChildren(new Option('Studio cast (default)',''),...list.map(q=>new Option(q.label,q.id)))
+ menu.replaceChildren(new Option('Device default',''),...list.map(q=>new Option(q.label,q.id)))
  if(!list.some(q=>q.id===voices.choice))voices.choice=''
  menu.value=voices.choice
  menu.disabled=!list.length
@@ -131,6 +131,9 @@ function setVoices(on){
 function sayLine(name,text,player){
  if(!text)return
  const el=s.show?.shoulder&&player?partners.head(player.id):player?screens.get(player.id)?.el:document.querySelector('.agentFace')
+ // The playbill already displays performers’ answers.
+ if(speaking()&&el)voices.speak({id:player?.id||name,name,avatar:player?.avatar??face[name],text,el})
+ if(!stage&&player?.bot&&(s.format==='show'||s.phase==='act'))return
  const captions=$('voiceCaptions')
  const row=document.createElement('div'),label=document.createElement('b')
  label.textContent=name+'　'
@@ -138,14 +141,21 @@ function sayLine(name,text,player){
  captions.append(row)
  if(captions.children.length>8)captions.firstElementChild.remove()
  captions.scrollTop=captions.scrollHeight
- if(speaking()&&el)voices.speak({id:player?.id||name,name,avatar:player?.avatar??face[name],text,el})
 }
-// Read only the Bureau's published lines and the simulated players' own cards.
-// A real player's typed answer, vote, or private clue never enters this route.
-function announce(prev,shift){
- const reset=shift||!prev||s.paused!==prev.paused
- if(reset){clearTimeout(partnerClock);voices.stop();$('voiceCaptions').replaceChildren()}
+// Only the room host contacts the model. A single shared cue is published
+// through the normal game state. Guests and the TV never request a copy.
+function announce(prev){
+ const shift=cueShift(prev,s)
+ const recent=continueCues(prev,s,recentCues)
+ const reset=shift||s.paused!==prev.paused||s.show?.finished!==prev.show?.finished
+ recentCues=recent
+ if(reset){
+   cueRun?.abort()
+   voices.stop()
+   if(shift)$('voiceCaptions').replaceChildren()
+ }
  if(s.show?.film){
+   // Actors in Cold Read perform the selected script, including rewinds.
    if(reset&&!s.paused&&s.phase==='rolling'){
      foley(choir,s.show.sound)
      const player=guest(s,s.show.actor)
@@ -153,36 +163,23 @@ function announce(prev,shift){
    }
    return
  }
- if(farm||s.paused||s.show?.jam||s.show?.murder)return
- if(s.show?.shoulder){
-   // A short authored line is the only public audio from a partner.
-   const q=partner()
-   if(reset&&q&&s.show.line){
-     const speakPartner=()=>sayLine(q.name,s.show.line,q)
-     if(['trust','huddle'].includes(s.phase))partnerClock=setTimeout(speakPartner,700)
-     else speakPartner()
-   }
-   return
+ if(farm||s.paused||s.show?.jam)return
+ if(shift&&admin()&&s.format==='show'&&!configured()&&s.players.some(q=>q.bot)){
+   $('voiceCaptions').textContent='Stand-ins are silent. Pair a model in Game Deck for live replies.'
  }
- const bots=s.players.filter(q=>q.bot)
- const joined=bots.filter(q=>!prev?.players.some(t=>q.id===t.id))
- const actor=guest(s,s.actor)
- const band=guest(s,s.show?.featured)
- if(reset){
-   if(s.act?.response&&actor?.bot)sayLine(actor.name,s.act.response,actor)
-   else if(s.phase==='conduct'&&band?.bot)sayLine(band.name,botCues.conduct,band)
-   else if(!joined.length||s.phase==='lobby')sayLine(speaker[s.phase].split(' ')[0],deskLines[s.phase])
+ if(reset&&admin()&&configured()){
+   cueRun=new AbortController()
+   produceCues(s,ask,command,cueRun.signal,recentCues).catch(()=>{})
  }
- for(const bot of joined)sayLine(bot.name,greetings[bot.name],bot)
- if(s.show&&!s.show.finished)for(const row of s.show.answers){
-   const bot=bots.find(q=>q.name===row.name)
-   if(!bot||(!shift&&prev?.show?.answers.some(a=>a.name===row.name)))continue
-   if(s.show.music){
-     if(s.phase==='listen')sayLine(bot.name,botCues.listen,bot)
-   }else sayLine(bot.name,row.line,bot)
+ for(const cue of s.cues||[]){
+   if(!shift&&prev?.cues?.some(q=>q.speaker===cue.speaker))continue
+   const player=cue.speaker==='desk'?partner():guest(s,cue.speaker)
+   if(cue.speaker!=='desk'&&!player?.bot)continue
+   const name=player?.name||speaker[s.phase]?.split(' ')[0]||'Moth'
+   sayLine(name,cue.line,player)
  }
 }
-function preview(name,avatar,el,text=greetings[name]){
+function preview(name,avatar,el,text=name){
  if(!speaking())return toast('Enable voices and show sound to hear the sample.')
  voices.stop()
  voices.enable(true)
@@ -267,7 +264,7 @@ function closeJam(){
 }
 function syncJam(){
  const active=s.show?.jam&&!s.show.finished
- document.querySelector('.voiceStrip').hidden=farm||!!s.show?.jam||!!s.show?.murder
+ document.querySelector('.voiceStrip').hidden=farm||!!s.show?.jam||!!s.show?.murder&&!s.cues?.length
  if(!active){closeJam();return}
  if(jam){jam.update(s);return}
  if(loadingJam)return
@@ -288,7 +285,7 @@ function exit(reason=''){
  disconnect();networkInfo=null
  cameras?.close();cameras=null;filmStage?.close();filmStage=null;parlour?.close();parlour=null
  identity=null;stash(null);clearTimeout(polling);mesh?.close();choir.hush()
- closeJam();clearTimeout(partnerClock);partners.close();voices.stop();$('voiceCaptions').replaceChildren()
+ closeJam();cueRun?.abort();recentCues=[];partners.close();voices.stop();$('voiceCaptions').replaceChildren()
  tv?.postMessage({end:true})
  s=null;cursor=0;outbox=[];local={};chant='silent';initial=true;peers.clear()
  for(const a of screens.values())a.fx.close()
@@ -319,7 +316,7 @@ function playHum(kind,offset=0){
  if(!kind)return
  clearTimeout(release);chant=kind
  const seconds=choir.chant(kind,Math.max(3,s.players.length),offset)||3.9
- $('subtitle').textContent='♫  '+promptText[kind];$('subtitle').hidden=wire
+ $('subtitle').textContent='♫  '+kind;$('subtitle').hidden=wire
  decorate()
  release=setTimeout(()=>{chant='silent';$('subtitle').hidden=true;decorate()},Math.max(500,seconds*1000))
 }
@@ -511,22 +508,11 @@ function decorate(){
  const ride=s.show?.featured||s.actor
  relayFx?.set({mode:s.show?.music?'choir':s.phase,role:'Velvet',avatar:5,active:true,mask:'none',agent:false,chant})
  for(const q of s.players)screens.get(q.id)?.fx.set({mode:s.show?.music?'choir':s.phase,role:q.name,avatar:q.avatar,mask:q.mask,active:s.focus===q.id,chant,
-  agent:s.format!=='murder'&&s.format!=='shoulder'&&(q.bot||chant!=='silent'||ride===q.id||(!stage&&openAgent&&q.id===s.me&&s.phase!=='lobby'))})
-}
-const adviceLines={
- Coil1:'Make one person believe you, then change sides.',
- Velvet1:'Try the same phrase twice, once almost inaudibly.',
- Moth1:'Draw the pitches with one finger as you hear them.',
- Moth2:'Turn the last answer into the first word of yours.',
- Moth3:'Three facts, four suspects. Whose alibi still needs a witness?',
- Moth4:'Put your private clue into the very last word.',
- Moth5:'Applaud once if they make you believe it.'
+  agent:s.format!=='murder'&&s.format!=='shoulder'&&(q.bot||chant!=='silent'||ride===q.id)})
 }
 function advice(){
  if(!s||stage||farm||piece)return
- const tip=voice==='Coil'?'Coil1':voice==='Velvet'?'Velvet1':s.show?.music?'Moth1':s.show?'Moth2':
-   s.phase==='vote'?'Moth3':s.phase==='act'?(s.actor===s.me?'Moth4':'Moth5'):''
- const text=s.advice||(!wire&&s.format!=='shoulder'&&s.format!=='jam'&&openAgent&&adviceLines[tip])||''
+ const text=s.advice||''
  const el=$('advice')
  el.textContent=(s.advice?'Your agent':voice)+' · '+text
  el.hidden=!text
@@ -582,7 +568,7 @@ function update({state,messages}){
  $('casebook').parentElement.hidden=!extra
  const sceneButton=admin()&&!farm&&!piece&&s.props&&!s.show?.murder&&s.format!=='film'?btn('Scene · '+rooms[roomIndex(s)][0],'roomSets','link')+'　':''
  assign($('lower'),farm?'':wire?sceneButton+btn('Rules','rules','link')+' · '+btn('TV ↗','tv','link'):btn('Rules','rules','link')+' · '+btn('Open TV screen ↗','tv','link')+' · '+btn('Hear the agents','hum','link'))
- syncJam();syncSeats();tools();advice();announce(prev,shift)
+ syncJam();syncSeats();tools();advice();announce(prev)
  for(const m of messages||[]){
    cursor=Math.max(cursor,m.id)
    if(guest(s,m.from))mesh?.signal(m.from,m.data)
@@ -639,7 +625,7 @@ function aiSample(){
  const {name,avatar,style}=candidate
  $('aiHead').innerHTML=portrait(avatar)
  $('aiHead').setAttribute('aria-label',name+' · '+style)
- $('aiGreeting').textContent='“'+greetings[name]+'”'
+ $('aiGreeting').textContent=name
  $('aiStyle').textContent=style
  $('hearAI').textContent='Hear '+name
  if($('seatAI'))$('seatAI').textContent='Invite '+name
@@ -725,17 +711,16 @@ function agents(){
  const q=partner()
  modal('agent','Private line',
  (q&&wire?'<div class="inspection">'+partnerPortrait(q.avatar)+'</div><p>'+esc(q.name)+' · Tap on video to switch shoulders.</p>':q?'<p>'+esc(q.name)+' is your partner for all three deliveries. You can move them to the other shoulder by tapping their face on your video.</p>':
- '<div class="programme">'+['Moth','Coil','Velvet'].map(n=>btn(n,'hire','smallbtn '+(voice===n&&openAgent?'picked':''),n)).join('')+'</div>')+
+ '<div class="programme">'+['Moth','Coil','Velvet'].map(n=>btn(n,'hire','smallbtn '+(voice===n?'picked':''),n)).join('')+'</div>')+
  voiceToggle(true)+
  '<div class="sample"><div class="audition" id="adviserHead">'+(q?partnerPortrait(q.avatar):portrait(face[voice]))+'</div>'+
- '<div><p id="auditionLine">'+esc(q?s.show.line:greetings[voice])+'</p>'+btn('Hear '+(q?.name||voice),'previewDesk','link')+'</div></div>'+
- (q||piece?'':toggle('Show private suggestions','tips',openAgent))+
- (!$('advice').hidden&&voices.canRead(voice,$('advice').dataset.line)?'<p class="micro">Use headphones. Others near your speaker may hear this cue.</p>'+btn('Read my private suggestion aloud','hearAdvice','link'):'')+
+ '<div><p id="auditionLine">'+esc(q?.name||voice)+'</p>'+btn('Hear '+(q?.name||voice),'previewDesk','link')+'</div></div>'+
+ (!$('advice').hidden&&voices.available?'<p class="micro">Use headphones. Others near your speaker may hear this cue.</p>'+btn('Read my private suggestion aloud','hearAdvice','link'):'')+
  (s.props?(piece?'':'<hr><h4>Props</h4><p>Tap to wear. Drag onto an AI or into the room.</p>'+(admin()?btn('Return all props','resetProps','link'):'')):
  '<hr><h4>Costume</h4><p class="micro">Step into the centre of your camera frame. Your mask is visible in the room.</p>'+
  '<div class="programme">'+['none','oracle','star','ghost'].map(n=>btn(n,'mask','smallbtn '+(self().mask===n?'picked':''),n)).join('')+'</div>')+
  '<hr><h4>Conduct the room</h4><p>Send the agents a feeling. Everyone hears the corresponding hum unless they muted the show.</p>'+
- '<div class="programme">'+Object.keys(promptText).map(n=>btn(n,'invoke','smallbtn',n)).join('')+'</div>'+
+ '<div class="programme">'+moods.map(n=>btn(n,'invoke','smallbtn',n)).join('')+'</div>'+
  (wire?'':'<p class="micro">Moth, Coil and Velvet run here in your browser.</p>'))
 }
 let timers=[]
@@ -762,12 +747,11 @@ function roleAction(k){
   return speak
  }
  if(k==='listen'){roomAudio=!roomAudio;unlock();return roomAudio}
- openAgent=!openAgent;advice();decorate();return openAgent
 }
 document.addEventListener('change',async e=>{
  const k=e.target.dataset.setting
  if(k){
-   if(['speak','listen','tips'].includes(k))e.target.checked=roleAction(k)
+   if(['speak','listen'].includes(k))e.target.checked=roleAction(k)
    else if(!await command('settings',{setting:k,on:e.target.checked}))e.target.checked=!e.target.checked
  }
  if(e.target.id==='speakingVoice'){
@@ -867,7 +851,7 @@ document.addEventListener('click',async e=>{
   return modal('leave',ends?'Close the room?':'Leave the call?',(ends?'<p>This disconnects everyone.</p>':'<p>Your camera and microphone will close.</p>')+line(btn('Stay','close','btn bordered'),btn(ends?'Close room':'Leave room','bye','btn danger')))
  }
  if(k==='bye'){try{mesh?.close();await Promise.race([command('leave'),new Promise(r=>setTimeout(r,950))])}finally{if(identity)exit()}return}
- if(k==='hire'){voice=v;openAgent=true;advice();return agents()}
+ if(k==='hire'){voice=v;advice();return agents()}
  if(k==='end')return modal('end','Return to the lobby?',line(btn('Cancel','close','btn bordered'),btn('End this round','reset','btn danger')))
  if(k==='remove')return modal('remove','Remove '+guest(s,v)?.name+'?',line(btn('Cancel','close','btn bordered'),btn('Remove','kick','btn danger',v)))
  if(k==='repeat')return playScore(s.show)
@@ -915,7 +899,7 @@ document.addEventListener('click',async e=>{
  if(k==='invoke'){if(await command(k,{kind:v}))close();return}
  if(await command(k))close()
 })
-window.addEventListener('pagehide',()=>{stopAntVoices();disconnect();mesh?.close();choir.hush();closeJam();clearTimeout(partnerClock);partners.close();voices.stop()})
+window.addEventListener('pagehide',()=>{stopAntVoices();disconnect();mesh?.close();choir.hush();closeJam();cueRun?.abort();recentCues=[];partners.close();voices.stop()})
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 if(stage){
  setVoices(false)

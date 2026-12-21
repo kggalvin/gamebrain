@@ -3,7 +3,7 @@ import {acts,countIn,parts,book,role,verbs,words,clamp,fresh,visible,tick,action
 import {plate,clearCuts} from './plates.js?v=5'
 import {Tracker,safe} from './tracking.js?v=4'
 import {Room} from './room.js?v=3'
-import {mount,validCard} from './improv.js?v=6'
+import {mount,validCard} from './improv.js?v=8'
 const $=id=>document.getElementById(id)
 const people=$('people'),panel=people.parentElement
 const invitation=new URLSearchParams(location.search).get('join')
@@ -66,6 +66,7 @@ function person(id){
  const a={el,video,cap};media.set(id,a);return a
 }
 function roster(ids){
+ course?.roster(ids)
  for(const [id,a] of media)if(!ids.includes(id)){a.video.srcObject=null;a.el.remove();media.delete(id);signals.delete(id)}
  ids.forEach((id,i)=>{
    const a=person(id);a.cap.textContent=(i+1)+(room.id===id?' · You':'')
@@ -251,6 +252,7 @@ function show(s){
      $('assignment').textContent=name;$('direction').textContent=direction
      $('returned').textContent=line
    })
+   course.roster(room.ids)
    $('quick').onclick=()=>course.advance()
    $('another').onclick=()=>course.change()
  }

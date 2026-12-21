@@ -6,17 +6,17 @@ const face = 'MediaPipe Face Landmarker runs in the browser. Manual controls wor
 const hand = 'MediaPipe Hand Landmarker tracks a fingertip locally. A pointer works too.'
 const stage = 'The host runs the rules. PeerJS and WebRTC carry the room, with optional camera and mic.'
 const cards = '48 exercise cards with rules and prompts. Add an exercise or use a built-in one.'
-const offer = 'Choose scripted, people only or an AI partner. The model initiates a scene with the active rule, then uses your latest line and its prior offer.'
+const offer = 'Play with people or enable an AI partner. Paired AI opens built-in exercises. Remember this scene shares up to four of your exchanges until you change cast or exercise.'
 
 export const guides = {
   graph: guide(
     ['Drag YOU around the circle.', 'Tap a player to connect. Tap again to disconnect.', 'Use the mic or type to an agent.'],
     ['PeerJS and WebRTC route voice links. Canvas draws the view. MediaPipe Selfie Segmentation cuts out camera backgrounds.',
-      'Paired characters initiate with a goal and can remember their last generated line for that connection. Local options include Vosk for speech, SmolLM2 135M through Wllama for a short in-character answer and recorded voice clips.', gateway],
+      'Paired actors can open a scene. Remember this exchange shares up to four of your exchanges with this character. Solo memory stays in your browser until you forget it. Unpaired replies use SmolLM2 135M through Wllama.', gateway],
     ['Preview who can hear you before the mic opens. Count unintended connections.', 'Compare dragging with two large step buttons on a phone.']),
   hmm: guide(
     ['Read your role.', 'Compare the witness clue with the objects people claim.', 'Vote for the killer.'],
-    [stage, 'SVG scenes, camera cutouts and scripted stand-ins. The host deals roles and counts votes.'],
+    [stage, 'The host deals roles and counts votes. Paired AI can direct the public scene without knowing the culprit.'],
     ['Show the witness clue in the scene itself. Check who notices it without help.', 'Try a practice vote before the first case.']),
   brew: guide(
     ['Tap the picture to start sound.', 'Stir with the ladle.', 'Pull the hair back to quiet the voice.'],
@@ -52,7 +52,7 @@ export const guides = {
     ['Try short and long fades. Ask how many words players hear on a pass.', 'Keep two ants on nearby bends and check for sound leaking across the wall.']),
   eye: guide(
     ['Let the creature perch on your shoulder.', 'Mime the gift.', 'Compare what you saw with its story.'],
-    [stage, 'The creature follows the edge of a camera cutout. Scripted characters can give misleading clues.'],
+    [stage, 'The creature follows the edge of a camera cutout. The game assigns gifts. A paired creature can improvise around them.'],
     ['Measure how often the creature loses its perch when you lean sideways.', 'Save the first surprise for the third exchange. Ask who noticed.']),
   patch: guide(
     ['Enable sound.', 'Use a test tone or speak into the mic.', 'Adjust one effect, then trade control.'],
@@ -60,11 +60,11 @@ export const guides = {
     ['Play a short phrase dry and processed. Count words the listener misses.', 'Test the handoff with headphones and phone speakers.']),
   radio: guide(
     ['Turn on sound.', 'Listen to the four notes.', 'Echo the pattern when it is your turn.'],
-    [stage, 'Web Audio synthesizes the choir. Preset phrases and a clock drive the conductor and stand-ins.'],
+    [stage, 'Web Audio synthesizes the choir. A clock drives the notes. A paired conductor can invite the next gesture.'],
     ['Compare a flashing beat with an audible count-in. Measure correct first echoes.']),
   bots: guide(
     ['Read the current cue.', 'Play your part or pass.', 'Vote on the ending.'],
-    [stage, 'Six scripted acts use rotating roles, voice clips and a group vote. Stand-ins take turns by rule.'],
+    [stage, 'Six acts rotate roles and end in a vote. Paired stand-ins improvise from their role, phase and two recent generated cues.'],
     ['Compare two short acts with the full run. Ask when players wanted to switch roles.']),
   improv: guide(
     ['Choose an exercise.', 'Read its rule and play one turn.', 'Trade lines with a friend or tap Next cue.'],
