@@ -1,13 +1,13 @@
 import {Rack} from './effects.mjs?v=console1'
-import {extraClip,extras,tracks,Machine} from './machine.mjs'
-import {Singers,vocalClip,vocalNames} from './singers.mjs'
+import {extraClip,extras} from './instruments.mjs'
+import {Singers,vocalClip,vocalNames} from './singers.mjs?v=portraits1'
 import {Listener} from './listen.mjs'
 import {Synth} from './synth.mjs'
 import {Looper} from './looper.mjs'
 
 export const pads=['Laugh','Horn','Whistle','Nooo','Kick','Clap','Bass','Chime',...extras]
 // Both banks share the first row for the memory game. Keep built-in voice
-// IDs separate from drum tracks and imported files.
+// IDs separate from object sounds and imported files.
 export const voiceBank=[0,1,2,3,4,5,6,7,...vocalNames.map((_,i)=>pads.length+i),21,22,26,27,28,29,30,31]
 export const objectBank=pads.map((_,i)=>i)
 export const sounds=[...pads,...vocalNames]
@@ -81,10 +81,9 @@ export class Studio{
     this.micRack=new Rack(ctx,{onError})
     this.padRack=new Rack(ctx,{onError,onStatus})
     this.looper=new Looper(ctx,{onChange,onError})
-    this.drums=gain(ctx,.36)
     this.voices=gain(ctx,.8)
     this.keys=gain(ctx,.55)
-    for(const bus of [this.samples,this.drums,this.voices,this.keys])bus.connect(this.padRack.input)
+    for(const bus of [this.samples,this.voices,this.keys])bus.connect(this.padRack.input)
     this.synth=new Synth(ctx,this.keys)
     // The recorder and peers hear the player's contribution only. Never
     // return remote tracks to the room or feed loop playback into overdubs.
@@ -102,14 +101,9 @@ export class Studio{
     this.local.connect(limiter(ctx)).connect(ctx.destination)
     for(let i=4;i<8;i++)this.clips.set(i,instrument(ctx,i))
   }
-  connectBand({onMachine,onSingers}){
-    if(this.machine)return
-    for(const id of tracks)if(id>=8)this.clips.set(id,extraClip(this.ctx,id))
+  connectBand({onSingers}){
+    if(this.singers)return
     this.singers=new Singers(this.ctx,this.voices,{onChange:onSingers})
-    this.machine=new Machine(this.ctx,{
-      play:(id,at,level)=>this.play(id,this.clips.get(id),{at,level,bus:this.drums}),
-      onChange:onMachine
-    })
     this.micAnalyser=this.ctx.createAnalyser()
     this.micAnalyser.fftSize=2048
     this.micData=new Float32Array(this.micAnalyser.fftSize)
@@ -186,7 +180,7 @@ export class Studio{
     this.clips.delete(id)
     for(const item of this.sources)if(item.id===id)item.node.stop()
   }
-  play(id,clip,{at=this.ctx.currentTime,preview=false,short=false,level=1,bus=this.samples}={}){
+  play(id,clip,{at=this.ctx.currentTime,preview=false,short=false}={}){
     const node=this.ctx.createBufferSource(),env=this.ctx.createGain()
     node.buffer=clip
     const bank=preview?this.previews:this.sources
@@ -197,17 +191,16 @@ export class Studio{
     }
     const item={node,id}
     bank.add(item)
-    node.connect(env).connect(preview?this.cue:bus)
+    node.connect(env).connect(preview?this.cue:this.samples)
     node.onended=()=>{bank.delete(item);node.disconnect();env.disconnect()}
     const offset=(short?accents:attacks)[id]??0
     const duration=short?Math.min(.38,clip.duration-offset):clip.duration-offset
-    if(preview)level=.52
+    const level=preview ? .52 : 1
     env.gain.setValueAtTime(offset?0:level,at)
     if(offset)env.gain.linearRampToValueAtTime(level,at+.004)
     env.gain.setValueAtTime(level,at+Math.max(0,duration-.035))
     env.gain.linearRampToValueAtTime(0,at+duration)
     node.start(at,offset,duration)
-    return ()=>{if(bank.has(item)){node.stop();bank.delete(item)}}
   }
   stopPads(){
     for(const item of this.sources)item.node.stop()
@@ -218,7 +211,6 @@ export class Studio{
     this.previews.clear()
   }
   dispose(){
-    this.machine?.dispose()
     this.singers?.dispose()
     this.synth.dispose()
     this.stopPads()

@@ -251,12 +251,33 @@ function sing(context, { sound, pitches, seconds, size, beat, gesture = sound },
   return clip
 }
 
+// Measure the rendered audio once, including its effects. One hex digit
+// represents 1/30 second. Rearticulate sustained notes at pitch boundaries
+// and let reflections move the mouth more gently than the original voice.
+function mouthLevels(buffer, { seconds, pitches }) {
+  const samples = buffer.getChannelData(0)
+  const step = rate / 30
+  let levels = ''
+  for (let start = 0; start < samples.length && levels.length < 96; start += step) {
+    const end = Math.min(start + step, samples.length)
+    let energy = 0
+    for (let i = start; i < end; i++) energy += samples[i] * samples[i]
+    const rms = Math.sqrt(energy / (end - start))
+    const time = (start + end) / (2 * rate)
+    const note = time / seconds * pitches.length
+    const opening = time < seconds ? .13 + .87 * Math.sin(Math.PI * (note % 1)) : .55
+    levels += Math.round(15 * opening * clamp((rms - .002) / .054, 0, 1)).toString(16)
+  }
+  return levels
+}
+
 export class Singers {
   constructor(ctx, output, { onChange = () => {} } = {}) {
     this.ctx = ctx
     this.output = output
     this.onChange = onChange
     this.pace = .6
+    this.serial = 0
     this.turn = -1
     this.call = []
     this.listening = false
@@ -266,6 +287,15 @@ export class Singers {
 
   get state() {
     return this.parts.map(({ name, sound = 'Listening', fx = '—', source, muted }) => ({ name, sound, fx, active: !!source, muted }))
+  }
+
+  get faces() {
+    const now = this.ctx.currentTime
+    return this.parts.map(({ sound = 'Listening', fx = '—', muted, source, phrase = 0, started, levels }) => {
+      const playing = source && !muted && now < started + (source.buffer.duration ?? levels.length / 30)
+      const offset = playing ? clamp(Math.round((now - started) * 1000), 0, 3200) : 0
+      return { sound, fx, muted, phrase, levels: playing ? levels : '', offset }
+    })
   }
 
   add() {
@@ -326,6 +356,9 @@ export class Singers {
       this.schedule()
       this.onChange()
     }
+    part.levels = mouthLevels(source.buffer, phrase)
+    part.started = Math.max(at, this.ctx.currentTime)
+    part.phrase = ++this.serial
     source.start(at)
     this.turn = index
     // Leave a breath between lines, sometimes a longer opening for a person.

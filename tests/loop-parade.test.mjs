@@ -77,7 +77,7 @@ test('illegal moves and invalid roster updates are no-ops',()=>{
 })
 
 test('guest validation rejects broken rosters, invalid pads and impossible phases',()=>{
-  const game=newParade(['loop-parade-v1-ABCDEF','lp-player-ABCDEFGHIJKLMNOP'],2)
+  const game=newParade(['loop-parade-v2-ABCDEF','lp-player-ABCDEFGHIJKLMNOP'],2)
   assert.ok(validParade(JSON.parse(JSON.stringify(game))))
   for(const data of [null,[],{},'repeat'])assert.equal(validParade(data),false)
   for(const patch of [

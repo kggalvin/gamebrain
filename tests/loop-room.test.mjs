@@ -189,7 +189,7 @@ test('guest updates are bounded and cannot change identity or another player',as
   await tick()
   const conn=[...a.links.values()][0].conn
   conn.send({type:'update',player:{id:host.state.me,name:'A',host:true,mic:1,loops:9999,
-    fx:Array(10).fill('<loud>'),agents:9,beat:1,pad:-1,strike:'true',level:23,hit:'H'.repeat(200)}})
+    fx:Array(10).fill('<loud>'),agents:9,pad:-1,strike:'true',level:23,hit:'H'.repeat(200)}})
   await wait(110)
   const [owner,guest]=host.state.players
   assert.equal(owner.loops,0)
@@ -202,17 +202,78 @@ test('guest updates are bounded and cannot change identity or another player',as
   assert.equal(guest.hit.length,32)
   assert.deepEqual(guest.fx,Array(8).fill('loud'))
   assert.equal(guest.agents,4)
-  assert.equal(guest.beat,false)
+  assert.deepEqual(guest.faces,[])
   assert.equal(guest.pad,0)
   assert.equal(guest.strike,0)
-  a.update({mic:true,loops:2,hit:'Hum',pad:33,strike:1,agents:3,beat:true,fx:['Echo']})
+  a.update({mic:true,loops:2,hit:'Hum',pad:33,strike:1,agents:3,fx:['Echo']})
   await wait(200)
   assert.equal(host.state.players[1].hit,'Hum')
   assert.equal(host.state.players[1].agents,3)
-  assert.equal(host.state.players[1].beat,true)
   assert.equal(host.state.players[1].pad,33)
   assert.equal(host.state.players[1].strike,1)
   assert.equal(host.state.players[1].mic,true)
+})
+
+test('the host bounds four singer timelines, clears muted samples and strips guest fields',async t=>{
+  const {room}=network(t),host=room(),a=room()
+  t.mock.method(Date,'now',()=>10000)
+  host.host('Host',stream())
+  a.join(host.code,'A',stream())
+  await tick()
+  const conn=[...a.links.values()][0].conn
+  conn.send({type:'update',player:{agents:3,faces:[
+    {sound:'Scream',fx:'Flutter',phrase:1e10,offset:9999,levels:'af'.repeat(100),secret:'x'},
+    {sound:'Huff',fx:'Echo',phrase:5.8,muted:true,levels:'deadbeef',offset:23.7},
+    {sound:'<img>',fx:'Other',phrase:-5,muted:1,levels:'f?0',offset:-1},
+    {sound:'Sigh',fx:'Chorus',levels:[],phrase:'9',offset:'400'},
+    {sound:'Hum',fx:'Echo',levels:'abc'}
+  ]}})
+  await tick()
+  const guest=host.state.players[1]
+  assert.equal(guest.agents,3)
+  assert.deepEqual(guest.faces,[
+    {sound:'Scream',fx:'Flutter',muted:false,phrase:1e9,levels:'af'.repeat(48),offset:3200},
+    {sound:'Huff',fx:'Echo',muted:true,phrase:5,levels:'',offset:23},
+    {sound:'Listening',fx:'—',muted:false,phrase:0,levels:'',offset:0},
+    {sound:'Sigh',fx:'Chorus',muted:false,phrase:0,levels:'',offset:0}
+  ])
+  guest.faces[0].sound='Other'
+  assert.equal(host.state.players[1].faces[0].sound,'Scream')
+  conn.send({type:'update',player:{agents:2}})
+  await tick()
+  assert.equal(host.state.players[1].agents,2)
+  assert.deepEqual(host.state.players[1].faces,[])
+})
+
+test('late arrivals receive the elapsed offset of a singer phrase through the roster',async t=>{
+  const {room,offers}=network(t),host=room(),a=room(),b=room()
+  let now=10000
+  t.mock.method(Date,'now',()=>now)
+  host.host('Host',stream())
+  await tick()
+  a.join(host.code,'A',stream())
+  await tick()
+  const phrase={sound:'Ooh',fx:'Slapback',muted:false,phrase:19,levels:'0123456789abcdef'.repeat(6),offset:40}
+  a.update({agents:1,faces:[phrase]})
+  now+=80
+  await wait(110)
+  assert.deepEqual(host.state.players[1].faces,[{...phrase,offset:120}])
+  now+=500
+  a.update({hit:'Hum'})
+  await wait(110)
+  now+=200
+  b.join(host.code,'B',stream())
+  await tick()
+  assert.deepEqual(b.state.players[1].faces,[{...phrase,offset:820}])
+  assert.equal(b.state.players[1].agents,1)
+  now+=3000
+  assert.equal(b.state.players[1].faces[0].offset,3200)
+  a.update({faces:[{...phrase,sound:'Ahh',phrase:20,offset:0}]})
+  await wait(200)
+  assert.deepEqual(b.state.players[1].faces,[{...phrase,sound:'Ahh',phrase:20,offset:0}])
+  assert.equal(offers.length,3)
+  assert.deepEqual(b.games,[])
+  assert.deepEqual(host.actions,[])
 })
 
 test('actions reach only the host and broadcasts only guests, including a new arrival',async t=>{

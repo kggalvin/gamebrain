@@ -1,10 +1,11 @@
 import {captureInput,inputError} from '../../graphogram/inputs.js'
-import {Studio,pads,voiceBank,objectBank,sounds,maxImports} from './sound.mjs?v=console1'
+import {Studio,voiceBank,objectBank,sounds,maxImports} from './sound.mjs?v=portraits1'
 import {effects} from './effects.mjs?v=console1'
-import {Machine,patterns,tracks} from './machine.mjs'
+import {Portraits,portraitFeed} from '../../graphogram/portrait-feed.js?v=995bac9b348a'
+import {SingerPortrait} from './portraits.mjs?v=portraits1'
 import {engines,hzAt} from './synth.mjs'
 import {icon} from './art.mjs?v=console1'
-import {JamRoom} from './room.mjs?v=console1'
+import {JamRoom} from './room.mjs?v=portraits1'
 import {newParade,advance,reSeat,validParade} from './parade.mjs'
 
 const $=id=>document.getElementById(id)
@@ -29,11 +30,20 @@ function fill(input){
   input.style.setProperty('--filled',fraction*100+'%')
 }
 const padKeys='12345678QWERTYUIASDFGHJKZXCVBNM,'
-const levels=['volume','samples','loops','keys','drums','voices']
+const levels=['volume','samples','loops','keys','voices']
 let strike=0,pad=0
 let studio,animation,game=null,showing=false,playback=0,timers=[],turnId=0
-let videoStream,micStream,padGeneration=0,monitor=false,hit='',lastHitTimer
-const tiles=new Map(),remote=new Map(),active=new Set()
+let cameraFeed,videoStream,micStream,padGeneration=0,monitor=false,hit='',lastHitTimer
+const tiles=new Map(),remote=new Map(),singerViews=new Map(),active=new Set()
+const portraits=new Portraits((id,status)=>{
+  const tile=tiles.get(id)
+  if(!tile)return
+  tile.mask.textContent=status==='loading'?'Masking…':status==='fallback'?'Fixed crop':''
+  if(tile.own&&status==='fallback'&&!tile.warned){
+    notice('Fixed camera crop. Some background may be visible.')
+    tile.warned=true
+  }
+})
 const room=new JamRoom({onState:renderRoom,onStream:receiveMedia,onError:notice,onAction:remoteAction,onGame:fromHost})
 let state=room.state
 const online=()=>state.phase==='live'
@@ -44,15 +54,16 @@ const myTurn=()=>game?.turn===me()
 const ended=()=>['lost','won'].includes(game?.phase)
 const fxLabels=()=>effects.filter(e=>active.has(e.id)).map(e=>e.label)
 function publish(){
+  const faces=studio?.singers?.faces||[]
   room.update({mic:!!micStream,camera:!!videoStream,fx:fxLabels(),loops:studio?.looper.state.layers.length||0,hit,pad,strike,
-    agents:studio?.singers?.state.length||0,beat:!!studio?.machine?.playing})
+    agents:faces.length,faces})
   if(!online()&&videoStream)renderPlayers()
 }
 
 function audio(){
   if(!studio){
     studio=new Studio({onChange:renderLoop,onError:notice,onStatus:text=>{$('fxNote').textContent=text}})
-    studio.connectBand({onMachine:renderDrums,onSingers:renderSingers})
+    studio.connectBand({onSingers:renderSingers})
     for(const id of levels)level(id)
     drawScope()
     for(let i=0;i<4;i++)studio.get(i).catch(()=>{})
@@ -104,7 +115,10 @@ function stopDevice(kind){
   pending[kind]++
   if(kind==='audio')finishTake(true)
   const stream=kind==='audio'?micStream:videoStream
-  for(const track of stream?.getTracks()||[])track.stop()
+  if(kind==='video'){
+    cameraFeed?.close()
+    cameraFeed=null
+  }else for(const track of stream?.getTracks()||[])track.stop()
   $(devices[kind]).disabled=false
   if(stream)use(kind,null)
 }
@@ -119,12 +133,23 @@ async function toggleDevice(kind){
       {echoCancellation:true,noiseSuppression:false,autoGainControl:false}:
       {width:{ideal:640},height:{ideal:360},frameRate:{ideal:24}})
     if(pending[kind]!==token){stream.getTracks().forEach(t=>t.stop());return}
-    use(kind,stream)
-    stream.getTracks()[0].onended=()=>{if(pending[kind]===token)stopDevice(kind)}
+    const ended=()=>{if(pending[kind]===token)stopDevice(kind)}
+    const [track]=stream.getTracks()
+    track.onended=ended
+    if(kind==='video'){
+      // Only the portrait track can enter the local preview or the room.
+      const feed=portraitFeed(track)
+      cameraFeed={close(){feed.close();track.stop()}}
+      feed.track.onended=ended
+      use(kind,new MediaStream([feed.track]))
+    }else use(kind,stream)
     if(kind==='audio')notice(online()?'Your room can hear your mic. Use headphones to monitor.':'Mic on. Use headphones and turn on Monitor to hear yourself.')
   }catch(error){
     stream?.getTracks().forEach(t=>t.stop())
-    if(pending[kind]===token)notice(inputError(kind==='audio'?'Microphone':'Camera',error))
+    if(pending[kind]===token){
+      stopDevice(kind)
+      notice(inputError(kind==='audio'?'Microphone':'Camera',error))
+    }
   }finally{if(pending[kind]===token)button.disabled=false}
 }
 for(const [kind,id] of Object.entries(devices))$(id).onclick=()=>toggleDevice(kind)
@@ -347,7 +372,6 @@ $('silence').onclick=()=>{
   padGeneration++
   stopSynth()
   studio.synth.silence()
-  studio.machine.stop()
   studio.singers.clear()
   studio.stopPads()
   studio.padRack.clearTails()
@@ -378,7 +402,7 @@ function drawScope(now=0){
     studio.analyser.getFloatTimeDomainData(data)
     meterLevel()
     vocalMeter()
-    drawBeat(studio.machine.state.step)
+    for(const face of singerViews.values())face.draw(now,studio.ctx.currentTime*1000)
     history.copyWithin(0,1)
     history[history.length-1]=Math.max(...data)-Math.min(...data)
     $('elapsed').textContent=loop.duration.toFixed(2).padStart(5,'0')+' s'
@@ -520,11 +544,15 @@ function playMedia(tile){
 function makeTile(own,name){
   const el=node('article','player'),video=node('video'),title=node('strong'),detail=node('small')
   const row=node('div','row'),info=node('b'),toggle=node('button','','Mute'),slider=node('input')
-  const tile={el,video,title,detail,info,toggle,slider,own}
-  video.autoplay=video.playsInline=true
+  const frame=node('div','cameraFrame'),canvas=node('canvas','portrait'),mask=node('span','mask')
+  const tile={el,video,title,detail,info,toggle,slider,own,frame,canvas,mask}
+  canvas.setAttribute('aria-label',name+' on camera')
+  if(own)canvas.classList.add('mirror')
+  frame.append(canvas,mask)
+  video.hidden=video.autoplay=video.playsInline=true
   video.muted=own
   row.append(info)
-  el.append(video,title,detail,row)
+  el.append(video,frame,title,detail,row)
   if(!own){
     Object.assign(slider,{type:'range',min:0,max:1,step:.01,value:1})
     slider.setAttribute('aria-label','Volume for '+name)
@@ -542,32 +570,73 @@ function makeTile(own,name){
 }
 function renderPlayers(){
   const players=online()?state.players:videoStream?[{id:'solo',name:'You',mic:!!micStream,camera:true,
-    hit,fx:fxLabels(),agents:studio.singers.state.length,beat:studio.machine.playing,loops:studio.looper.state.layers.length}]:[]
+    hit,fx:fxLabels(),loops:studio.looper.state.layers.length}]:[]
   for(const [id,tile] of tiles)if(!players.some(p=>p.id===id)){
+    portraits.remove(id)
     tile.video.pause()
     tile.video.srcObject=null
     tile.el.remove()
     tiles.delete(id)
     remote.delete(id)
   }
-  $('band').hidden=!players.length
   for(const p of players){
     const own=p.id===me()
     const tile=tiles.get(p.id)||makeTile(own,p.name)
     tiles.set(p.id,tile)
     tile.title.textContent=p.name+(own&&online()?' (you)':'')
-    const parts=[p.agents?p.agents+' AI':null,p.beat?'Drums':null,...p.fx].filter(Boolean)
-    tile.detail.textContent=parts.join(' · ')||'No effects'
+    tile.detail.textContent=p.fx.join(' · ')
     tile.detail.title=tile.detail.textContent
     const stream=own?videoStream:remote.get(p.id)
     tile.info.textContent=!own&&!stream?'Connecting…':p.hit||('Mic '+(p.mic?'on':'off')+' · '+p.loops+(p.loops===1?' layer':' layers'))
     tile.toggle.disabled=!stream
-    tile.video.hidden=!p.camera||!stream
     if(tile.video.srcObject!==(stream||null)){
+      portraits.remove(p.id)
+      tile.warned=false
       tile.video.srcObject=stream||null
       playMedia(tile)
     }
+    tile.frame.hidden=!stream?.getVideoTracks().length||(!own&&!p.camera)
+    if(tile.frame.hidden)portraits.remove(p.id)
+    else if(!portraits.jobs.has(p.id))portraits.bind(p.id,tile.video,tile.canvas)
   }
+  renderFaces()
+}
+
+// A singer is drawn on every peer, with no extra camera or audio connection.
+// Keep the local audio clock independent of delayed room updates.
+function renderFaces(){
+  const keep=new Set()
+  function show(owner,name,faces,own){
+    faces.forEach((face,i)=>{
+      const key=owner+'/'+i
+      keep.add(key)
+      let view=singerViews.get(key)
+      if(!view){
+        const el=node(own?'button':'div','agentWindow')
+        const canvas=node('canvas','portrait'),caption=node('span','caption')
+        const label='Voice 0'+(i+1)+(own?'':' · '+name)
+        caption.textContent=label
+        if(!own)el.title=label
+        if(own){
+          el.title='Cue '+label
+          el.setAttribute('aria-label',el.title)
+          el.onclick=()=>audio().singers.solo(i)
+        }
+        el.append(canvas,caption)
+        $('band').append(el)
+        view=new SingerPortrait(el,canvas,i,own)
+        singerViews.set(key,view)
+      }
+      view.update(face,own?studio.ctx.currentTime*1000:performance.now())
+    })
+  }
+  show('local','',studio?.singers?.faces||[],true)
+  if(online())for(const p of state.players)if(p.id!==me())show(p.id,p.name,p.faces,false)
+  for(const [key,view] of singerViews)if(!keep.has(key)){
+    view.el.remove()
+    singerViews.delete(key)
+  }
+  $('band').hidden=!singerViews.size&&!tiles.size
 }
 function receiveMedia(id,stream){
   if(stream)remote.set(id,stream)
@@ -663,6 +732,7 @@ window.addEventListener('pagehide',()=>{
   room.leave()
   stopDevice('audio')
   stopDevice('video')
+  portraits.close()
   cancelAnimationFrame(animation)
   studio?.dispose()
   studio=null
@@ -698,81 +768,6 @@ $('reset').addEventListener('click',()=>{$('patch').value=''})
 $('effects').addEventListener('input',()=>{$('patch').value=''})
 $('effects').addEventListener('click',e=>{if(e.target.closest('.toggler'))$('patch').value=''})
 
-// Each machine has a private clock. The playhead follows audio time, so
-// drawing a step never determines when the drum is scheduled.
-let lastStep=-1
-const columns=Array.from({length:16},()=>[])
-function drumRow(n){
-  const row=node('div','steps')
-  const label=n<0?node('span','ruler','STEP'):node('button','track',pads[tracks[n]])
-  if(n>=0){
-    label.title=label.ariaLabel='Mute '+label.textContent
-    label.onclick=()=>audio().machine.mute(n)
-  }
-  row.append(label)
-  for(let step=0;step<16;step++){
-    const b=n<0?node('span','',String(step+1)):node('button','step')
-    if(n>=0){
-      b.setAttribute('aria-label',pads[tracks[n]]+' step '+(step+1))
-      b.onclick=()=>{
-        audio().machine.toggle(n,step)
-        $('pattern').value=''
-      }
-    }
-    row.append(b)
-    columns[step].push(b)
-  }
-  $('sequence').append(row)
-  return row
-}
-drumRow(-1)
-const drumRows=tracks.map((_,i)=>drumRow(i))
-function drawBeat(step){
-  if(step===lastStep)return
-  for(const el of columns[lastStep]||[])el.classList.remove('now')
-  for(const el of columns[step]||[])el.classList.add('now')
-  lastStep=step
-}
-function renderDrums(){
-  const machine=studio?.machine||new Machine(null,{play:null})
-  const {playing,bpm,swing,step,grid,muted}=machine.state
-  $('run').innerHTML=icon(playing?'stop':'play')+(playing?' Stop':' Start')
-  pressed('run',playing)
-  $('tempo').value=bpm
-  $('swing').value=swing
-  $('swingValue').value=Math.round(swing*100)+'%'
-  fill($('swing'))
-  drumRows.forEach((row,i)=>{
-    row.classList.toggle('muted',muted[i])
-    row.firstChild.setAttribute('aria-pressed',muted[i])
-    row.firstChild.title=(muted[i]?'Unmute ':'Mute ')+pads[tracks[i]]
-    grid[i].forEach((on,j)=>row.children[j+1].setAttribute('aria-pressed',on))
-  })
-  drawBeat(step)
-  $('rhythmState').textContent=playing?'Playing · '+bpm+' BPM':'Off'
-  publish()
-}
-for(const name of patterns)$('pattern').add(new Option(name,name))
-const custom=new Option('Custom','')
-custom.disabled=true
-$('pattern').add(custom)
-$('pattern').onchange=()=>{
-  const name=$('pattern').value
-  audio().machine.pattern(name)
-  if(name==='Random')$('pattern').value=''
-}
-$('run').onclick=()=>{
-  const m=audio().machine
-  if(m.playing)m.stop()
-  else m.start()
-}
-$('tempo').onchange=()=>{
-  const m=audio().machine
-  m.setTempo(Math.round(+$('tempo').value||m.bpm))
-}
-$('swing').oninput=()=>audio().machine.setSwing(+$('swing').value)
-renderDrums()
-
 // Retain the controls and their keyboard focus as each new phrase begins.
 function renderSingers(){
   const people=studio?.singers.state||[],list=$('singers')
@@ -800,6 +795,7 @@ function renderSingers(){
     row.lastChild.textContent=person.muted?'Unmute':'Mute'
     row.lastChild.setAttribute('aria-label',row.lastChild.textContent+' '+person.name)
   })
+  renderFaces()
   publish()
 }
 $('addAgent').onclick=()=>audio().singers.add()

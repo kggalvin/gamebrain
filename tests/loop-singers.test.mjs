@@ -213,3 +213,81 @@ test('Muting, removal and exit stop sources, including scheduled tails and futur
   assert.ok(sources.every(s => !s.connected))
   assert.deepEqual(singers.state, [])
 })
+
+test('Faces follow the audio clock and never reuse a phrase ID after mute, restart or clear', t => {
+  t.mock.method(Math, 'random', () => .5)
+  const { ctx, singers, sources } = ensemble(t)
+  singers.listen(true, 220)
+  singers.add()
+  assert.deepEqual(singers.faces, [
+    { sound: 'Listening', fx: '—', muted: false, phrase: 0, levels: '', offset: 0 }
+  ])
+  singers.listen(false, 0)
+  singers.solo(0)
+  singers.add()
+  const first = singers.faces
+  for (const [i, face] of first.entries()) {
+    const { sound, fx, muted } = singers.state[i]
+    assert.deepEqual(face, { sound, fx, muted, phrase: i + 1, levels: face.levels, offset: 0 })
+    assert.match(face.levels, /^[\da-f]{1,96}$/)
+    assert.equal(face.levels.length, Math.ceil(sources[i].buffer.duration * 30))
+  }
+  ctx.currentTime = .1236
+  assert.deepEqual(singers.faces[0], { ...first[0], offset: 124 })
+  const oldEnd = sources[0].onended
+  singers.solo(0)
+  oldEnd()
+  assert.equal(singers.faces[0].phrase, 3)
+  assert.equal(singers.faces[0].offset, 0)
+  assert.ok(singers.faces[0].levels)
+  assert.equal(singers.faces[1].offset, 124)
+  singers.mute(1)
+  assert.deepEqual(singers.faces[1], { ...first[1], muted: true, levels: '', offset: 0 })
+  sources[2].onended()
+  assert.equal(singers.faces[0].levels, '')
+  assert.equal(singers.faces[0].phrase, 3)
+  singers.clear()
+  assert.deepEqual(singers.faces, [])
+  singers.add()
+  assert.equal(singers.faces[0].phrase, 4)
+  singers.remove()
+  assert.deepEqual(singers.faces, [])
+})
+
+test('Mouth levels articulate sustained notes, cap long echoes and close at the end of the buffer', t => {
+  t.mock.method(Math, 'random', () => .99)
+  const { ctx, singers, sources } = ensemble(t)
+  singers.setTempo(40)
+  singers.add()
+  const [{ levels, fx }] = singers.faces
+  assert.equal(fx, 'Echo')
+  assert.equal(levels.length, 96)
+  const frame = i => parseInt(levels[i], 16)
+  // Three held notes. The mouth narrows at both transitions despite high RMS.
+  assert.ok(frame(9) >= 10 && frame(27) >= 10 && frame(46) >= 10)
+  assert.ok(frame(18) <= 4 && frame(37) <= 4)
+  assert.ok(frame(65) > 0 && frame(65) < frame(46))
+  ctx.currentTime = 3.21
+  assert.equal(singers.faces[0].offset, 3200)
+  ctx.currentTime = sources[0].buffer.duration
+  assert.equal(singers.faces[0].levels, '')
+  assert.equal(singers.faces[0].offset, 0)
+})
+
+test('An isolated huff and its two quieter echoes have visible rests between them', t => {
+  const random = t.mock.method(Math, 'random', () => .1)
+  const { ctx, singers } = ensemble(t)
+  singers.add()
+  for (let i = 0; i < 8; i++) {
+    ctx.currentTime += .1
+    singers.observe(4)
+  }
+  random.mock.mockImplementation(() => .99)
+  singers.solo(0)
+  const [{ levels, sound, fx }] = singers.faces
+  assert.equal(sound, 'Huff')
+  assert.equal(fx, 'Echo')
+  const peaks = levels.split(/0+/).filter(Boolean).map(s => Math.max(...Array.from(s, c => parseInt(c, 16))))
+  assert.equal(peaks.length, 3)
+  assert.ok(peaks[0] > peaks[1] && peaks[1] > peaks[2])
+})

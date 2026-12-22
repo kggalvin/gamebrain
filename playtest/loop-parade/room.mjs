@@ -2,7 +2,9 @@
 // media call. The caller owns the local tracks, including the silent mix.
 import {Peer} from '../../graphogram/peer.js?v=995bac9b348a'
 
-const label='loop-parade-v1'
+// V2 carries a portrait and its matte on one video track. An older tab
+// would display the two halves side by side and send unmasked video back.
+const label='loop-parade-v2'
 const address=code=>label+'-'+code
 const guestId=id=>typeof id==='string'&&/^lp-player-[A-Z]{16}$/.test(id)
 const letters='ABCDEFGHJKLMNPQRSTUVWXYZ'
@@ -20,10 +22,37 @@ function validGame(data){
     return json.length<=2048&&encoder.encode(json).length<=2048
   }catch{return false}
 }
-function player(id,p,name=clean(p?.name,24)||'Player'){
+const sounds=['Hum','Ooh','Ahh','Sigh','Huff','Scream','Listening']
+const treatments=['Chorus','Slapback','Echo','Flutter','—']
+const starts=new WeakMap()
+function face(raw,previous){
+  const muted=raw?.muted===true
+  const samples=!muted&&typeof raw?.levels==='string'?raw.levels.slice(0,96):''
+  const result={
+    sound:sounds.includes(raw?.sound)?raw.sound:'Listening',
+    fx:treatments.includes(raw?.fx)?raw.fx:'—',muted,
+    phrase:Math.floor(number(raw?.phrase,1e9)),
+    levels:/^[0-9a-f]*$/.test(samples)?samples:'',
+    offset:Math.floor(number(raw?.offset,3200))
+  }
+  // Keep the start local. Other roster updates must not restart a phrase
+  // when someone joins partway through its 30 fps amplitude timeline.
+  if(result.levels){
+    const same=previous?.phrase===result.phrase&&previous.levels===result.levels
+    const start=Date.now()-result.offset
+    starts.set(result,same?Math.min(starts.get(previous)??start,start):start)
+  }
+  return result
+}
+function snapshot(p){
+  return {...p,fx:[...p.fx],faces:p.faces.map(f=>({...f,
+    offset:f.levels?number(Date.now()-starts.get(f),3200):f.offset}))}
+}
+function player(id,p,name=clean(p?.name,24)||'Player',previous){
   return {id,name,mic:p?.mic===true,camera:p?.camera===true,
     fx:Array.isArray(p?.fx)?p.fx.slice(0,8).map(x=>clean(x,24)).filter(Boolean):[],
-    agents:Math.floor(number(p?.agents,4)),beat:p?.beat===true,
+    faces:Array.isArray(p?.faces)?Array.from(p.faces.slice(0,4),(f,i)=>face(f,previous?.faces[i])):[],
+    agents:Math.floor(number(p?.agents,4)),
     pad:Math.floor(number(p?.pad,48)),strike:Math.floor(number(p?.strike,1e9)),
     loops:Math.floor(number(p?.loops,64)),hit:clean(p?.hit,32),level:number(p?.level,1),
     rev:Math.floor(number(p?.rev,1000000))}
@@ -51,7 +80,7 @@ export class JamRoom {
   }
   get state(){
     return {phase:this.phase,code:this.code,host:this.isHost,me:this.self.id,
-      players:this.players.map(p=>({...p,fx:[...p.fx]}))}
+      players:this.players.map(snapshot)}
   }
   host(name,stream){this._start(random(6),name,stream,true)}
   join(code,name,stream){
@@ -68,7 +97,7 @@ export class JamRoom {
     this.stream=stream
     this.tracks=tracks(stream)
     const id=host?address(code):'lp-player-'+random(16)
-    this.self=player(id,{...this.self,name,camera:!!this.tracks[1],rev:0})
+    this.self=player(id,{...this.self,name,camera:!!this.tracks[1],rev:0},undefined,this.self)
     this.players=[this.self]
     this.onState(this.state)
     let peer
@@ -105,7 +134,7 @@ export class JamRoom {
         return this._start(random(6),name,stream,true,attempt+1)
       }
       if(this.phase==='connecting'||err.type==='unavailable-id')
-        this._fail('Room unavailable. Check the code and ask the host to stay connected.')
+        this._fail('Room unavailable. Check the code and make sure everyone has refreshed Singy Songy.')
     })
     peer.on('close',()=>{if(this.peer===peer)this._fail('The room closed. Open a room or join again.')})
   }
@@ -130,7 +159,7 @@ export class JamRoom {
     this.onState(this.state)
   }
   update(patch){
-    const p=player(this.self.id,{...this.self,...patch,camera:!!this.tracks?.[1],rev:this.self.rev},this.self.name)
+    const p=player(this.self.id,{...this.self,...patch,camera:!!this.tracks?.[1],rev:this.self.rev},this.self.name,this.self)
     if(JSON.stringify(p)===JSON.stringify(this.self))return
     Object.assign(this.self,p)
     this._queue()
@@ -164,8 +193,9 @@ export class JamRoom {
     this.pending=null
     if(this.phase!=='live')return
     if(this.isHost){
-      for(const {conn,ready} of this.links.values())if(ready)send(conn,{type:'roster',players:this.players})
-    }else send(this.links.get(address(this.code))?.conn,{type:'update',player:this.self})
+      const players=this.players.map(snapshot)
+      for(const {conn,ready} of this.links.values())if(ready)send(conn,{type:'roster',players})
+    }else send(this.links.get(address(this.code))?.conn,{type:'update',player:snapshot(this.self)})
     this._mesh()
     this.onState(this.state)
   }
@@ -186,7 +216,7 @@ export class JamRoom {
     conn.on('close',lost)
     conn.on('error',lost)
     conn.on('open',()=>{
-      if(this.links.get(id)===link&&!this.isHost)send(conn,{type:'join',player:this.self})
+      if(this.links.get(id)===link&&!this.isHost)send(conn,{type:'join',player:snapshot(this.self)})
     })
     conn.on('data',m=>{
       if(this.links.get(id)!==link||!conn.open)return
@@ -207,7 +237,7 @@ export class JamRoom {
         this.phase='live'
         const joined=!link.ready
         link.ready=true
-        if(joined)send(conn,{type:'update',player:this.self})
+        if(joined)send(conn,{type:'update',player:snapshot(this.self)})
         this._mesh()
         return this.onState(this.state)
       }
@@ -226,7 +256,7 @@ export class JamRoom {
       if(m.type==='pong')return
       if(m.type==='action'&&validGame(m.data))return this.onAction(id,m.data)
       if(m.type!=='update'||!m.player)return lost()
-      const p=player(id,m.player,link.player.name)
+      const p=player(id,m.player,link.player.name,link.player)
       const changed=p.rev!==link.player.rev||p.camera!==link.player.camera
       if(changed){
         link.changes=(link.changes||0)+1

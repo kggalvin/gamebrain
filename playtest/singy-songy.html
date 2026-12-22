@@ -7,8 +7,8 @@
 <meta name="theme-color" content="#151719">
 <title>Singy Songy · Game Deck</title>
 <link rel="icon" href="./singy-songy.svg?v=console1">
-<link rel="stylesheet" href="./loop-parade/studio.css?v=console1">
-<script type="module" src="./loop-parade/studio.mjs?v=console1"></script>
+<link rel="stylesheet" href="./loop-parade/studio.css?v=portraits1">
+<script type="module" src="./loop-parade/studio.mjs?v=portraits1"></script>
 <script type="module" src="../graphogram/games/feedback.js?v=parade1"></script>
 </head>
 <body>
@@ -34,14 +34,13 @@
  <div class="channel module">
   <div class="row inputs">
    <button id="mic" aria-pressed="false"><i data-icon="mic"></i> <span>Mic off</span></button>
-   <button id="camera" aria-pressed="false"><i data-icon="camera"></i> <span>Camera off</span></button>
+   <button id="camera" title="Uses your Game Deck mask. A fixed crop may show some background." aria-pressed="false"><i data-icon="camera"></i> <span>Camera off</span></button>
    <button id="monitor" aria-pressed="false" title="Hear your microphone with effects. Use headphones."><i data-icon="phones"></i> <span>Monitor off</span></button>
   </div>
   <div class="meter"><span>Send</span><canvas id="meter" width="520" height="36" aria-label="Outgoing mix level"></canvas><output id="peak">−∞ dB</output></div>
   <label class="level"><i data-icon="volume"></i>Output<input id="volume" aria-label="Listening volume" type="range" min="0" max="1" step=".01" value=".8"></label>
   <button id="silence" title="Stop your sound sources and turn off your mic"><i data-icon="stop"></i> Stop all</button>
  </div>
- <div id="band" hidden aria-label="Players"></div>
  <div class="layout">
   <div class="console">
    <section class="module" id="agents">
@@ -60,6 +59,7 @@
      <div id="singers"></div>
      <p id="singerHint">Turn on your mic, add an agent and hum a phrase. Leave a little space for a wordless reply, or try the pads.</p>
     </div>
+    <div id="band" hidden aria-label="Players and vocal agents"></div>
    </section>
    <section class="module sampler" aria-label="Sampler">
     <div class="head">
@@ -110,17 +110,6 @@
      <div id="layers"></div>
     </section>
    </div>
-   <details class="module drum">
-    <summary>Drum machine <span>Local rhythm</span><output id="rhythmState">Off</output><i data-icon="expand"></i></summary>
-    <div class="head">
-     <button id="run" aria-pressed="false" class="accent"><i data-icon="play"></i> Start</button>
-     <select id="pattern" aria-label="Drum pattern"></select>
-     <label class="tempo"><input id="tempo" type="number" min="40" max="240" value="112" aria-label="Tempo in BPM"> BPM</label>
-     <label class="level swing">Swing<input id="swing" type="range" min="0" max=".6" step=".01" value="0"><output id="swingValue">0%</output></label>
-     <label class="level">Drums<input id="drums" aria-label="Drum volume" type="range" min="0" max="1" step=".01" value=".19"></label>
-    </div>
-    <div id="sequence" aria-label="Six-track step sequencer"></div>
-   </details>
   </div>
   <aside class="side">
    <section class="module rack" aria-label="Voice effects">
@@ -153,11 +142,11 @@
   </section>
   <section id="instructions" hidden>
    <h3>Free jam</h3><p>Sing or hum into the mic, play a pad or choose Objects for percussion and other sounds. Use four keyboard rows, starting with 1, Q, A and Z. Choose an FX preset or adjust a control. Use headphones for mic monitoring. Turn on the mic and tap Sample mic twice to capture up to eight seconds. You have eight slots for takes or imported files up to 12 MB each. Each pad plays the first 16 seconds. Only the mix goes to your room.</p>
-   <h3>Glide and rhythm</h3><p>Drag across Glide to change pitch. Drag up to open the vowel. Tap Hold for a sustained sound. The optional drum machine runs on your clock. Tap steps to edit the beat and track names to mute.</p>
-   <h3>AI voices</h3><p>Agent + adds a local singer. Agent − removes the last one. The singers respond to your mic and the room’s pads. They estimate pitch locally and trade wordless phrases. Tap a voice to cue it. No transcription or AI account needed.</p>
-   <h3>Make a loop</h3><p>Press Record loop, play or sing, then press again to set the length. The first take lasts up to 16 seconds. Overdub adds a layer on the next pass. Tap any layer to mute it. You record your own sounds, including drums and agents. Stop all silences your instruments, removes agents and turns off your mic.</p>
+   <h3>Glide</h3><p>Drag across Glide to change pitch. Drag up to open the vowel. Tap Hold for a sustained sound.</p>
+   <h3>AI voices</h3><p>Agent + adds a singer with an animated portrait everyone in the room can see, even with your camera off. Agent − removes the last one. The singers respond to your mic and the room’s pads. They estimate pitch locally and trade wordless phrases. Tap a voice to cue it. No transcription or AI account needed.</p>
+   <h3>Make a loop</h3><p>Press Record loop, play or sing, then press again to set the length. The first take lasts up to 16 seconds. Overdub adds a layer on the next pass. Tap any layer to mute it. You record your own sounds, including your agents. Stop all silences your instruments, removes agents and turns off your mic.</p>
    <h3>Play Loop Parade</h3><p>Use the eight numbered pads. Watch them light up. Repeat the pattern and add one pad of your own. Your neighbor takes the next turn. Reach eight sounds together before you lose three lives. You can also play solo.</p>
-   <h3>Jam online</h3><p>Start or join a room. Each player controls their own effects and loops. Network delay varies, so try trading short phrases. Use headphones to monitor your own mic. Leaving turns off your camera and mic.</p>
+   <h3>Jam online</h3><p>Start or join a room. Each player controls their own effects and loops. Network delay varies, so try trading short phrases. Use headphones to monitor your own mic. The camera uses your Game Deck mask. If it can’t isolate you, a fixed crop may show some background. Leaving turns off your camera and mic.</p>
    <p>Adapted from <a href="https://github.com/kggalvin/singysongy" target="_blank" rel="noopener noreferrer">Singy Songy ↗</a> for Game Deck.</p>
   </section>
  </dialog>
