@@ -59,6 +59,67 @@ const scores = [
   }
 ]
 
+// Keep the first breath under the narrator. Once a question ends, the
+// voices drift apart, breathe faster and finally crowd into a tight cluster.
+// Each figure ends in silence so the guests can talk for as long as they like.
+const investigation={
+  alibi:{slide:1.13,amount:.19,score:[
+    [0,0,0,38,50,57,62,45,69], [.85,.14,0,38,50,57,62,45,69],
+    [3.15,.12,.03,38,50,57,62,45,69], [4.35,.66,.23,38,50,56.7,62.2,45,69],
+    [5.5,.44,.07,38,50,56,63,45,68], [6.85,0,0,38,50,56,63,45,68]
+  ]},
+  market:{slide:.66,amount:.22,score:[
+    [0,0,0,38,50,56,63,45,68], [1,.13,.03,38,50,56,63,45,68],
+    [3,.1,.08,38,50,56,63,45,68], [3.7,.72,.56,38,51,56,63.4,44,69],
+    [4.22,.25,.02,38,51,56,63.4,44,69], [5.03,.76,.45,37,51,57,64,44,69],
+    [6.14,0,0,37,51,57,64,44,69]
+  ]},
+  backstage:{slide:.41,amount:.26,score:[
+    [0,0,0,37,51,57,64,44,69], [.83,.12,.12,37,51,57,64,44,69],
+    [2,.05,0,38,51,56,64,45,68], [3.5,.1,.07,38,52,55,63,45,68],
+    [3.97,.85,.76,39,52,55,62,45,67], [4.24,.23,.01,39,52,55,62,45,67],
+    [4.64,.81,.54,40,53,54,61,46,66], [4.92,.21,.01,40,53,54,61,46,66],
+    [5.32,.86,.98,41,53,54,60,46,65], [6.16,0,0,41,53,54,60,46,65]
+  ]},
+  accuse:{slide:.2,amount:.3,score:[
+    [0,0,0,41,53,54,60,46,65], [.72,.09,.1,41,53,54,60,46,65],
+    [1.64,.08,.03,41,53,54,60,46,65], [2,.89,.77,40,53,54,59,46,64],
+    [2.25,.19,0,40,53,54,59,46,64], [2.48,.94,1.2,39,54,55,58,45,63],
+    [2.7,.18,0,39,54,55,58,45,63], [2.91,.98,1.6,38,55,56,57,44,62],
+    [3.12,.26,0,38,55,56,57,44,62], [3.56,1,1.88,37,56,56.3,56.7,45,61],
+    [4.6,0,0,37,56,56.3,56.7,45,61]
+  ]},
+  verdict:{slide:.52,amount:.35,score:[
+    [0,0,0,37,56,56.3,56.7,45,61], [.48,.67,.4,37,56,56.3,56.7,45,61],
+    [.85,.54,.11,33,52,55,61,45,69], [1.44,.99,2.2,38,54,57,62,50,69],
+    [2.18,.73,.56,38,54,57,62,50,69], [3.5,0,0,38,54,57,62,50,69]
+  ]}
+}
+// Return to the tonic of each room's overture (D, B-flat or G).
+const music=[0,-4,5].map(shift=>Object.fromEntries(
+  Object.entries(investigation).map(([phase,piece])=>[phase,{
+    ...piece,score:piece.score.map(([t,level,vowel,...notes])=>
+      [t,level,vowel,...notes.map(n=>n+shift)])
+  }])
+))
+const questions={alibi:'reveal',market:'market',backstage:'backstage',accuse:'vote'}
+const numbers=Array.from({length:8},(_,i)=>'n'+(i+1))
+const narration=['welcome','select',...Object.values(questions),'guilty','solved','unsolved',...numbers]
+
+function verdict(s){
+  // Use only the final, public ballot. Map display names to fixed clips in
+  // cast order, so neither a player's name nor a private role becomes a URL.
+  const {killer,solvers,finished}=s.show
+  if(!finished||!Array.isArray(solvers))return
+  const culprit=numbers[s.players.findIndex(p=>p.name===killer)]
+  if(!culprit)return
+  const winners=s.players.flatMap((p,i)=>p.name!==killer&&solvers.includes(p.name)?[numbers[i]]:[])
+  // Each entry is the clip's measured length plus the following breath, in
+  // milliseconds. A missing or late decode must not shift anyone else's cue.
+  return [['guilty',1360], [culprit,600+280], ...(winners.length?
+    [['solved',980],...winners.map(n=>[n,600+80])]:[['unsolved',1120]])]
+}
+
 function gong(choir, group, start, skip, fundamental) {
   const ctx=choir.ctx
   for(const [i,ratio] of [1,1.49,2.02,3.51,5.71,8.13].entries()){
@@ -87,7 +148,7 @@ export class OvertureAudio {
     if(this.clips.has(name))return
     this.clips.set(name,null)
     const clips=this.clips
-    fetch(new URL('./overture/'+name+'.mp3?v=george1',import.meta.url))
+    fetch(new URL('./overture/'+name+'.mp3?v=witness1',import.meta.url))
       .then(r=>{if(!r.ok)throw Error();return r.arrayBuffer()})
       .then(data=>ctx.decodeAudioData(data))
       .then(buffer=>clips.set(name,buffer))
@@ -116,17 +177,21 @@ export class OvertureAudio {
       return
     }
     const {start,scare}=intro
+    this.load(skin.scream,ctx)
+    if(voicesEnabled)for(const clip of narration)this.load(clip,ctx)
+    const current=new Set()
+    const speed=[.96,1.02,1][intro.skin]
     const cue=(key,clock,delay,clip,piece)=>{
       const speech=clip&&key!=='scream'
+      if(clock==null||speech&&!voicesEnabled)return
+      current.add(key)
       const at=clock+delay
       const serial=intro.skin+'-'+at
-      if(this.started.get(key)!==serial||clock==null||speech&&!voicesEnabled)this.stop(key)
-      if(speech&&!voicesEnabled||this.started.has(key))return
-      if(clip)this.load(clip,ctx)
-      if(clock==null)return
+      if(this.started.get(key)===serial)return
+      this.stop(key)
       const buffer=this.clips.get(clip)
       if(clip&&!buffer)return
-      const rate=speech?[.96,1.02,1][intro.skin]:1
+      const rate=speech?speed:1
       const duration=clip?buffer.duration/rate:piece?piece.score.at(-1)[0]:1.97
       const age=(s.now-at)/1000
       if(age>duration-.06)return
@@ -143,19 +208,36 @@ export class OvertureAudio {
         src.start(group.t+lead,skip*rate)
       }else if(piece){
         const part={input:group.input,t:group.t+lead,seconds:left,play:src=>group.play(src,lead,left)}
-        for(let i=0;i<6;i++)choir._voice(part,piece,i,.39,skip)
+        for(let i=0;i<6;i++)choir._voice(part,piece,i,piece.amount??.39,skip)
       }else gong(choir,group,lead,skip,skin.bell)
     }
-    cue('welcome',start,0,'welcome')
-    cue('melody',start,beats.melody,null,skin.welcome)
-    cue('select',start,beats.request,'select')
-    cue('omen',scare,0,null,skin.omen)
-    cue('scream',scare,beats.cry,skin.scream)
-    cue('bell',scare,beats.reveal)
-    // No private role is spoken. Both phase cues use the room clock and
-    // stop immediately when the next decision arrives.
-    const phase=s.show?.snapshots?s.phase:null
-    cue('reveal',phase==='alibi'?s.at:null,150,'reveal')
-    cue('vote',phase==='accuse'?s.at:null,150,'vote')
+    if(!s.show?.snapshots){
+      cue('welcome',start,0,'welcome')
+      cue('melody',start,beats.melody,null,skin.welcome)
+      cue('select',start,beats.request,'select')
+      cue('omen',scare,0,null,skin.omen)
+      cue('scream',scare,beats.cry,skin.scream)
+      cue('bell',scare,beats.reveal)
+    }else{
+      // A short lead lets the same frame reach guests and the TV before
+      // the first syllable. Schedule the entire verdict in Web Audio once.
+      const phase=s.phase,score=music[intro.skin][phase]
+      const lead=380
+      if(phase==='verdict'){
+        const sequence=verdict(s)
+        if(sequence){
+          let delay=lead
+          for(const [clip,span] of sequence){
+            cue(clip,s.at,delay,clip)
+            delay+=span/speed
+          }
+          cue('resolution',s.at,delay+180,null,score)
+        }
+      }else if(score){
+        cue(questions[phase],s.at,lead,questions[phase])
+        cue('hum-'+phase,s.at,0,null,score)
+      }
+    }
+    for(const key of this.started.keys())if(!current.has(key))this.stop(key)
   }
 }

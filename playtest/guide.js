@@ -29,9 +29,9 @@ export const guides = {
       'Paired agents can start a conversation. Choose an optional paired voice to read replies using credits. English mic transcription runs locally. Remember this exchange shares up to four of your exchanges with this character. Solo memory stays in your browser until you forget it. Unpaired replies run on this device.', gateway],
     ['Preview who can hear you before the mic opens. Count unintended connections.', 'Compare dragging with two large step buttons on a phone.']),
   hmm: guide(
-    ['Pick an object. Your role appears after the scream.', 'Share your photo. The killer plants one fake.', 'Find the object in every photo but one. Vote for its owner. A tie lets the killer escape.'],
-    [stage, 'The host deals private roles, shuffles the photos and counts votes. Four recorded narrator cues play on each device.'],
-    ['Can new players find the evidence without help?', 'Try a second case as the killer. Which two objects would you put in the fake?']),
+    ['Pick an object. Your role appears after the scream.', 'Share film or secretly frame two guests. Answer both questions about the victim.', 'An object in the photo means its owner was there. Vote for the guest whose answers contradict both photos. A tie lets the killer escape.'],
+    [stage, 'The host deals private roles, develops the photos and counts votes. A six-voice choir and a recorded narrator follow the host clock.'],
+    ['Can new players find the evidence without help?', 'Try a second case as the killer. Which guests would you frame?']),
   brew: guide(
     ['Tap the picture to start sound.', 'Stir with the ladle.', 'Pull the hair back to quiet the voice.'],
     ['A separate solo instrument on Morphazoid. Use touch or a mouse and speakers. No camera, mic or language model.', 'Return to Game Deck to leave feedback.'],

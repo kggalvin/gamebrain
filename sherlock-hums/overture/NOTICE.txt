@@ -1,10 +1,16 @@
-Sherlock Hmmms opening audio
+Sherlock Hmmms narration and effects
 
-The four narration cues in welcome.mp3, select.mp3, reveal.mp3 and vote.mp3
-use the ElevenLabs stock voice George. The title is pronounced “Sherlock
-Hums.” These recordings were generated once, then trimmed and levelled for
-the show. Each player hears the same files without a speech account.
+The prerecorded narrator uses the ElevenLabs stock voice George. The game
+plays these files locally, with no speech account required. The title is
+pronounced “Sherlock Hums.” The recordings were trimmed and levelled for
+the show.
 https://elevenlabs.io/
+
+The welcome and prop invitation use welcome.mp3 and select.mp3. The case
+uses reveal.mp3, market.mp3, backstage.mp3 and vote.mp3. The verdict uses
+guilty.mp3, solved.mp3, unsolved.mp3 and the spoken numbers n1.mp3 through
+n8.mp3. The game assembles the verdict from these clips. Player names
+are never sent to a speech service for this narration.
 
 The following sound recordings are dedicated to the public domain under
 CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/). They were

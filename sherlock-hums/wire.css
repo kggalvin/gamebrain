@@ -286,21 +286,28 @@ video:not([hidden])~.shoulderSpot .automaton{filter:drop-shadow(0 0 .8px #fffbe8
 #sheet .inventory svg{width:100%;height:38px}
 #sheet .inventory small{display:block;color:var(--soft);overflow-wrap:anywhere}
 
-/* The contact sheet stays beside the evidence, below the scene. */
-#prints:not([hidden]){display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:.45rem;margin:.75rem 0 .25rem}
-.negative{position:relative;display:flex;align-items:center;justify-content:center;gap:4%;padding:.5em .22em .68em;background:#fffef7;color:var(--paper);border:1px solid #66645d;box-shadow:inset 0 0 0 3px #f7f5ec,inset 0 0 0 4px #dad7ca}
+/* The two prints are public. Only after the verdict do we mark discrepancies. */
+#prints:not([hidden]){display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:.5rem;margin:.7rem 0 .25rem}
+.ledger{min-width:0;border:1px solid #7f7b72;background:#fffef7;color:var(--paper);padding:.42rem .6rem .48rem}
+.ledger h4{margin:0;font:600 .93rem/1.4 Sans,sans-serif;letter-spacing:-.02em;border-bottom:1px solid var(--line)}
 .impression{display:inline-grid;place-items:center;aspect-ratio:1;min-width:0}
 .impression svg{width:94%;height:92%;max-height:4.3rem}
-.negative .impression{width:44%}
-.negative .traced{outline:2px solid #a12d19;border-radius:50%}
-.negative.fake b{position:absolute;inset:auto auto 5%;padding:0 .4em;transform:rotate(-9deg);font:bold .8rem/1.2 Sans,sans-serif;letter-spacing:.12em;color:#991e12;text-transform:uppercase;background:#fffef7;border:2px solid}
-@media(max-width:1050px){
- #prints:has(.negative:nth-child(6)){grid-template-columns:repeat(4,minmax(0,1fr))}
-}
-@media(max-width:530px){
- #prints:not([hidden]){gap:.23rem}
- #prints .negative{padding:.3rem .1rem .45rem}
- #prints:has(.negative:nth-child(5)):not(:has(.negative:nth-child(7))){grid-template-columns:repeat(3,minmax(0,1fr))}
+.negative{display:flex;align-items:center;justify-content:center;gap:2%;min-height:4.3rem;padding:.3rem 0}
+.sighting{display:grid;flex:0 1 3rem;min-width:0;justify-items:center;font:650 .95rem/1.15 Sans,sans-serif}
+.sighting .impression{width:100%}
+.reports{display:grid;grid-template-columns:auto 1fr;gap:.15rem .55rem;padding-top:.33rem;border-top:1px solid var(--line);font:.92rem/1.3 Sans,sans-serif;font-variant-numeric:tabular-nums}
+.reports b{text-align:right;min-width:0}
+.disputed{font-size:.91rem;color:#852216;padding-top:.3rem;border-top:1px dashed #b97263;margin-top:.35rem;font-weight:600}
+#director .solvers{font-weight:620;color:var(--paper)}
+#director .testimony{display:flex;gap:.65rem;margin-top:1rem}
+.testimony .btn{flex:1;min-height:3.5rem;font-size:1.25rem}
+@media(max-width:560px){
+ #prints:not([hidden]){gap:.3rem;margin-top:.4rem}
+ .ledger{padding:.24rem .36rem .36rem}
+ .ledger h4{font-size:.86rem}
+ .reports,.disputed{font-size:.8rem}
+ .negative{min-height:3.2rem;gap:3%;flex-wrap:wrap}
+ .sighting{flex-basis:min(21%,2.25rem);font-size:.82rem}
 }
 #studio #board.snapshots{display:grid;grid-template-columns:1fr auto;align-items:stretch}
 #studio #board.snapshots .agents{grid-column:1/-1;gap:.4em;border-color:var(--line);min-height:56px}
@@ -310,10 +317,7 @@ video:not([hidden])~.shoulderSpot .automaton{filter:drop-shadow(0 0 .8px #fffbe8
 #board.snapshots #humSignal:not(:empty){position:absolute;top:100%;right:0;z-index:3;text-align:center;width:max-content;max-width:70vw;padding:.4em .8em;background:var(--paper);color:var(--ink)}
 #board.snapshots #director{grid-column:1/-1}
 #board.snapshots #director>p:first-child{margin-top:0}
-.sharePrint,.owners .owner{border:1px solid #55534e;background:transparent;color:inherit;border-radius:2px;padding:.4rem;cursor:pointer}
-.sharePrint{display:flex;flex-direction:column;align-items:stretch;gap:.6rem;width:100%;padding:.6rem;background:var(--paper);color:var(--ink);font-weight:600}
-.sharePrint .negative{gap:1rem}
-.sharePrint .impression{max-width:4.8rem}
+.owners .owner{border:1px solid #55534e;background:transparent;color:inherit;border-radius:2px;padding:.4rem;cursor:pointer}
 .owners{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem}
 .owners .owner{display:flex;align-items:center;text-align:left;gap:.45em;min-height:3.7rem;min-width:0}
 .owner .impression{flex:none;width:clamp(2rem,3.5vw,2.8rem)}
@@ -322,8 +326,13 @@ video:not([hidden])~.shoulderSpot .automaton{filter:drop-shadow(0 0 .8px #fffbe8
 .owners .owner[aria-pressed=true]::after{content:'✓';margin-left:auto}
 .owners .owner:disabled{opacity:.65;cursor:default}
 #forge{margin-top:.55rem}
-#board .trace{display:flex;align-items:center;gap:.75em}
-.trace .impression{flex:none;width:3.4em}
-#board .trace p{margin:0}
 #board .tally{margin-top:.85em}
 #board .tally summary{cursor:pointer}
+
+@media(max-width:790px){
+ #studio .stage:has(.snapshots) .console{order:2}
+ #studio #board.snapshots #director{padding:.8rem}
+ #board.snapshots .owners .owner{min-height:3rem;padding:.27rem}
+ #board.snapshots .owners .impression{width:1.85rem}
+ #board.snapshots #director p{font-size:.95rem;line-height:1.35}
+}

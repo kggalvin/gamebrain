@@ -1,4 +1,4 @@
-import {OvertureAudio} from './overture-audio.js?v=george1'
+import {OvertureAudio} from './overture-audio.js?v=witness1'
 import {skins,exhibits,chosen} from './overture.mjs'
 import {props} from './room-objects.js'
 import {AntVoices} from './earshot.mjs?v=e1652c58446c'
@@ -7,9 +7,9 @@ import {rooms,roomIndex} from './scenes.mjs?v=cr2'
 import {FilmStage,foley} from './cinema-stage.js?v=cr3'
 import {StageCameras,portraitFeed} from './stage-camera.js?v=table1'
 import {Parlour} from './parlour.js?v=intro1'
-import * as bill from './playbill.js?v=photos1'
-import {publicMurder} from './murder.mjs?v=photos1'
-import {call,disconnect} from './transport.js?v=photos1'
+import * as bill from './playbill.js?v=witness1'
+import {publicMurder} from './murder.mjs?v=witness1'
+import {call,disconnect} from './transport.js?v=witness1'
 import {ask,configured} from '../playtest/ai.js'
 import {produceCues,continueCues,cueShift} from './show-cues.mjs?v=fresh1'
 import {Voices} from './voices.js?v=fresh1'
@@ -259,7 +259,8 @@ function command(op,b={}){
       // The short opening shares a single host timeline. Audio and light
       // envelopes run locally between snapshots.
       const opening=s?.intro&&!s.paused&&(s.phase==='welcome'||s.phase==='scream')
-      schedule(opening?180:walking?200:riding?270:s?.players.some(q=>q.id!==s.me&&!q.bot&&!peers.has(q.id))?370:780)
+      const investigating=s?.show?.snapshots&&!s.show.finished&&!s.paused
+      schedule(opening?180:investigating?250:walking?200:riding?270:s?.players.some(q=>q.id!==s.me&&!q.bot&&!peers.has(q.id))?370:780)
     }
   }
  }
@@ -486,7 +487,8 @@ function syncSeats(){
   a.el.querySelector('.caption').textContent=q.name+(q.bot?' · '+q.style:q.id===s.me?' · You':'')+(q.id===s.host?' ★':'')
   a.el.querySelector('.tag').textContent=!q.online?'Away':q.bot?standinTag(q):q.id===s.focus?'On air':q.score?q.score+' pts':'Live'
   if(wire||s.props){
-   a.el.querySelector('.caption').textContent=q.id===s.me?'You':q.name+(s.props&&q.bot?(farm?' · Bot':' · AI'):'')
+   a.el.querySelector('.caption').textContent=(s.intro?(s.players.indexOf(q)+1)+' · ':'')+
+     (q.id===s.me?'You':q.name+(s.props&&q.bot?(farm?' · Bot':' · AI'):''))
    a.el.querySelector('.tag').textContent=!q.online?'Away':q.bot?'AI':q.id===s.focus?'On air':''
    const claim=s.show?.claims?.find(c=>c.name===q.name)
    let exhibit=a.el.querySelector('.exhibit')
@@ -603,13 +605,14 @@ function update({state,messages}){
  if(prints){
    const html=bill.prints(s)
    assign(prints,html);prints.hidden=!html
-   prints.style.setProperty('--n',s.show?.photos?.length||1)
+   prints.style.setProperty('--n',s.show?.records?.length||1)
  }
  if(shot&&!s.paused){
    const t=s.show,role=stage?null:t.mine
    $('speaker').textContent=t.finished?(t.caught?'Killer caught':t.accused?'Killer escaped':'Tie · Killer escaped'):
      s.phase==='alibi'?(role?(role.killer?'You’re the killer':'You’re innocent'):'Evidence'):
-     role?.killer?'You’re the killer':'Who did it?'
+     s.phase==='market'?'I · Market':s.phase==='backstage'?'II · Backstage':
+     role?.killer?'You’re the killer':'Vote'
    $('tick').textContent=t.finished||role&&!role.submitted?'':t.submittedCount+' / '+s.players.length
    $('caseTitle').textContent=rooms[s.intro.skin][0]
  }
@@ -661,7 +664,7 @@ function update({state,messages}){
   if(s.phase==='reveal'||s.phase==='encore')choir.sting('verdict')
  }else if(!farm&&prev&&s.players.length>prev.players.length)choir.sting('join')
  if(shift||s.paused)stopScore()
- if(shift&&!s.paused&&s.show?.murder&&(!s.intro||s.phase==='verdict'))choir.sting(s.phase)
+ if(shift&&!s.paused&&s.show?.murder&&!s.show.snapshots)choir.sting(s.phase)
 
  if(shift&&s.show?.musicCue&&!s.show.finished)scoreClock=setTimeout(()=>playScore(s.show),Math.max(0,s.at+960-s.now))
  if(s.note&&s.note.at!==oldNote){oldNote=s.note.at;if(s.note.by!==s.me)choir.sing(s.note.pitch)}

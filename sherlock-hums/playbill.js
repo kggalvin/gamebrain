@@ -23,7 +23,7 @@ const instructions={
  show:'Improvise a line for each act. Vote in the fifth. Six scenes, then awards.'
 }
 export function help(format,nest=false,snapshots=false){
- if(snapshots&&!nest)return '<h4>Find the killer</h4><p>Pick one object. After the scream, one guest secretly learns they are the killer.</p><p>Innocent guests share a photo. Each real photo shows the killer’s object beside another object. The killer plants one fake photo of two other objects. The room shuffles the photos.</p><p>Look for the object in every photo but one. Vote for its owner. The guest with the most votes is accused. A tie or a wrong guess lets the killer escape.</p><p>Hmmm signals suspicion without voting.</p>'
+ if(snapshots&&!nest)return '<h4>Find the killer</h4><p>Take an object. After the scream, check your secret role. Share your film or, if you’re the killer, choose two guests to frame.</p><p>Make up two answers about the victim. Your object in a photo means you were there. A yes without your object or a no with it is a mismatch.</p><p>Each photo contradicts the killer and one different innocent guest. Vote for the guest who contradicts both photos. Most votes wins. A tie lets the killer escape.</p><p>Tap Hmmm to signal suspicion without voting.</p>'
  if(format==='ants')return '<p>You walk automatically. Turn around to change direction.</p><p>Switch on Mic. Voices fade as ants move apart. Bots are silent.</p><p>Carry sends a note to the next ant you pass. Chat reaches everyone.</p>'
  if(nest)return '<h4>The Queen Is Dead</h4><p>Switch on Mic to talk. Voices fade in as you approach each other along the tunnel. Turn around just after passing to walk and talk together. Leaving the nest restores room audio.</p><p>Find the poisoner. Every passing ant swaps a hint. Type a note and press Carry to send it privately at your next crossing. Turn around to change who you meet.</p><p>Choose an alibi, compare the props and open the witness clue. Vote together. A tie lets the poisoner escape.</p>'
  const items=games.filter(([k])=>!format||format===k)
@@ -87,49 +87,81 @@ function opening(s,stage,host){
    picking+(s.phase==='objects'&&still.length?sub('Still choosing · '+still.join(', ')):'')+
    (host&&s.phase==='objects'&&count<s.players.length?btn('Assign remaining objects','fillObjects','link'):'')
 }
-// A photo is two props, always in the same engraving as the lobby.
+// Each guest has one object. Use the same seat numbers on the stage,
+// the contact sheets, the ballot and the narrator's final roll call.
 const objectName=key=>exhibits[key][0]
-const printObject=(key,marked=false)=>'<span class="impression'+(marked?' traced':'')+'" title="'+esc(objectName(key))+'">'+props[key].art+'</span>'
-function photo(pair,{fake=false,mark}={}){
- return '<span class="negative'+(fake?' fake':'')+'" role="img" aria-label="'+(fake?'Forged photo. ':'')+esc(pair.map(objectName).join(' and '))+'">'+
-   pair.map(key=>printObject(key,key===mark)).join('')+(fake?'<b>Fake</b>':'')+'</span>'
+const printObject=key=>'<span class="impression" title="'+esc(objectName(key))+'">'+props[key].art+'</span>'
+const sightings=[
+ ['The pianist sold a wedding ring and bought two tickets to Paris.',
+  'At eleven, the pianist hid one ticket under the piano lid. The other was torn in half.',
+  'The second ticket bore the killer’s name.'],
+ ['The magician bought a padlock and asked for two keys.',
+  'At eleven, the magician locked an empty trunk. Someone knocked from inside.',
+  'They found the spare key in the killer’s pocket.'],
+ ['The tenor bought a jar of honey for his throat.',
+  'At eleven, the tenor offered the understudy a spoonful. The understudy backed away.',
+  'The killer had switched the spoons. Only one was poisoned.']
+]
+function conflicts(t,record){
+ return t.objects.flatMap((key,i)=>record.photos.includes(key)!==record.answers[i]?[i+1]:[])
 }
 export function prints(s){
  const t=s.show
- if(!t?.snapshots||!t.photos.length||s.paused)return ''
- const mark=t.finished?t.objects[s.players.findIndex(p=>p.name===t.killer)]:null
- return t.photos.map((pair,i)=>photo(pair,{fake:t.finished&&t.fakeIndex===i,mark})).join('')
+ if(!t?.snapshots||s.paused)return ''
+ return t.records.map((record,i)=>{
+   const {answers,photos}=record
+   const roll=yes=>answers.flatMap((a,j)=>a===yes?[j+1]:[]).join(', ')||'—'
+   const shots=photos.map(key=>{
+     const seat=t.objects.indexOf(key)+1
+     return '<span class="sighting" aria-label="'+esc('Guest '+seat+', '+objectName(key))+'">'+printObject(key)+'<b>'+seat+'</b></span>'
+   }).join('')
+   return '<section class="ledger"><h4>'+(i?'II · Backstage':'I · Market')+'</h4>'+
+     '<div class="negative" aria-label="Guests on film">'+(shots||'<small>Nobody in frame</small>')+'</div>'+
+     '<div class="reports"><div>Said yes</div><b>'+roll(true)+'</b><div>Said no</div><b>'+roll(false)+'</b></div>'+
+     (t.finished?'<div class="disputed">Mismatch · '+conflicts(t,record).join(' & ')+'</div>':'')+'</section>'
+ }).join('')
 }
 function snapshotBoard(s,stage,host){
- const t=s.show,m=stage?null:t.mine
+ const t=s.show,m=stage?null:t.mine,story=sightings[s.intro.skin]
  if(t.finished){
-   const key=t.objects[s.players.findIndex(p=>p.name===t.killer)]
-   return title(t.killer+' did it.')+
-     '<div class="trace">'+printObject(key,true)+sub('The '+objectName(key)+' appears in '+t.needed+' of '+t.photos.length+' photos.')+'</div>'+
+   const credit=name=>(s.players.findIndex(p=>p.name===name)+1)+' · '+name
+   const solved=t.solvers.length?'Solved by '+t.solvers.map(credit).join(', '):'No one solved it.'
+   return title(credit(t.killer)+' did it.')+sub(story[2])+
+     '<p class="solvers">'+esc(solved)+'</p>'+
      (host?line(btn('New show','cut')):'')+
      '<details class="tally"><summary>Votes</summary>'+t.votes.map(q=>'<div class="player"><span>'+esc(q.name)+'</span>→ '+esc(q.vote)+'</div>').join('')+'</details>'
  }
  const owner=(key,i,forge)=>{
    const own=s.players[i].id===s.me
    if(own&&forge)return ''
-   const name=own?'You':s.players[i].name
+   const name=(i+1)+' · '+(own?'You':s.players[i].name)
    return '<button type="button" class="owner" data-do="'+(forge?'plant':'submit')+'" data-val="'+(forge?key:i)+'" '+
      (forge?'aria-pressed="false"':!m||m.submitted||own?'disabled':'')+' aria-label="'+esc(name+' · '+objectName(key))+'">'+
      printObject(key)+'<span>'+esc(name)+'</span></button>'
  }
  const tray=forge=>'<div class="owners">'+t.objects.map((key,i)=>owner(key,i,forge)).join('')+'</div>'
  if(s.phase==='alibi'){
-   if(!m||m.submitted)return title('Developing photos…')
+   if(!m||m.submitted)return title('Collecting the film…')
    if(m.killer){
-     return sub('Frame two guests. Pick their objects.')+tray(true)+
-       '<button type="button" class="btn primary wide" data-do="submit" id="forge" disabled>Plant fake photo</button>'
+     return sub('Pick two guests to frame. One in each photo. Your own story will be false both times.')+tray(true)+
+       '<button type="button" class="btn primary wide" data-do="submit" id="forge" disabled>Plant evidence</button>'
    }
-   return sub('One of these belongs to the killer.')+
-     '<button class="sharePrint" type="button" data-do="submit" data-val="0">'+photo(m.choices[0])+'<span>Share photo</span></button>'
+   return title('Hand over your film.')+sub('The killer has altered two photos to frame two guests.')+
+     '<button class="sharePrint btn primary wide" type="button" data-do="submit" data-val="0">Share film</button>'
+ }
+ if(s.phase==='market'||s.phase==='backstage'){
+   const second=s.phase==='backstage'
+   const prompt=second?'Did you see the victim backstage?':'Did you see the victim at the market yesterday?'
+   const storyBeat=sub(story[second?1:0])+title(prompt)
+   if(t.submittedCount===s.players.length)return storyBeat+sub('Developing the photograph…')
+   if(!m||m.submitted)return storyBeat+sub(m?'You said '+(m.answer?'yes.':'no.')+' Waiting for the others…':'Waiting for the witnesses…')
+   return storyBeat+'<div class="testimony">'+['Yes','No'].map((label,i)=>
+     '<button type="button" class="btn bordered witnessChoice" data-do="submit" data-val="'+(1-i)+'">'+label+'</button>').join('')+'</div>'+
+     '<p class="micro">'+(m.killer?'Whatever you say, the film will show the opposite.':second?'Your object in the photo means you were there.':'You decide what you saw. We’ll compare it to the film.')+'</p>'
  }
  if(m?.submitted)return title('Vote sealed.')
- const clue='One object appears in '+t.needed+' of '+t.photos.length+' photos.'
- return (m?.killer?sub('Vote for someone else. A tie lets you escape.'):sub(clue+' Vote for its owner.'))+tray(false)
+ return title('Who lied twice?')+sub(m?.killer?'Vote for someone else. A tie lets you escape.':
+   'Each photo contradicts two guests. Look for a missing “yes” or a “no” on film. Vote for the guest who lied twice.')+tray(false)
 }
 function murder(s,stage,host){
  if(s.show.snapshots)return snapshotBoard(s,stage,host)
