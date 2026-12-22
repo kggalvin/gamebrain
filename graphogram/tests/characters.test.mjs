@@ -22,7 +22,7 @@ function stage(t) {
   globalThis.fetch = async (url,{body,signal})=>{
     requests.push(JSON.parse(body))
     const text = await adapter.reply(signal)
-    return {ok:true,json:async()=>({text})}
+    return {ok:true,json:async()=>({text,model:adapter.model})}
   }
   conversation.model = {
     async createChatCompletion(messages) {
@@ -331,4 +331,41 @@ test('offline chat respects the length cap and changes generation and topic inst
   assert.match(runs[0][0],/12 words.*Stick to their point/)
   assert.match(runs[1][0],/32 words.*unexpected related idea/)
   assert.ok(!runs[1][0].includes(characters[4]))
+})
+
+
+test('the selected profile can keep a longer reply and reports the actual alias privately',async t=>{
+  const adapter=stage(t),{conversation,requests}=adapter
+  const profile={words:64,tone:4,model:'balanced'}
+  const line=Array.from({length:58},(_,i)=>'detail'+i).join(' ')+'.'
+  adapter.reply=()=>line
+  adapter.model='private/alternate'
+  assert.equal(await conversation.ask(0,'Explain the pattern',undefined,{profile}),line)
+  assert.equal(conversation.previous.model,adapter.model)
+  adapter.reply=()=>'The orange edge wraps around the blue square.'
+  await conversation.ask(0,'And the edge?',undefined,{profile})
+  assert.deepEqual(requests[0].input.profile,profile)
+  assert.equal(requests[1].input.previous,line)
+  assert.ok(!JSON.stringify(requests).includes(adapter.model))
+})
+
+test('failure of a pinned alias does not silently change speakers or load the local model',async t=>{
+  const adapter=stage(t)
+  adapter.reply=()=>null
+  const profile={words:35,tone:1,model:'local/pinned'}
+  await assert.rejects(adapter.conversation.ask(3,'Who is there?',undefined,{profile}),/Selected model unavailable/)
+  assert.equal(adapter.prompts.length,0)
+  assert.equal(adapter.conversation.previous,null)
+})
+
+test('offline profile changes the tone and exact word cap while keeping the model ID private',async t=>{
+  const adapter=stage(t)
+  adapter.paired=false
+  const profile={words:47,tone:5,model:'local/pinned'}
+  await adapter.conversation.ask(0,'Why?',undefined,{profile})
+  const system=adapter.prompts[0][0].content
+  assert.match(system,/47 words/)
+  assert.match(system,/Be funny/)
+  assert.doesNotMatch(system,/local\/pinned/)
+  assert.equal(adapter.conversation.previous.model,'On device')
 })

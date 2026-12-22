@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {circleLayout, frustum, unit, turnStep} from '../panorama.js'
 import {bust} from '../people.js'
 import {interior,wallBands} from '../interior.js'
-import {demoCode, Roster} from '../room.js'
+import {demoCode, Room, Roster} from '../room.js'
 
 test('Both bottom corners meet the field ring at every size and bearing',()=>{
   for(let count=1;count<=8;count++)for(let pct=70;pct<=180;pct+=5){
@@ -73,11 +73,56 @@ test('Across samples beams behind the heads, including the viewer and overlaps',
   }
 })
 
-test('Solo starts with three agents and can grow to eight seats',()=>{
+test('Solo fills the table with seven agents by default',async t=>{
+  globalThis.window={}
+  const room=new Room()
+  t.after(()=>{room.close();delete globalThis.window})
+  const {seats}=await room.solo('')
+  assert.equal(seats.length,8)
+  assert.equal(seats.filter(q=>q.agent).length,7)
+  assert.equal(new Set(seats.map(q=>q.portrait)).size,8)
+})
+
+test('A smaller roster can still grow to eight seats',()=>{
   const table=new Roster('Guest',3)
   assert.equal(table.seats.length,4)
   while(table.seats.length<8)table.act(table.host,{op:'add'})
   assert.equal(table.seats.filter(q=>q.agent).length,7)
+})
+
+test('Public joins replace only unconnected agents and keep existing lines',()=>{
+  const table=new Roster('',7)
+  const actor=table.seats.at(-1)
+  table.act(table.host,{op:'connect',id:actor.id})
+  const line=actor.line
+  for(let i=0;i<6;i++)assert.equal(table.admit('',true).agent,false)
+  assert.equal(table.seats.length,8)
+  assert.throws(()=>table.admit('',true),/full/)
+  assert.equal(table.find(actor.id).line,line)
+  assert.equal(table.find(table.host).pair,actor.id)
+})
+
+test('Private guests replace idle agents in place without disturbing conversations',()=>{
+  const table=new Roster('Host',7)
+  const protectedSeat=table.seats.at(-1)
+  table.act(table.host,{op:'connect',id:protectedSeat.id})
+  const ids=table.seats.map(q=>q.id)
+  const angles=table.seats.map(q=>q.angle)
+  assert.throws(()=>table.admit('Host'),/taken/)
+  assert.deepEqual(table.seats.map(q=>q.id),ids)
+  const guest=table.admit('Visitor')
+  assert.equal(guest.name,'Visitor')
+  assert.equal(guest.agent,false)
+  ids[6]=guest.id
+  assert.deepEqual(table.seats.map(q=>q.id),ids)
+  assert.deepEqual(table.seats.map(q=>q.angle),angles)
+  assert.equal(protectedSeat.pair,table.host)
+  for(let i=0;i<5;i++)table.admit('')
+  assert.throws(()=>table.admit(''),/full/)
+  table.act(table.host,{op:'remove',id:protectedSeat.id})
+  table.admit('')
+  assert.equal(table.seats.filter(q=>!q.agent).length,8)
+  assert.throws(()=>table.admit(''),/full/)
 })
 
 test('Room identity is stable across the directory and index URLs',async()=>{

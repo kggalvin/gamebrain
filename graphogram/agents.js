@@ -1,5 +1,5 @@
 // Portrait order and read-only clues for the Blind Spot board.
-export const agentNames=['Midge','Hector','Pixel','Lulu','Dizzy','Moss','Moth','Coil']
+export const agentNames=Array.from({length:8},(_,i)=>'Agent '+(i+1))
 // Moon, Star, Eye, Key, Flame, Heart, Crown, Spiral, clockwise.
 export const riddles=[
  'A silver crescent. Something took a bite out of the night.',

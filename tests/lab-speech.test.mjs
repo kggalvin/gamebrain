@@ -8,7 +8,7 @@ const catalog=()=>Response.json({voices:[
   {id:'a',label:'One',via:'ElevenLabs'},{id:'b',label:'Two',via:'Gateway'}
 ]})
 
-function lab(t){
+function lab(t,onSelection){
   const elements={},requests=[],spoken=[],players=[],events=[]
   const session={url:'https://paired.invalid/test/',code:'temporary',until:Date.now()+60000}
   const voices=[
@@ -55,7 +55,7 @@ function lab(t){
     requests.push({url,...init})
     return responses.shift()??(url.endsWith('/voices')?catalog():audio())
   })
-  const api=installSpeech({beforeSpeak:()=>events.push('mic off')})
+  const api=installSpeech({beforeSpeak:()=>events.push('mic off'),onSelection})
   const {speechMode:mode,speechVoice:voice,speechPreview:preview,speechStatus:status,speechStop:stop}=elements
   return {api,requests,events,spoken,players,mode,voice,preview,status,stop,responses,session,voices}
 }
@@ -115,6 +115,106 @@ test('Paired requires selection and posts only a voice and a line with the curre
   stop.click()
   assert.ok(players[0].paused)
   assert.equal(players[0].onplaying,null)
+})
+
+test('Applying a character cannot activate paired speech, even after a previous visit',async t=>{
+  const {api,mode,events,requests,spoken}=lab(t)
+  const settings={speed:1.1}
+  assert.equal(await api.setCharacter('a',settings),false)
+  await api.speak('Off')
+  assert.deepEqual(events,[])
+  mode.choose('browser')
+  assert.equal(await api.setCharacter('a',settings),false)
+  await api.speak('Browser')
+  assert.equal(spoken[0].voice.name,'Installed')
+  assert.ok(!events.includes('auth'))
+  assert.deepEqual(requests,[])
+  assert.ok(await api.useVoice('a',settings))
+  assert.equal(mode.value,'paired')
+  assert.equal(requests.length,1)
+  window.dispatchEvent(new Event('pagehide'))
+  assert.equal(await api.setCharacter('a',settings),false)
+  await api.speak('Off again')
+  assert.equal(mode.value,'off')
+  assert.equal(requests.length,1)
+  assert.equal(spoken.length,1)
+})
+
+test('Explicit paired voices reuse the catalog, update direct settings and clear invalid character choices',async t=>{
+  const manual=[]
+  const {api,mode,voice,requests,players,preview}=lab(t,id=>manual.push(id))
+  const settings={speed:1.1,style:0,use_speaker_boost:false}
+  assert.ok(await api.useVoice('a',settings))
+  assert.equal(mode.value,'paired')
+  assert.equal(voice.value,'a')
+  assert.ok(!preview.disabled)
+  assert.equal(requests.length,1)
+  settings.speed=.9
+  await api.speak('Original')
+  assert.deepEqual(JSON.parse(requests[1].body),{voice:'a',text:'Original',settings:{...settings,speed:1.1}})
+  api.setSettings(settings)
+  await api.speak('Updated')
+  assert.deepEqual(JSON.parse(requests[2].body),{voice:'a',text:'Updated',settings})
+  assert.ok(await api.setCharacter('b',settings))
+  assert.ok(players[1].paused)
+  await api.speak('Gateway')
+  assert.deepEqual(JSON.parse(requests[3].body),{voice:'b',text:'Gateway'})
+  for(const id of ['','unknown']){
+    assert.ok(await api.useVoice('a'))
+    assert.equal(await api.setCharacter(id,settings),false)
+    assert.equal(voice.value,'')
+    assert.ok(preview.disabled)
+    await api.speak('Blocked')
+  }
+  assert.equal(requests.length,4)
+  assert.deepEqual(manual,[])
+})
+
+test('Manual paired choices report the alias and use returned settings only for direct voices',async t=>{
+  const manual=[]
+  const {api,mode,voice,requests}=lab(t,id=>{manual.push(id);return {stability:0}})
+  mode.choose('browser')
+  voice.choose('Installed')
+  mode.choose('paired')
+  await tick()
+  voice.choose('a')
+  await api.speak('Direct')
+  assert.deepEqual(JSON.parse(requests[1].body),{voice:'a',text:'Direct',settings:{stability:0}})
+  voice.choose('b')
+  await api.speak('Gateway')
+  assert.deepEqual(JSON.parse(requests[2].body),{voice:'b',text:'Gateway'})
+  voice.choose('')
+  await api.speak('Blocked')
+  assert.deepEqual(manual,['a','b',''])
+  assert.equal(requests.length,3)
+})
+
+test('A late catalog cannot restore an old character, session or opted-out selection',async t=>{
+  const {api,mode,voice,requests,responses,session,preview}=lab(t)
+  const pending=Promise.withResolvers()
+  responses.push(pending.promise)
+  const start=api.useVoice('a',{speed:1})
+  const change=api.setCharacter('b')
+  pending.resolve(catalog())
+  assert.equal(await start,false)
+  assert.ok(await change)
+  assert.equal(voice.value,'b')
+  assert.equal(requests.length,1)
+  session.code='changed'
+  assert.equal(await api.setCharacter('a'),false)
+  await api.speak('Changed session')
+  assert.equal(requests.length,1)
+  const reload=Promise.withResolvers()
+  responses.push(reload.promise)
+  const next=api.useVoice('a')
+  mode.choose('off')
+  reload.resolve(catalog())
+  assert.equal(await next,false)
+  assert.ok(requests[1].signal.aborted)
+  assert.equal(mode.value,'off')
+  assert.ok(preview.disabled)
+  await api.speak('Opted out')
+  assert.equal(requests.length,2)
 })
 
 test('Late audio cannot overtake a newer line, dictation, or opting out',async t=>{

@@ -1,7 +1,7 @@
 import {games, summarize} from '../graphogram/games/signals.js?v=parade1'
 import {loadRows} from '../graphogram/games/responses.js?v=parade1'
 import {guides} from './guide.js?v=parade1'
-import {pair, connection, disconnect} from './ai.js?v=3'
+import {pair, connection, disconnect} from './ai.js?v=lab2'
 
 const make=(tag,text,cls)=>{
  const el=document.createElement(tag)
@@ -131,8 +131,9 @@ gateway.onclick=()=>{
  const form=make('form'), info=make('div',null,'panel'), submit=make('button',link?'Disconnect':'Pair this tab')
  const status=make('p')
  status.setAttribute('role','status')
+ info.append(make('p','Graphogram and Character Lab share voice and model settings. In Graphogram, choose Show panel → Character Lab. In Character Lab, choose Voice & model. If the server offers ElevenLabs, you can assign a voice per agent. Reading replies aloud sends lines to the speech provider and uses credits.'))
  if(link){
-   info.append(make('strong','Paired until '+new Date(link.until).toLocaleTimeString()),make('p',link.url),make('p',link.voiceOnly?'Voice only. Character Lab uses on-device dialogue.':'Chat models are selected on the server.'))
+   info.append(make('strong','Paired until '+new Date(link.until).toLocaleTimeString()),make('p',link.url),make('p',link.voiceOnly?'Voice only. Character Lab uses on-device dialogue.':'Choose a chat model per agent or let response speed set the preference.'))
  }else{
    info.append(make('p','Pair with a trusted Game Deck server. LiteLLM can use any chat model available to the key. Requests may go to another provider. The model key stays on the server. Local servers may need browser permission for local network access.'))
    info.append(make('p','Paired games can start a scene automatically. They send the current line or transcript, public game details and recent generated dialogue. Remember can include earlier turns you choose to share. Semantic Systems has a separate switch for live speech.','muted'))

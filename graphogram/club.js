@@ -1,14 +1,15 @@
 import {CuePlayer} from './cues.js?v=ef295b7c6dfe'
-import {Room,audience,visualAudience,audioConnections} from './room.js?v=audio5'
+import {Room,audience,visualAudience,audioConnections} from './room.js?v=eight1'
 import {Stage,symbol,symbols,symbolAt,canSeePanel,turnStep} from './stage.js?v=audio4'
-import {ClubVoice,listVoices} from './club-voice.js?v=chat1'
-import {connection,pair} from '../playtest/ai.js?v=character1'
-import {defaultTalk,parseTalk} from './talk.mjs'
+import {ClubVoice,listVoices,deviceVoices} from './club-voice.js?v=eight1'
+import {connection,pair,disconnect} from '../playtest/ai.js?v=lab2'
+import {CharacterProfiles,dialogue} from '../playtest/character-profiles.mjs'
+import {editProfiles} from '../playtest/profile-editor.mjs'
 import {SpeechInput} from './speech-input.js?v=chat1'
-import {Conversation} from './conversation.js?v=chat1'
+import {Conversation} from './conversation.js?v=lab2'
 import {AgentMemory} from './agent-memory.js'
-import {soloPortrait,connectPortrait,stepTowardActor} from './solo-actor.js?v=2'
-import {agentNames,riddles} from './agents.js?v=memory1'
+import {soloPortrait,connectPortrait,stepTowardActor} from './solo-actor.js?v=lab2'
+import {agentNames,riddles} from './agents.js?v=lab2'
 
 const $=id=>document.getElementById(id)
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
@@ -47,7 +48,7 @@ const label=q=>String(number(q))
 const seat=q=>'Seat '+label(q)
 const voice=new ClubVoice({
  onVoiceStatus:message=>{
-   if(!voice.pairedVoice)voiceMenu.length=1
+   if(!voice.pairedVoice)resetVoices()
    voiceNote.textContent=message
    notice(message)
  },
@@ -64,52 +65,81 @@ const agentStatus=text=>{if($('agentState').textContent!==text)$('agentState').t
 const ear=new SpeechInput(agentStatus,(id,text)=>{
  if(partner()?.agent&&s.pair===id&&local.mic&&room.sendsTo(id)&&!room.intent&&!room.ending)submitText(text)
 })
-// Only the three dials persist. A paid voice is an explicit choice for this visit.
-const talkKey='gamebrain.graphogram.talk.v1'
-const dials=['replyLength','replySpeed','topicRange']
-let talk=defaultTalk
-function tune(code,save=false){
- const t=parseTalk(code)||parseTalk(defaultTalk)
- talk=[t.length,t.speed,t.range].join(':')
- const labels=['Up to '+t.words+' words',['Deliberate','Balanced','Quick'][t.speed-1],
-   ['Stay on topic','Related','Explore'][t.range-1]]
- dials.forEach((id,i)=>{
-   $(id).value=talk[i*2]
-   $(id).setAttribute('aria-valuetext',labels[i])
-   $(id+'Value').value=labels[i]
- })
- ear.setSpeed(t.speed)
- if(save)try{localStorage.setItem(talkKey,talk)}catch{}
-}
-try{talk=localStorage.getItem(talkKey)}catch{}
-tune(talk)
-for(const id of dials)$(id).oninput=()=>tune(dials.map(key=>$(key).value).join(':'),true)
-$('resetTalk').onclick=()=>tune(defaultTalk,true)
-
+const profiles=new CharacterProfiles()
 const voiceMenu=$('agentVoice'),voiceNote=$('voiceNote')
 const paidHelp='Paired voices send replies for speech and use credits, including replays.'
-let loadingVoices=false,castVoices=[]
+const deviceHelp='Choose an installed voice or assign one per agent in Character Lab.'
+const activePortrait=()=>partner()?.agent?partner().portrait:0
+let loadingVoices,voiceLink
+function resetVoices(){
+ voiceMenu.length=1
+ voiceLink=null
+ profiles.refresh()
+}
+function showVoices(choices){
+ profiles.setVoices(choices)
+ if(!choices.length)return
+ voiceMenu.add(new Option(choices.every(v=>v.via==='ElevenLabs')?'ElevenLabs · By agent':'By agent','@cast'))
+ for(const {id,label,via} of choices)voiceMenu.add(new Option(via+' · '+label,id))
+}
+window.speechSynthesis?.addEventListener?.('voiceschanged',()=>{
+ if(!connection()&&voiceMenu.length===1)voiceChoices()
+})
 async function voiceChoices(){
  const link=connection()
  $('pairAI').hidden=!!link
- if(!link){
+ if(voiceLink?.code!==link?.code||voiceLink?.url!==link?.url){
    voice.setPairedVoice('')
-   voiceMenu.length=1
+   resetVoices()
    voiceNote.textContent=''
+ }
+ if(voiceMenu.length>1)return
+ if(!link){
+   const choices=deviceVoices()
+   showVoices(choices)
+   voiceNote.textContent=choices.length?deviceHelp:'Built-in voice. Pair this tab for ElevenLabs.'
    return
  }
- if(loadingVoices||voiceMenu.length>1)return
- loadingVoices=true
+ if(loadingVoices)return loadingVoices
  voiceNote.textContent='Checking paired voices…'
- try{
-   const choices=await listVoices()
-   castVoices=choices.filter(v=>v.via==='ElevenLabs')
-   if(castVoices.length>1)voiceMenu.add(new Option('ElevenLabs · By agent','@cast'))
-   for(const {id,label,via} of choices)voiceMenu.add(new Option(via+' · '+label,id))
+ loadingVoices=listVoices().then(choices=>{
+   if(connection()?.code!==link.code)return
+   voiceLink=link
+   showVoices(choices)
    voiceNote.textContent=choices.length?paidHelp:'No paired voices available. Using this device.'
- }catch{
+ }).catch(error=>{
+   if(error.status===401&&connection()?.code===link.code){
+     disconnect()
+     resetVoices()
+     $('pairAI').hidden=false
+     $('pairAI').open=true
+     voiceNote.textContent='Pairing ended. Use a fresh code from Game Deck – Pair AI.'
+     return
+   }
    voiceNote.textContent='Couldn’t load voices. Reopen the panel to retry.'
- }finally{loadingVoices=false}
+ }).finally(()=>{loadingVoices=null})
+ return loadingVoices
+}
+$('characterLab').onclick=async()=>{
+ const button=$('characterLab')
+ button.disabled=true
+ button.textContent='Loading Character Lab…'
+ await Promise.all([voiceChoices(),profiles.discover()])
+ button.disabled=false
+ button.textContent='Character Lab'
+ if(!s)return
+ const seats=agentNames.map((_,i)=>s.seats.findIndex(q=>q.agent&&q.portrait===i)+1)
+ editProfiles({store:profiles,ids:agentNames.map((_,i)=>i),names:agentNames,seats,
+   selected:partner()?.agent?partner().portrait:Math.max(0,seats.findIndex(Boolean)),
+   enabled:voiceMenu.value==='@cast',
+   onApply:({read,stored})=>{
+     ear.setSpeed(profiles.get(activePortrait()).speed)
+     if(read||voiceMenu.value==='@cast'){
+       voiceMenu.value=read?'@cast':''
+       voiceMenu.onchange()
+     }
+     notice(stored?'Character settings applied.':'Settings apply to this page only.')
+   }})
 }
 $('pairHere').onsubmit=async event=>{
  event.preventDefault()
@@ -124,13 +154,14 @@ $('pairHere').onsubmit=async event=>{
  button.disabled=true
  $('pairStatus').textContent='Pairing…'
  try{
-   await pair('http://127.0.0.1:8954',code)
+   const server=$('pairServer').value.trim()
+   await pair(server||'http://127.0.0.1:8954',code)
    $('pairStatus').textContent=''
    $('pairAI').open=false
    if(s){link();memoryControls();watchHum()}
-   await voiceChoices()
+   await Promise.all([voiceChoices(),profiles.discover()])
  }catch{
-   $('pairStatus').textContent='Check local network access and use a fresh code from this computer.'
+   $('pairStatus').textContent='Check the server address and use a fresh code. A phone needs a reachable HTTPS server.'
  }finally{button.disabled=false}
 }
 $('pairAI').ontoggle=()=>{if(!$('pairAI').open)$('pairCode').value=''}
@@ -149,18 +180,22 @@ function enableSound(){
 }
 function chooseVoice(q){
  const byAgent=voiceMenu.value==='@cast'
- const choice=byAgent?castVoices[(q?.portrait??0)%castVoices.length]:null
- if(!voice.setPairedVoice(choice?.id??voiceMenu.value)){
-   voiceMenu.length=1
+ const p=profiles.get(q?.agent?q.portrait:0)
+ const choice=profiles.voices.find(v=>v.id===(byAgent?p.voice:voiceMenu.value))
+ const ok=choice?.system?voice.setDeviceVoice(choice.system):
+   voice.setPairedVoice(choice?.id??voiceMenu.value,byAgent&&profiles.supported?p.settings:undefined)
+ if(!ok){
+   resetVoices()
    voiceChoices()
    return
  }
- if(voiceMenu.length>1)voiceNote.textContent=(choice&&q?.agent?choice.label+' for seat '+label(q)+'. ':'')+paidHelp
+ if(voiceMenu.length>1)voiceNote.textContent=(byAgent&&choice&&q?.agent?q.name+' · '+choice.label+'. ':'')+
+   (connection()?paidHelp:deviceHelp)
 }
 voiceMenu.onchange=()=>{
  silence()
  chooseVoice(partner())
- if(voice.pairedVoice)enableSound()
+ if(voiceMenu.value)enableSound()
 }
 function replayControl(){
  const q=partner()
@@ -591,7 +626,7 @@ async function actor(q,text,start){
  if(document.hidden||!hears(q.id))return watchSpeech()
  chooseVoice(q)
  const token=++speechRequest
- voiceStatus=voice.pairedVoice||voice.voiceReady?'Preparing voice…':'Loading local voice · 18 MB…'
+ voiceStatus=voiceMenu.value||voice.voiceReady?'Preparing voice…':'Loading local voice · 18 MB…'
  voicing=true
  watchSpeech()
  const played=await voice.speak(q.id,q.name,text)
@@ -724,6 +759,8 @@ function update(state){
  for(const id of threads.keys())if(!s.connections.includes(id))threads.delete(id)
  for(const id of muted)if(!s.multiple||!s.connections.includes(id))muted.delete(id)
  if(changed){
+   ear.setSpeed(profiles.get(activePortrait()).speed)
+   $('replyModel').textContent=''
    $('replyTiming').textContent=''
    if(voiceMenu.value==='@cast')chooseVoice(partner())
  }
@@ -885,7 +922,11 @@ async function improvise(q,text,hum=false,gesture=''){
    angle<before.angle-10?'nearer':angle>before.angle+10?'farther':''
  const memory=memories.active(q)
  const scene={angle,count,multiple:s.multiple,step:puzzle?.step,change:gesture||change,gesture,returning:!!before||!!memory?.size,hum}
+ if(connection()&&!profiles.supported)await profiles.discover()
+ if(turn!==question)return
+ const {talk,profile}=dialogue(profiles.get(q.portrait))
  scene.talk=talk
+ if(!conversation.paired()||profiles.supported)scene.profile=profile
  encounters.set(q.id,{angle,count})
  try{
    const answer=await conversation.ask(q.portrait,text,status=>{
@@ -893,12 +934,18 @@ async function improvise(q,text,hum=false,gesture=''){
    },scene,memory)
    if(question!==turn||partner()?.id!==q.id)return
    question=null
-   if(answer){memoryControls();return actor(q,answer,turn.start)}
+   if(answer){
+     const model=conversation.previous?.model
+     $('replyModel').textContent=model?'Last reply · '+model:''
+     memoryControls()
+     return actor(q,answer,turn.start)
+   }
    if(text||gesture)notice('No new reply. Try another move.')
- }catch{
+ }catch(error){
    if(question!==turn||partner()?.id!==q.id)return
    question=null
-   if(text||gesture)notice('Chat unavailable. Try again in a moment.')
+   if(error.message==='Selected model unavailable')notice('Selected model unavailable. Choose another in Character Lab.')
+   else if(text||gesture)notice('Chat unavailable. Try again in a moment.')
  }
  watchSpeech()
 }
@@ -929,7 +976,7 @@ function invite(rooms=false){
  const title=s.demo?'Public test room':s.solo&&rooms?'Solo':'Invite-only room'
  const description=s.demo?'Open this same link on another device to join. Anyone here can see a camera you turn on.':
    s.solo&&rooms?'This table is on your device. Invite someone to open a room with its own code.':
-   'Anyone with the three-letter code can enter an open seat. Codes are easy to guess. Keep the host tab open.'
+   'Guests take an empty seat or replace an idle agent. Keep the host tab open. Anyone with the three-letter code can join.'
  if(rooms&&s.solo)return modal('rooms',title,'<p>'+description+'</p>'+btn('Invite','invite','btn gold')+options())
  modal('invite',title,'<p>'+description+'</p><div id="share"></div>'+options())
  if(host()&&!s.ready&&!s.demo)room.publish()
@@ -940,9 +987,10 @@ function inviteState(){
  if(!s||!share)return
  const url=new URL(location.pathname,location.origin)
  if(!s.demo)url.hash='join='+s.code
- const full=s.seats.length>=8&&(!s.demo||!s.seats.some(q=>q.agent&&!q.connections.length))
+ const full=s.seats.length>=8&&!s.seats.some(q=>q.agent&&!q.connections.length)
  const details=s.demo?'':'<label>Club code <strong>'+esc(s.code)+'</strong></label>'
- markup(share,(full?'<p class="warning">All eight seats are occupied.</p>':'')+
+ const hint=!s.demo&&host()&&s.seats.some(q=>q.agent)?' Remove an agent with × to make room for a guest.':''
+ markup(share,(full?'<p class="warning">All eight seats are occupied.'+hint+'</p>':'')+
   (s.ready?details+'<input id="inviteLink" readonly aria-label="Club invitation" value="'+esc(url.href)+'">'+btn('Copy invitation','copy','btn gold'):
    '<p>'+esc(status||'Opening the club…')+'</p>'+(host()&&!s.demo?btn('Retry','publish','btn'):'')))
 }
@@ -984,7 +1032,7 @@ function help(){
   '<p>In Multiple, use Send to choose who hears your mic and Hear to choose who you hear. The top controls affect every line. If someone connects while your mic is live, Send starts off for that person. Connections are direct. Two people linked to you need their own connection to hear each other.</p>'+
   '<p>Under Connections, choose a chat number to type privately or play Blind Spot. Only the selected agent listens for your speech. All human seats with Send enabled can still hear you when your mic is on.</p>'+
   '<h3>Room audio</h3><p>Everyone links every seat. Talk to all connects your mic to the room. Tap Mic to participate. End restores private lines. If someone else opens Everyone, choose Share my mic to join them. Mic held means your microphone is still on but nobody in the room can hear you. Bell, Knock and Count in play on every device with sound enabled.</p>'+
-  '<h3>Voices</h3><p>Connect to an agent. Type, or turn on your mic and wait for Listening. English speech recognition runs on your device. With a paired model you can also hum a steady note to invite a response. Use Agent settings to adjust reply length, response speed and how far the agent can wander off topic. Times start when a message is sent and end when text appears or playback starts. Choose a paired voice to read replies aloud on this device. Each request sends the reply to the voice provider and uses credits.</p>'+
+  '<h3>Voices</h3><p>Connect to an agent. Type, or turn on your mic and wait for Listening. English speech recognition runs on your device. With a paired model you can also hum a steady note to invite a response. Open Character Lab to assign or shuffle voices and adjust each agent’s model, reply length, speed, tone and topic range. Settings follow the agent when seats move. Times start when a message is sent and end when text appears or playback starts. Choose a paired voice to read replies aloud on this device. Each request sends the reply to the voice provider and uses credits.</p>'+
   '<p>Paired agents can speak first. The server receives your current line or hum cue, the agent’s last generated line and the situation around the circle. Disconnecting clears the chat. Turn on Remember this exchange to share recent turns with the paired AI when you reconnect. Solo memories stay in this browser. Shared room memories end when you leave. Without pairing, you speak first and chat runs locally.</p>'+
   '<h3>Point of view</h3><p>In Across, drag the panorama to turn or move YOU on the circle below. The two views move together. You can select a number in either view. Each arrow moves 15° around the circle. Hold Shift for 5° steps. Both lower corners of each frame sit on the thin ring. The view starts on the arc between them. Near sets the width there and Far sets it at the opposite portrait. Both use the distance between those points as 100%. Hosts can drag agents in Circle. To see two overlap, drag one onto another and look Across. Re-space restores even spacing.</p>'+
   '<h3>Appearance</h3><p>Avatar size starts at 150% and ranges from 70% to 180%. Shoulder spacing follows the circle in both views. The wall in Across shows the colors behind the heads in Circle, including your own field of view and any overlaps. Turn on the grid to see the curve of the room.</p><p>Balanced blends the seat colors as you move. Additive mixes light, Subtractive mixes paints and Multiply stacks tinted layers. Overlap light has the strongest effect where everyone’s view intersects.</p><p>Wireframe uses detailed portraits in the seat palette. Bright uses simpler faces. On phones, tap the caret below the circle for settings and chat. Camera video switches every live cutout between Color and B&amp;W. Appearance settings only affect your view.</p>'+
@@ -1067,7 +1115,7 @@ function start(){
    actorView=portrait!==null
    if(actorView){audible=false;history.scrollRestoration='manual'}
    room=createRoom()
-   room.solo('',actorView?0:3)
+   room.solo('',actorView?0:undefined)
    if(actorView){
      connectPortrait(room,portrait)
      actorPanel()
@@ -1176,7 +1224,7 @@ document.addEventListener('click',async e=>{
  if(k==='pick')return choose(+v)
 })
 document.addEventListener('keydown',e=>{
- if(!s||$('panel').open||e.defaultPrevented||e.target.closest('input,textarea,select,[data-seat]'))return
+ if(!s||document.querySelector('dialog[open]')||e.defaultPrevented||e.target.closest('input,textarea,select,[data-seat]'))return
  if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();stage.step((e.key==='ArrowLeft'?-1:1)*(e.shiftKey?5:turnStep))}
 })
 $('panel').addEventListener('cancel',e=>{if(!s||panel==='join'){e.preventDefault();fresh()}})

@@ -1,9 +1,10 @@
 // Only the host tab maintains the roster. PeerJS introduces control channels.
 // Camera tracks, audio, text and game moves go directly between seats.
 import {Lines} from './lines.js?v=inputs1'
-import {agentNames} from './agents.js?v=995bac9b348a'
+import {agentNames} from './agents.js?v=lab2'
 
 const iceServers=[{urls:'stun:stun.l.google.com:19302'}]
+const defaultAgents=7
 const label='graphogram-v1'
 const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const roll=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>chars[b%32]).join('')
@@ -126,14 +127,21 @@ export class Roster {
     return seat
   }
   admit(name,demo=false){
-    if(!demo)return this.add(name)
-    // Keep occupied connections intact. Only a free agent can yield its seat.
-    if(this.seats.length>=8){
-      const spare=this.seats.findLast(q=>q.agent&&free(q))
-      require(spare,'The shared club is full. Try again when a seat opens.')
-      this.remove(spare)
-    }
-    return this.add('')
+    const guest=demo?'':clean(name)
+    if(this.seats.length<8)return this.add(guest)
+    // A guest can take an idle agent's place in either kind of room. Keep
+    // every other seat, including its number, angle and audio links, intact.
+    const index=this.seats.findLastIndex(q=>q.agent&&free(q))
+    require(index>=0,'The club is full. Try again when a seat opens.')
+    const spare=this.seats[index]
+    if(guest)this.name(guest,spare)
+    this.remove(spare)
+    const seat=this.add(guest)
+    this.seats.pop()
+    this.seats.splice(index,0,seat)
+    if(this.manual)seat.angle=spare.angle
+    else distribute(this.seats)
+    return seat
   }
   bot(index){
     const options=agentNames.map((_,i)=>i).filter(i=>!this.seats.some(q=>q.name.toLowerCase()===agentNames[i].toLowerCase()||(q.agent&&q.portrait===i)))
@@ -314,8 +322,8 @@ export class Room {
       this._network(true)
     })
   }
-  async solo(name,count=3){return this._start(name,count,true)}
-  async host(name,count=0){return this._start(name,count,false)}
+  async solo(name,count=defaultAgents){return this._start(name,count,true)}
+  async host(name,count=defaultAgents){return this._start(name,count,false)}
   _start(name,count,solo){
     require(!this.closed&&!this.started,'Open a new room first.')
     this.board=new Roster(name,count)
@@ -360,7 +368,7 @@ export class Room {
         if(host){
           clearTimeout(this.timeout)
           this.opening=false;this.ready=true
-          if(this.demoMode&&!this.board)this.board=new Roster('',3)
+          if(this.demoMode&&!this.board)this.board=new Roster('',defaultAgents)
           this._broadcast()
           this.accept?.(this.state)
           this.accept=this.reject=null

@@ -1,4 +1,4 @@
-import {agentNames} from './agents.js?v=memory1'
+import {agentNames} from './agents.js?v=lab2'
 
 const roles=['Theatre critic','Detective','Camera repairer','Understudy','Dancer','Gardener','Dream mender','Time traveler']
 export const actorLabels=agentNames.map((name,i)=>name+' · '+roles[i])

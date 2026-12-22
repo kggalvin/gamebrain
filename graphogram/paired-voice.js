@@ -40,17 +40,20 @@ export async function listVoices(signal) {
     typeof v.label === 'string' && v.label.trim() && v.label.length <= 48 &&
     ['ElevenLabs', 'Gateway'].includes(v.via))
     .map(({ id, label, via }) => ({ id, label, via }))
-  catalog = { link, ids: new Set(choices.map(v => v.id)) }
+  catalog = { link, routes: new Map(choices.map(v => [v.id, v.via])) }
   return choices
 }
 
-export function selectVoice(id) {
-  if (catalog?.ids.has(id) && sameSession(catalog.link)) return { id, link: catalog.link }
-  return null
+export function selectVoice(id, settings) {
+  const route = catalog?.routes.get(id)
+  if (!route || !sameSession(catalog.link)) return null
+  const choice = { id, link: catalog.link }
+  if (route === 'ElevenLabs' && settings && Object.keys(settings).length) choice.settings = { ...settings }
+  return choice
 }
 
-export function pairedClip({ id, link }, text, audio, signal) {
-  return post(link, '/speech', { voice: id, text }, signal, async (response, stop) => {
+export function pairedClip({ id, link, settings }, text, audio, signal) {
+  return post(link, '/speech', { voice: id, text, settings }, signal, async (response, stop) => {
     const type = response.headers.get('content-type')?.split(';')[0]
     if (type !== 'audio/mpeg') throw Error('Expected MP3')
     const bytes = await response.arrayBuffer()

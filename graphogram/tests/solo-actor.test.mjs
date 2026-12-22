@@ -22,6 +22,7 @@ test('switching an actor keeps a two-seat solo room and opens no devices',async 
     const state=room.state,actor=state.seats.find(q=>q.id===state.pair)
     assert.equal(state.seats.length,2)
     assert.equal(actor.portrait,n)
+    assert.equal(actor.name,'Agent '+(n+1))
     assert.ok(actorLabels[n].startsWith(actor.name))
     assert.equal(room.lines.tracks.video,null)
     assert.equal(room.lines.tracks.audio,null)

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { ClubVoice, listVoices } from '../club-voice.js'
+import { ClubVoice, listVoices, deviceVoices } from '../club-voice.js'
 
 const tick = () => new Promise(resolve => setImmediate(resolve))
 const mp3 = () => new Response('ID3 test', { headers: { 'Content-Type': 'audio/mpeg' } })
@@ -16,7 +16,11 @@ function room(t) {
     state = 'running'
     destination = {}
     async decodeAudioData(bytes) { return { bytes } }
-    createBuffer() { return { copyToChannel() {} } }
+    createBuffer(channels, length, sampleRate) {
+      const samples = new Float32Array(length)
+      return { length, sampleRate, getChannelData: () => samples,
+        copyToChannel(data, channel, offset = 0) { samples.set(data, offset) } }
+    }
     createBufferSource() {
       return {
         playbackRate: {}, connect(node) { this.meter = node }, disconnect() {},
@@ -34,7 +38,7 @@ function room(t) {
   class Worker {
     postMessage({ id, text }) {
       local.push(text)
-      this.onmessage({ data: { id, pcm: new Float32Array(8) } })
+      this.onmessage({ data: { id, pcm: new Float32Array(8).fill(local.length) } })
     }
     terminate() {}
   }
@@ -62,7 +66,7 @@ function room(t) {
     onVoiceStatus: message => notices.push(message)
   })
   t.after(() => voice.close())
-  const speak = text => voice.speak('seat', 'Hector', text)
+  const speak = text => voice.speak('seat', 'Agent 2', text)
   return { voice, session, speak, requests, replies, sources, notices, speaking, local, installed }
 }
 
@@ -80,6 +84,43 @@ test('Local by default, unpaired and stale voice choices cannot send lines', asy
   assert.ok(await speak('Still local'))
   assert.deepEqual(local, ['Local', 'Still local'])
   assert.equal(requests.length, 1)
+})
+
+test('A selected phone voice speaks locally, and changing back restores built-in speech', async t => {
+  const { voice, session, speak, installed, requests, local } = room(t)
+  session.until = 0
+  const english = { lang: 'en-GB', localService: true, name: 'Robin' }
+  const remote = { ...english, localService: false, name: 'Cloud' }
+  window.speechSynthesis.getVoices = () => [remote, { ...english, lang: 'de' }, english]
+  const choices = deviceVoices()
+  assert.equal(choices.length, 1)
+  assert.equal(voice.setDeviceVoice(remote), false)
+  assert.equal(voice.setDeviceVoice(choices[0].system), true)
+  voice.prepare()
+  assert.equal(await speak('On the phone'), true)
+  assert.equal(installed[0].voice, english)
+  assert.equal(installed[0].lang, 'en-GB')
+  assert.equal(voice.setPairedVoice(''), true)
+  assert.equal(await speak('Built in'), true)
+  assert.deepEqual(local, ['Built in'])
+  assert.equal(requests.length, 0)
+})
+
+test('Long local replies join bounded worker chunks for one playback at the portrait rate', async t => {
+  const { voice, sources, local, installed, requests, speaking } = room(t)
+  const text = 'Here we go. '.repeat(43) + 'Now!'
+  assert.equal(text.length, 520)
+  assert.ok(await voice.speak('seat', 'Agent 7', text))
+  assert.equal(local.length, 3)
+  assert.ok(local.every(chunk => chunk.length <= 220))
+  assert.equal(local.join(' '), text)
+  assert.equal(sources.length, 1)
+  assert.equal(sources[0].playbackRate.value, 1.08)
+  const joined = sources[0].buffer
+  assert.equal(joined.sampleRate, 22050)
+  assert.deepEqual([...joined.getChannelData(0)], [1, 2, 3].flatMap(i => Array(8).fill(i)))
+  assert.deepEqual(speaking, [['seat', true]])
+  assert.deepEqual([...requests, ...installed], [])
 })
 
 test('A voice-only session sends one selected line and plays it through the live meter at 1×', async t => {
@@ -113,6 +154,31 @@ test('A voice-only session sends one selected line and plays it through the live
   assert.equal(voice.sample(), 0)
   assert.equal(source.meter.output, null)
   assert.deepEqual(speaking, [['seat', true], ['seat', false]])
+})
+
+test('Direct voice settings are per selection, including changes to the same alias and reset to defaults', async t => {
+  const { voice, speak, requests, sources } = room(t)
+  await listVoices()
+  const settings = { speed: .8, stability: 0, similarity_boost: 1, style: .5, use_speaker_boost: false }
+  const text = 'x'.repeat(520)
+  assert.ok(voice.setPairedVoice('reed', settings))
+  settings.speed = 1.2
+  assert.ok(await speak(text))
+  assert.deepEqual(JSON.parse(requests[1].body), { voice: 'reed', text, settings: { ...settings, speed: .8 } })
+  assert.ok(voice.setPairedVoice('reed', { ...settings, speed: .8 }))
+  assert.ok(await speak(text))
+  assert.equal(requests.length, 2)
+  assert.ok(voice.setPairedVoice('reed', settings))
+  assert.ok(sources[0].stopped)
+  assert.ok(await speak(text))
+  assert.deepEqual(JSON.parse(requests[2].body), { voice: 'reed', text, settings })
+  assert.ok(voice.setPairedVoice('reed'))
+  assert.ok(await speak(text))
+  assert.deepEqual(JSON.parse(requests[3].body), { voice: 'reed', text })
+  assert.ok(voice.setPairedVoice('bell', settings))
+  assert.ok(await speak('Gateway'))
+  assert.deepEqual(JSON.parse(requests[4].body), { voice: 'bell', text: 'Gateway' })
+  assert.ok(sources.every(source => source.playbackRate.value === 1))
 })
 
 test('Changing voice, stopping and replacing a line abort the old request without fallback', async t => {

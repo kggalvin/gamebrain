@@ -1,15 +1,20 @@
-import {ask,configured,connection} from './ai.js'
-import {installSpeech} from './lab-speech.mjs'
+import {ask,configured,connection} from './ai.js?v=lab2'
+import {installSpeech} from './lab-speech.mjs?v=lab2'
 import {installDictation} from './lab-dictation.mjs'
 import {installBooth} from './lab-booth.mjs'
 import {freshLine} from './fresh.js'
 import {GameMemory} from './memory.js'
-import {defaultKit,kitSkill,parseReview,localActingNotes} from './character-kit.mjs'
-import {dimensions,median,roleFrom,cardFor,labInput,validRole,summary,validTake} from './lab-take.mjs'
-import {spokenLine,loadModel} from '../graphogram/conversation.js?v=lab1'
-import {actorLabels} from '../graphogram/solo-actor.js?v=2'
+import {defaultKit,kitSkill,parseReview,localActingNotes} from './character-kit.mjs?v=lab2'
+import {dimensions,median,roleFrom,cardFor,labInput,validRole,summary,validTake} from './lab-take.mjs?v=lab2'
+import {spokenLine,loadModel} from '../graphogram/conversation.js?v=lab2'
+import {actorLabels} from '../graphogram/solo-actor.js?v=lab2'
 import {blankRole,optional,sameRole,compareRoles,readLibrary,saveRole,deleteRole,versionAt,libraryKey} from './lab-library.mjs'
-import {agentNames} from '../graphogram/agents.js'
+import {agentNames} from '../graphogram/agents.js?v=lab2'
+
+import {CharacterProfiles,dialogue,speeds} from './character-profiles.mjs'
+import {editProfiles} from './profile-editor.mjs'
+import {listVoices} from '../graphogram/paired-voice.js?v=lab2'
+import {fitReply,profileTokens} from '../graphogram/talk.mjs?v=profile1'
 
 const $=id=>document.getElementById(id)
 const key='gamebrain.lab.takes.v1'
@@ -20,9 +25,64 @@ const status=message=>{$('status').textContent=message}
 let takes=[],take,busy,review,model,queue=Promise.resolve()
 const dictation=installDictation()
 const booth=installBooth(()=>{dictation.stop();speech.stop()})
-const speech=installSpeech({beforeSpeak:()=>{dictation.stop();booth.quiet()}})
+const profiles=new CharacterProfiles()
+const speech=installSpeech({beforeSpeak:()=>{dictation.stop();booth.quiet()},onSelection:id=>{
+  const p=profiles.get(profileKey())
+  if(id&&profiles.voices.some(v=>v.id===id)){
+    profiles.save(profileKey(),{...p,voice:id})
+    profileInfo()
+  }
+  return profiles.supported?p.settings:undefined
+}})
 try{takes=JSON.parse(localStorage.getItem(key)||'[]').filter(validTake).slice(0,50)}catch{}
 let library=[],source,loaded,characterId='',revision=0,unavailable=false
+const profileKey=()=>characterId||(source==='draft'?'draft':loaded.seat)
+function profileInfo(){
+  const p=profiles.get(profileKey())
+  const name=profiles.voices.find(v=>v.id===p.voice)?.label
+  $('profileInfo').textContent=[name,p.model||'Auto model','Up to '+p.words+' words'].filter(Boolean).join(' · ')
+  $('pace').value=speeds[p.speed-1]
+}
+function syncProfile(){
+  profileInfo()
+  const p=profiles.get(profileKey())
+  speech.setCharacter(p.voice,profiles.supported?p.settings:undefined)
+}
+let catalog,catalogLink
+async function catalogs(){
+  profiles.refresh()
+  const link=profiles.link
+  if(link!==catalogLink){catalog=null;catalogLink=link}
+  if(!link)return
+  catalog??=listVoices().then(voices=>{
+    if(link===catalogLink)profiles.setVoices(voices)
+  }).catch(()=>{if(link===catalogLink)catalog=null})
+  await Promise.all([catalog,profiles.discover()])
+}
+$('pace').onchange=()=>{
+  const id=profileKey(),p=profiles.get(id)
+  profiles.save(id,{...p,speed:speeds.indexOf($('pace').value)+1})
+  profileInfo()
+}
+$('editProfile').onclick=async()=>{
+  $('editProfile').disabled=true
+  await catalogs()
+  $('editProfile').disabled=false
+  const id=profileKey(),many=typeof id==='number'
+  editProfiles({store:profiles,ids:many?agentNames.map((_,i)=>i):[id],
+    names:many?agentNames:[$('name').value.trim()||'New character'],selected:many?id:0,
+    enabled:$('speechMode').value==='paired'&&!!$('speechVoice').value,
+    onApply:({read,stored})=>{
+      profileInfo()
+      const p=profiles.get(id)
+      if(read)speech.useVoice(p.voice,profiles.supported?p.settings:undefined)
+      else if($('speechMode').value==='paired'){
+        $('speechMode').value='off'
+        $('speechMode').dispatchEvent(new Event('change'))
+      }
+      status(stored?'Settings applied to the next reply.':'Settings apply to this page only.')
+    }})
+}
 function openLibrary(){
   try{library=readLibrary();unavailable=false}
   catch{unavailable=true}
@@ -142,6 +202,7 @@ function choices(){
 }
 function fill(profile,from='draft',version=0){
   loaded=profile
+  if(from==='draft')profiles.resetDraft()
   source=from
   characterId=version?source:''
   revision=version
@@ -150,6 +211,7 @@ function fill(profile,from='draft',version=0){
   $('changes').open=false
   $('notes').open=optional.some(k=>profile.kit[k])
   resetTake()
+  syncProfile()
   choices()
 }
 function load(from,version){
@@ -176,8 +238,11 @@ function store(copy){
   }
   loaded=profile
   $('name').value=profile.name
+  const from=profileKey()
   source=characterId=library[0].id
+  if(from!==characterId)profiles.save(characterId,profiles.get(from))
   revision=library[0].versions.length
+  syncProfile()
   choices()
 }
 function reference(profile){
@@ -203,6 +268,7 @@ $('deleteCharacter').onclick=()=>{
   if(!confirm('Delete this character, all its versions and any unsaved edits? Saved takes keep separate copies.'))return
   try{library=deleteRole(library,characterId)}
   catch{return announce('Could not delete. Reload the page to refresh your library.',true)}
+  profiles.forget(characterId)
   load(library[0]?.id??'1')
 }
 $('reset').onclick=()=>{if(canLeave())fill(loaded,source,revision)}
@@ -230,7 +296,7 @@ function showLine(who,words,player=false){
 }
 
 // Serialize local inference, including a new take that cancels a running one.
-function localLine(data,kit,signal){
+function localLine(data,kit,signal,tuning){
   const run=async()=>{
     signal.throwIfAborted()
     if(!model)model=await loadModel(signal)
@@ -239,16 +305,16 @@ function localLine(data,kit,signal){
     const turn=data.memory?JSON.parse(data.memory).turns.at(-1):null
     let scene
     try{scene=JSON.parse(context)}catch{}
-    const content=[kit.motive,kit.voice,kitSkill(kit),localActingNotes(kit),scene?.situation||context,
+    const content=[kit.motive,kit.voice,kitSkill(kit,tuning),localActingNotes(kit),scene?.situation||context,
       turn?.player&&'Earlier my partner said “'+turn.player+'”',
       previous&&'My last words were “'+previous+'”',
       text?'My partner says “'+text+'” Respond directly.':'Start by making a risky offer.',
-      'Speak as '+(scene?.name||'the character')+' in one short sentence. Only the spoken words.'].filter(Boolean).join('\n')
+      'Speak as '+(scene?.name||'the character')+' in up to '+tuning.words+' words. Only the spoken words.'].filter(Boolean).join('\n')
     const answer=await model.createChatCompletion([
       {role:'system',content:'Improvise a fictional dialogue. Stay in character. Reply with one line. Never introduce yourself, repeat a line or explain.'},
       {role:'user',content}
-    ],{nPredict:60,useCache:false,abortSignal:signal,sampling:{temp:.72,top_p:.92,penalty_repeat:1.1}})
-    const line=spokenLine(answer).replace(/^[“"]|[”"]$/g,'')
+    ],{nPredict:profileTokens(tuning.words),useCache:false,abortSignal:signal,sampling:{temp:.72,top_p:.92,penalty_repeat:1.1}})
+    const line=fitReply(spokenLine(answer,520),tuning.words).replace(/^[“"]|[”"]$/g,'')
     return /[{}]|^\s*(?:system|user|assistant|kit|role|motive):/i.test(line)?'':line
   }
   const result=queue.then(run)
@@ -268,21 +334,27 @@ async function perform(text){
   if(text)$('message').value=''
   current.requested++
   update()
-  let remote=configured()
+  let remote=configured(),usedModel
+  const p=profiles.get(profileKey())
+  const tuning={...dialogue({...p,speed:speeds.indexOf(pace)+1}).profile,range:p.range}
   const start=performance.now()
   try{
+    if(remote&&!profiles.supported)await profiles.discover()
     const line=await freshLine('character-lab',async attempt=>{
       const data=labInput(profile,text,current.memory,current.previous,pace,attempt)
       if(remote){
         status(attempt?'Trying a new approach…':'Thinking…')
-        const answer=await ask('character',data,{signal})
+        if(profiles.supported)data.profile=tuning
+        else data.previous=data.previous.slice(0,192)
+        const answer=await ask('character',data,{signal,onModel:id=>{usedModel=id}})
         if(signal.aborted)return ''
-        const line=spokenLine(answer||'')
+        const line=fitReply(spokenLine(answer||'',520),tuning.words)
         if(line)return line
+        if(p.model)throw Error('Selected model unavailable')
         remote=false
       }
       status(model?'Acting on device…':'Loading local chat · 94 MB…')
-      return localLine(data,profile.kit,signal)
+      return localLine(data,profile.kit,signal,tuning)
     },signal)
     if(signal.aborted)return
     if(!line)throw Error()
@@ -298,12 +370,12 @@ async function perform(text){
     current.previous=line
     current.fallback||=!remote
     clearRating()
-    status(remote?'':'On-device reply')
-  }catch{
+    status(remote?(usedModel?'Last reply · '+usedModel:''):'On-device reply')
+  }catch(error){
     if(signal.aborted)return
     row?.remove()
     if(!$('message').value)$('message').value=text
-    status('No fresh reply. Try again or change the situation.')
+    status(error.message==='Selected model unavailable'?'Selected model unavailable. Choose another under Voice & model.':'No fresh reply. Try again or change the situation.')
   }finally{
     if(busy===request){busy=null;update()}
   }
@@ -423,6 +495,7 @@ addEventListener('pagehide',()=>busy?.abort())
 addEventListener('pageshow',()=>{if(busy?.signal.aborted)busy=null;update()})
 openLibrary()
 load(library[0]?.id??'1')
+catalogs().then(syncProfile)
 draw()
 // The first role comes from storage. Do not let it overwrite a visitor's
 // early edits if the module graph takes longer than the form to download.

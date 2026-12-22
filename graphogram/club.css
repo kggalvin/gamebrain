@@ -191,20 +191,19 @@ main{display:grid;grid-template-columns:minmax(0,1fr) clamp(290px,24vw,350px);mi
 #agentAudio a{text-decoration:underline}
 #desk #pairAI{border:0;padding:0}
 #desk #pairAI summary{font-size:13px;padding:4px 0}
-#pairHere{display:flex;gap:6px;margin:8px 0}
+#pairHere{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin:8px 0}
+#pairServer{grid-column:1/-1}
+#pairHere input{font-size:16px;min-width:0;width:100%}
 #pairHere button{font-size:13px}
 #pairStatus:not(:empty){margin-bottom:6px}
 #agentAudio .blendRow{margin:0}
 #agentAudio label{white-space:nowrap}
 #agentAudio select{flex:1;min-width:0;min-height:34px;text-overflow:ellipsis}
-#settings #agentTuning{padding-bottom:10px;margin-bottom:8px;border-bottom:1px solid var(--rule)}
-#settings .slider label{min-height:23px}
-#desk #agentTuning input{background:none;height:26px}
 #voiceNote:not(:empty){margin-top:6px}
-#resetTalk{text-decoration:underline}
-#resetTalk{font-size:13px;min-height:32px;margin-left:auto}
-#replyTiming{font-variant-numeric:tabular-nums;font-size:12px}
-#replay{font-size:13px;margin-top:6px}
+#replyModel:empty{display:none}
+#replyTiming{font-variant-numeric:tabular-nums;font-size:12px;margin-left:23px}
+#characterLab,#replay{font-size:13px;margin-top:6px;padding:0 9px}
+#characterLab{font-weight:620;background:var(--wash)}
 #actorMoves button{flex:1;font-size:13px;min-height:36px;padding:5px}
 #memoryControls{font-size:13px;margin-top:5px}
 #memoryControls label{display:flex;align-items:center;gap:6px;cursor:pointer;min-height:32px}

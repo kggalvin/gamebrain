@@ -19,7 +19,7 @@ async function post(link,path,data,signal){
   return response
 }
 
-export function installSpeech({beforeSpeak=()=>{}}={}){
+export function installSpeech({beforeSpeak=()=>{},onSelection}={}){
   const $=id=>document.getElementById(id)
   $('speech').innerHTML=[
     '<div class="speechBar"><label for="speechMode">Read aloud</label>',
@@ -34,7 +34,7 @@ export function installSpeech({beforeSpeak=()=>{}}={}){
   ].join('')
   const mode=$('speechMode'),voice=$('speechVoice'),preview=$('speechPreview')
   const halt=$('speechStop'),status=$('speechStatus')
-  let listing,link,selected,current,choices=[]
+  let listing,catalog,link,selected,current,settings,choices=[],selection=0
   mode.value='off'
 
   function stop(){
@@ -94,7 +94,9 @@ export function installSpeech({beforeSpeak=()=>{}}={}){
     }
     try{
       if(!sameSession())return fallback()
-      const res=await post(link,'/speech',{voice:selected.id,text},turn.controller.signal)
+      const request={voice:selected.id,text}
+      if(selected.via==='ElevenLabs'&&settings)request.settings=settings
+      const res=await post(link,'/speech',request,turn.controller.signal)
       const data=await res.blob()
       if(turn!==current)return
       if(!sameSession()||!data.size||data.size>1800000||data.type.split(';')[0]!=='audio/mpeg')return fallback()
@@ -161,7 +163,7 @@ export function installSpeech({beforeSpeak=()=>{}}={}){
       if(token.signal.aborted)return
       const list=voices.filter(v=>/^[a-zA-Z0-9_.-]{1,64}$/.test(v?.id)&&typeof v.id==='string'&&
         typeof v.label==='string'&&v.label.trim()&&['ElevenLabs','Gateway'].includes(v.via))
-        .map(v=>({id:v.id,value:v.id,label:v.via+' · '+v.label}))
+        .map(v=>({id:v.id,via:v.via,value:v.id,label:v.via+' · '+v.label}))
       if(!list.length||!sameSession())throw Error('No voices')
       options(list,'Choose a voice')
       status.textContent='Choose a voice to send previews and new lines. An installed voice takes over if it fails.'
@@ -178,26 +180,59 @@ export function installSpeech({beforeSpeak=()=>{}}={}){
     }
   }
   function activate(){
+    selection++
     stop()
     listing?.abort()
+    catalog=null
     link=null
     selected=null
+    settings=undefined
     status.textContent=''
     window.speechSynthesis?.removeEventListener('voiceschanged',loadBrowser)
     const off=mode.value==='off'
     voice.hidden=preview.hidden=halt.hidden=off
     if(off)return options([])
     beforeSpeak()
-    if(mode.value==='paired')return loadPaired()
+    if(mode.value==='paired')return catalog=loadPaired()
     window.speechSynthesis?.addEventListener('voiceschanged',loadBrowser)
     loadBrowser()
   }
-  mode.addEventListener('change',activate)
-  voice.addEventListener('change',()=>{
-    stop()
-    selected=choices.find(v=>v.value===voice.value)
+  function setSettings(next){
+    settings=next&&Object.keys(next).length?{...next}:undefined
+  }
+  function choose(choice){
+    selected=choice
+    voice.value=choice?.value??''
     preview.disabled=!selected
     status.textContent=selected?.id?'Paired voice on. An installed voice takes over if it fails.':''
+  }
+  // A character may change while the catalog loads. Only the latest explicit
+  // selection can enable speech, and it is bound to this pairing.
+  async function setCharacter(id,next){
+    if(mode.value!=='paired')return false
+    const revision=++selection
+    stop()
+    setSettings(next)
+    if(!choices.length)await catalog
+    if(revision!==selection)return false
+    const choice=id&&sameSession()?choices.find(v=>v.id===id):null
+    choose(choice)
+    if(!choice&&id)status.textContent='Voice unavailable. Check pairing or choose another voice.'
+    return !!choice
+  }
+  async function useVoice(id,next){
+    if(mode.value!=='paired'||!sameSession()){
+      mode.value='paired'
+      activate()
+    }
+    return setCharacter(id,next)
+  }
+  mode.addEventListener('change',activate)
+  voice.addEventListener('change',()=>{
+    selection++
+    stop()
+    choose(choices.find(v=>v.value===voice.value))
+    if(mode.value==='paired')setSettings(onSelection?.(selected?.id??''))
     if(selected)beforeSpeak()
   })
   preview.addEventListener('click',()=>speak(sample))
@@ -206,5 +241,5 @@ export function installSpeech({beforeSpeak=()=>{}}={}){
   window.addEventListener('pagehide',()=>{mode.value='off';activate()})
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
   document.addEventListener('keydown',event=>{if(event.key==='Escape')stop()})
-  return {stop,speak}
+  return {stop,speak,useVoice,setCharacter,setSettings}
 }

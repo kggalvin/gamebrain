@@ -200,3 +200,11 @@ details label{display:block;margin:8px 0}
 #booth button{margin:8px 0;font-size:.92rem;padding:6px 10px}
 #reading,#effectStatus{white-space:pre-line;overflow-wrap:anywhere;line-height:1.4}
 #reading{margin-bottom:12px}
+
+#characterSettings{padding-bottom:14px}
+#profileInfo{text-align:right;overflow-wrap:anywhere}
+#status{overflow-wrap:anywhere}
+@media(max-width:510px){
+  #chat .title{flex-wrap:wrap}
+  .pace{flex-wrap:wrap}
+}

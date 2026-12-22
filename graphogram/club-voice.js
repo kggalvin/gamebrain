@@ -1,6 +1,39 @@
 import { synthesize, warmup, release } from './speech/voice/speech.js'
-import { pairedClip, sameSession, selectVoice } from './paired-voice.js'
-export { listVoices } from './paired-voice.js'
+import { agentNames } from './agents.js?v=lab2'
+import { pairedClip, sameSession, selectVoice } from './paired-voice.js?v=lab2'
+export { listVoices } from './paired-voice.js?v=lab2'
+
+const localRates = [1, .90, 1.06, .96, 1.04, .93, 1.08, .98]
+
+// The on-device worker accepts 220 characters per request. Join its mono
+// buffers so a longer reply still has a single playback and cancellation.
+async function localClip(text, audio, signal) {
+  if (text.length <= 220) return synthesize(text, audio)
+  const clips = []
+  let remaining = text.trim()
+  while (remaining) {
+    let end = remaining.length
+    if (end > 220) {
+      end = remaining.slice(0, 221).search(/\s+\S*$/)
+      if (end < 1) end = /[\ud800-\udbff]/.test(remaining[219]) ? 219 : 220
+    }
+    clips.push(await synthesize(remaining.slice(0, end), audio))
+    signal.throwIfAborted()
+    remaining = remaining.slice(end).trimStart()
+  }
+  const joined = audio.createBuffer(1, clips.reduce((n, clip) => n + clip.length, 0), clips[0].sampleRate)
+  let offset = 0
+  for (const clip of clips) {
+    joined.copyToChannel(clip.getChannelData(0), 0, offset)
+    offset += clip.length
+  }
+  return joined
+}
+
+function sameSettings(a = {}, b = {}) {
+  const keys = Object.keys(a)
+  return keys.length === Object.keys(b).length && keys.every(key => a[key] === b[key])
+}
 
 // Browser autoplay policies can leave resume() pending indefinitely.
 async function within(promise, ms) {
@@ -12,8 +45,19 @@ async function within(promise, ms) {
   finally { clearTimeout(timer) }
 }
 
+const localEnglish = v => v.localService && /^en([-_]|$)/i.test(v.lang)
+
+export function deviceVoices() {
+  try {
+    const voices = window.speechSynthesis.getVoices().filter(localEnglish)
+    return voices.map((system, i) => ({
+      id: '@device:' + i, label: system.name + ' (' + system.lang + ')', via: 'Device', system
+    }))
+  } catch { return [] }
+}
+
 async function installedEnglish(synth) {
-  const find = () => synth.getVoices().find(v => v.localService && /^en([-_]|$)/i.test(v.lang))
+  const find = () => synth.getVoices().find(localEnglish)
   const ready = find()
   if (ready || !synth.addEventListener) return ready
   // Chromium sometimes populates this list only after the first query.
@@ -30,6 +74,7 @@ async function installedEnglish(synth) {
 
 export class ClubVoice {
   #choice = null
+  #installed = null
   #turn = null
 
   constructor({ onSpeaking = () => {}, onHum = () => {}, onVoiceStatus = () => {} } = {}) {
@@ -40,10 +85,22 @@ export class ClubVoice {
 
   get pairedVoice() { return this.#choice?.id || '' }
 
-  setPairedVoice(id) {
-    if (id === this.pairedVoice && (!id || sameSession(this.#choice.link))) return true
+  setDeviceVoice(voice) {
+    if (!voice || !localEnglish(voice)) return false
+    if (this.#installed === voice) return true
     this.stop()
-    this.#choice = id ? selectVoice(id) : null
+    this.#choice = null
+    this.#installed = voice
+    return true
+  }
+
+  setPairedVoice(id, settings) {
+    const choice = id ? selectVoice(id, settings) : null
+    if (!this.#installed && id === this.pairedVoice && (!id || (choice && sameSession(this.#choice.link) &&
+        sameSettings(this.#choice.settings, choice.settings)))) return true
+    this.stop()
+    this.#installed = null
+    this.#choice = choice
     return this.pairedVoice === id
   }
 
@@ -72,7 +129,7 @@ export class ClubVoice {
   // Overlap the first voice load with generation. This starts no playback
   // and requests neither a microphone nor a camera.
   prepare() {
-    if (this.#choice || this.preparing || this.voiceReady) return
+    if (this.#choice || this.#installed || this.preparing || this.voiceReady) return
     const pending = this.preparing = warmup().then(() => {
       if (this.preparing === pending) this.voiceReady = true
     }).catch(() => {
@@ -97,6 +154,11 @@ export class ClubVoice {
     let paired = !!this.#choice
     let triedSystem = false
     try {
+      if (this.#installed) {
+        triedSystem = true
+        if (await this.systemVoice(id, text, signal, this.#installed)) return true
+        if (signal.aborted) return false
+      }
       if (!this.unlock()) throw Error('Web Audio unavailable')
       const audio = this.audio
       const awake = await within(this.ready, 2200)
@@ -119,7 +181,7 @@ export class ClubVoice {
       }
       if (signal.aborted) return false
       if (!paired) {
-        clip = await synthesize(text, audio)
+        clip = await localClip(text, audio, signal)
         if (signal.aborted) return false
         this.voiceReady = true
       }
@@ -128,8 +190,7 @@ export class ClubVoice {
       const meter = audio.createAnalyser()
       meter.fftSize = 1024
       source.buffer = clip
-      const rates = {Midge:1, Hector:.90, Pixel:1.06, Lulu:.96, Dizzy:1.04, Moss:.93, Moth:1.08, Coil:.98}
-      source.playbackRate.value = paired ? 1 : rates[name] || 1
+      source.playbackRate.value = paired ? 1 : localRates[agentNames.indexOf(name)] || 1
       source.connect(meter)
       meter.connect(audio.destination)
       entry = { id, meter, samples: new Float32Array(meter.fftSize), started: true,
@@ -155,11 +216,11 @@ export class ClubVoice {
 
   // Fallback is restricted to installed English voices on this device.
   // No fallback is queued after playback starts.
-  async systemVoice(id, text, signal) {
+  async systemVoice(id, text, signal, selected) {
     try {
       const synth = window.speechSynthesis
       if (!synth || !window.SpeechSynthesisUtterance) return false
-      const voice = await installedEnglish(synth)
+      const voice = selected || await installedEnglish(synth)
       if (!voice || signal.aborted) return false
       const line = new window.SpeechSynthesisUtterance(text)
       line.voice = voice
@@ -176,7 +237,7 @@ export class ClubVoice {
         line.onstart = () => {
           if (this.playing !== entry || entry.started) return
           clearTimeout(timer)
-          timer = setTimeout(expire, 20000)
+          timer = setTimeout(expire, text.length > 220 ? 60000 : 20000)
           entry.started = true
           resolve(true)
           this.onSpeaking(id, true)
@@ -280,6 +341,7 @@ export class ClubVoice {
     this.listen(null)
     this.stop()
     this.#choice = null
+    this.#installed = null
     this.preparing = null
     release()
     this.voiceReady = false

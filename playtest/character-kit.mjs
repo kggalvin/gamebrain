@@ -1,4 +1,5 @@
 import {characters} from '../graphogram/characters.mjs'
+import {toneDirection,rangeDirection} from '../graphogram/talk.mjs?v=profile1'
 
 // Portrait order follows graphogram/characters.mjs. The sliders describe
 // acting choices. They do not estimate the capabilities of a model.
@@ -48,10 +49,12 @@ export function localActingNotes(kit){
 
 // The same performance can travel to a different model. Keep both authored
 // fields in the user message, separate from these fixed acting directions.
-export const labRole='Play one fictional character in a conversation. Use kit.motive as a private want and kit.voice for rhythm. '+
+export const labPrompt=profile=>'Play one fictional character in a conversation. Use kit.motive as a private want and kit.voice for rhythm. '+
   'On opening, risk something only this character would risk. Give the other person a way to change the outcome. '+
   'On replies, answer first. Let one detail of their move change your tactic. Drop a refused request. Leave their decision to them. '+
-  'Speak one line under 24 words. Skip greetings, labels, narration, stock questions and echoes of earlier wording. '
+  (profile?'Speak one line within '+profile.words+' words. ':'Speak one line under 24 words. ')+
+  'Skip greetings, labels, narration, stock questions and echoes of earlier wording. '
+export const labRole=labPrompt()
 
 const humor=[
   'Play it straight.',
@@ -75,9 +78,12 @@ const intelligence=[
   'Anticipate a second consequence. Offer a surprising way to test it together.'
 ]
 
-export function kitSkill(kit){
+export function kitSkill(kit,profile){
   if(!validKit(kit))return ''
-  return [humor[kit.humor],mystery[kit.mystery],intelligence[kit.intelligence]].join(' ')
+  const tone=profile&&profile.tone!==3?toneDirection(profile.tone):humor[kit.humor]
+  const notes=[tone,mystery[kit.mystery],intelligence[kit.intelligence]]
+  if(profile?.range)notes.push(rangeDirection(profile.range))
+  return notes.join(' ')
 }
 
 // Accept one JSON object, optionally enclosed in one Markdown code block.

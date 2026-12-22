@@ -63,5 +63,5 @@ export function validTake(x){
   const scores=d=>d&&dimensions.every(k=>d[k]===null||(Number.isInteger(d[k])&&d[k]>=1&&d[k]<=5))
   return !!x&&validRole(x.role)&&count(x.ms)&&count(x.requested)&&count(x.replies)&&
     x.replies>0&&x.replies<=x.requested&&scores(x.player)&&(!x.critic||scores(x.critic))&&
-    ['quick','deliberate'].includes(x.pace)&&plain(x.note,120)
+    ['quick','balanced','deliberate'].includes(x.pace)&&plain(x.note,120)
 }

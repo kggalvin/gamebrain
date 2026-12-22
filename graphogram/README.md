@@ -2,7 +2,7 @@
 
 A live video circle for up to eight people and AI performers. Drag a seat, turn the room, or connect two voices. Choose **Across** to see the world through your seat while keeping the circle in view.
 
-[Play solo with three agents](https://kggalvin.github.io/gamebrain/playtest/graphogram.html?solo) · [Open the shared room](https://kggalvin.github.io/gamebrain/playtest/graphogram.html) · [Host an invite-only room](https://kggalvin.github.io/gamebrain/playtest/graphogram.html?private)
+[Play solo with seven agents](https://kggalvin.github.io/gamebrain/playtest/graphogram.html?solo) · [Open the shared room](https://kggalvin.github.io/gamebrain/playtest/graphogram.html) · [Host an invite-only room](https://kggalvin.github.io/gamebrain/playtest/graphogram.html?private)
 
 [Game Deck](https://kggalvin.github.io/gamebrain/playtest/) lists all games. Serve the gamebrain repository root to preview the catalog, shared browser modules and standalone entries together.
 
@@ -25,16 +25,29 @@ On a computer, **Show panel** opens a full-height sidebar beside both views. Exp
 
 ## Try a first scene
 
-In solo mode, switch to Across and drag seat 3 toward seat 2. Watch the shoulders meet in both views. Under Audio connections choose Multiple, connect both numbers, then use **Hear agents together**. For a game, open Help and try Blind Spot.
+New solo, public and invite-only rooms start full, with the host and seven agents. For a one-to-one conversation, [open Agent 2](https://kggalvin.github.io/gamebrain/playtest/graphogram.html?solo&actor=2). Links ending in `?solo&actor=1` through `?solo&actor=8` still open with just you and that agent.
+
+In solo mode, switch to **Across** and drag seat 3 toward seat 2. Watch the shoulders meet in both views. Under **Audio connections** choose **Multiple**, connect both numbers, then switch between them in **Chat**. Only the selected agent replies. For a game, open **Help** and try **Blind Spot**.
 
 ## Playing with people
 
-[Enter Graphogram](https://kggalvin.github.io/gamebrain/playtest/graphogram.html) on two devices to sit together automatically. The room is public. The first browser hosts it with three voiced agents. If the host leaves, the other browsers try to form a new room with their cameras and microphones off. Seats may change. A free agent can give up its place to admit another person when the room is full.
+[Enter Graphogram](https://kggalvin.github.io/gamebrain/playtest/graphogram.html) on two devices to sit together automatically. The first browser hosts the public room. In public and invite-only rooms, an unconnected agent gives up its seat when another person joins a full table. A guest cannot displace a person or interrupt a private line. If every agent is connected, use **×** beside one to free a seat. If the public host leaves, the other browsers try to form a new room with their cameras and microphones off. Seats may change.
 
-Choose a seat and type in chat, or enable **Mic** and wait for **Listening**. Paired actors can initiate a conversation and respond to a held note. For a private rehearsal, [open a solo character](https://kggalvin.github.io/gamebrain/playtest/graphogram.html?solo&actor=2). Move closer or step back with a paired actor. Open **Agent settings** under chat. Changes to the three sliders apply to your next turn with any agent and stay in this browser.
+Choose a seat and type in chat, or enable **Mic** and wait for **Listening**. Paired agents can initiate a conversation and respond to a held note. In a one-to-one rehearsal, try moving closer or stepping back.
 
-- **Reply length** limits answers to 12, 21 or 32 words. **Response speed** favors a deliberate, balanced or quick model when paired. Quick also checks for a shorter pause before sending a finished transcript. **Topic range** goes from your exact point to related topics to more surprising connections. Defaults are 12 words, Quick and Related.
-- **Agent voice** is at the top of the panel and starts on device. Pair AI here with a one-time code from this computer or pair in [Game Deck](https://kggalvin.github.io/gamebrain/playtest/) in this tab. Choose **ElevenLabs · By agent** for a consistent voice per portrait, or pick one voice. Selection enables sound in solo play. In a shared room, turn on **Sound** yourself. Replies play on your device. Each paired synthesis, including **Hear last reply**, sends the agent’s text to the provider and spends credits. Reloading restores local speech. If paired speech fails, local speech takes over.
+## Character Lab
+
+Open **Show panel → Character Lab** in Graphogram or **Voice & model** in [Character Lab](https://kggalvin.github.io/gamebrain/playtest/character-lab.html). Both open the same editor for **Agent 1** through **Agent 8**. Each number identifies a portrait, which can move between seats. Choose **Apply** to save changes for the next turn. This browser remembers conversation and voice settings per portrait. Model and voice aliases stay in the paired tab for that session.
+
+- **Reply length** sets a maximum of 8–80 words. **Tone** ranges from Serious to Funny. **Topic range** lets the agent stay on topic, follow a related idea or explore. The defaults are 12 words, Natural tone, Related topics and Quick responses.
+- **Chat model** defaults to **Follow response speed**. Deliberate, Balanced and Quick each try the model shown in the editor first. A fallback can use a different provider. Pin a specific model to use only that model. Quick also listens for shorter microphone pauses, even with a pinned model. Under **Agent settings**, **Last reply** shows which model answered or whether the reply ran on device.
+- **Voice** offers the English voices the browser identifies as installed on this device. If none are available, Graphogram has a built-in English voice. These selections last until the page reloads.
+- **Pair AI for ElevenLabs** switches to the paired catalog. A pairing belongs to one tab. Joining a room from another device does not copy it. For a server on the same computer, leave the address blank. On a phone, enter a trusted Game Deck adapter’s HTTPS address and a fresh pairing code. The default desktop adapter is only reachable on that computer. The three-letter room code is separate. Pick a voice per portrait or choose **Shuffle voices**. With at least eight voices, picking one already in use swaps the two assignments. With fewer, some portraits share a voice.
+- Open **ElevenLabs voice settings** to adjust speaking speed (0.70×–1.20×), stability, similarity, style exaggeration and speaker boost for a direct ElevenLabs voice. Speaking speed changes delivery. Response speed controls chat and microphone pauses.
+- Choosing or shuffling voices checks **Read replies in assigned voices**. Clear it before **Apply** to save assignments without enabling them. **Agent voice** also lets you choose one voice for everyone or return to **On device**. A paired selection enables sound in solo play. In a shared room, turn on **Sound** yourself. Each paired synthesis, including **Hear last reply**, sends the agent’s text to the provider and uses credits. Reloading restores local speech. If paired speech fails, local speech takes over.
+
+## Agent settings and connections
+
 - **Text** and **Voice** times both start when the turn is submitted. The first ends when text appears and the second when playback starts. Neither includes the time spent waiting for a spoken turn to end.
 
 - **Listen to my mic in English** uses Vosk to transcribe your mic when you select an agent in chat and enable Send to that seat. It pauses when the agent speaks. The first use downloads about 47 MB.

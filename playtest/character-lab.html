@@ -7,10 +7,11 @@
 <meta name="theme-color" content="#f6f6ef">
 <title>Character Lab · Game Deck</title>
 <link rel="icon" href="../graphogram/games/gamebrain.svg?v=2">
-<link rel="stylesheet" href="./character-lab.css">
+<link rel="stylesheet" href="./character-lab.css?v=lab2">
 <link rel="stylesheet" href="./lab-dictation.css">
 <link rel="stylesheet" href="./lab-speech.css">
-<script type="module" src="./character-lab.js"></script>
+<link rel="stylesheet" href="./profile-editor.css">
+<script type="module" src="./character-lab.js?v=lab2"></script>
 </head>
 <body>
 <header>
@@ -66,7 +67,7 @@
       </div>
       <label>Name<input type="text" id="name" maxlength="40" autocomplete="off" placeholder="Character name"></label>
       <label>Motive<textarea id="motive" rows="4" maxlength="400" placeholder="What does this character want? What could change their mind?"></textarea></label>
-      <label>Voice<textarea id="voice" rows="2" maxlength="180" placeholder="How do they sound when challenged?"></textarea></label>
+      <label>Speaking style<textarea id="voice" rows="2" maxlength="180" placeholder="How do they sound when challenged?"></textarea></label>
       <details id="notes">
         <summary>Direction &amp; memory <small id="notesState">Optional</small></summary>
         <label>Acting direction <small id="directionCount"></small>
@@ -111,12 +112,17 @@
     <section aria-labelledby="chatHeading" id="chat">
       <div class="row title">
         <h2 id="chatHeading">Rehearse</h2>
-        <label class="pace">Replies
+        <label class="pace">Response speed
           <select id="pace">
             <option value="quick">Quick</option>
+            <option value="balanced">Balanced</option>
             <option value="deliberate">Deliberate</option>
           </select>
         </label>
+      </div>
+      <div class="row" id="characterSettings">
+        <button type="button" id="editProfile" aria-haspopup="dialog">Voice &amp; model</button>
+        <small id="profileInfo" role="status"></small>
       </div>
       <div class="scene">
         <label>Situation <small>Optional</small>

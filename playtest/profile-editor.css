@@ -1,0 +1,62 @@
+.profileEditor{
+  --ink:#191c19;--muted:#585d57;--line:#c9ccc4;--mark:#d0fc57;
+  width:min(95vw,780px);max-width:95vw;max-height:94dvh;margin:auto;padding:0;
+  background:white;color:var(--ink);border:1px solid;border-radius:6px;
+  font:15px/1.35 DM,Arial,sans-serif;letter-spacing:-.01em;
+  font-variant-numeric:tabular-nums;overscroll-behavior:contain
+}
+.profileEditor::backdrop{background:#12181766}
+.profileEditor :is(header,footer,.peTitle){display:flex;align-items:center;justify-content:space-between;gap:12px}
+.profileEditor header,.profileEditor footer{background:#f6f6ef;padding:12px 19px;position:sticky;z-index:1}
+.profileEditor header{border-bottom:1px solid var(--line);top:0}
+.profileEditor footer{border-top:1px solid var(--line);bottom:0}
+.profileEditor h2{font:680 25px/1.1 DM,Arial,sans-serif;letter-spacing:-.045em}
+.profileEditor h3{margin:0;font-size:18px;overflow-wrap:anywhere}
+.profileEditor .peBody{display:grid;grid-template-columns:175px minmax(0,1fr)}
+.profileEditor .peBody:has(.peRoster[hidden]){display:block}
+.profileEditor:has(.peRoster[hidden]){width:min(95vw,610px)}
+.profileEditor .peOptions{min-width:0;padding:17px 21px}
+.profileEditor .peRoster{padding:12px;border-right:1px solid var(--line)}
+.profileEditor button{background:transparent;color:var(--ink);border:1px solid currentColor;border-radius:3px;
+  padding:6px 10px;min-height:35px;font:600 14px DM,Arial,sans-serif;cursor:pointer}
+.profileEditor button:enabled:hover{background:var(--ink);color:white}
+.profileEditor .peClose{font-size:24px;line-height:1;border:none}
+.profileEditor .pePeople button{width:100%;text-align:left;display:flex;gap:6px;justify-content:space-between;
+  align-items:center;border:0;border-radius:2px;min-height:38px;padding:7px}
+.profileEditor .pePeople button[aria-pressed=true]{background:var(--mark);color:var(--ink)}
+.pePeople b{white-space:nowrap;font-weight:630}
+.pePeople span{font-size:13px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:440}
+.profileEditor #shuffleVoices{width:100%;margin:10px 0 4px}
+.profileEditor #peApply{background:var(--mark);color:var(--ink);padding:9px 23px;font-size:16px}
+.profileEditor #peReset{font-size:13px;border:none;text-decoration:underline}
+.profileEditor .peSelects,.profileEditor .peGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 20px;margin:10px 0 4px}
+.profileEditor label,.profileEditor summary{font:600 14px DM,Arial,sans-serif}
+.profileEditor select{width:100%;max-width:100%;display:block;margin-top:6px;height:38px;padding:4px;
+  background:white;border:1px solid #898e86;font:400 14px DM,Arial,sans-serif;text-overflow:ellipsis}
+.profileEditor .peHint{color:var(--muted);font:400 13px/1.35 DM,Arial,sans-serif;margin:6px 0 0;overflow-wrap:anywhere}
+.profileEditor .peHint:empty{display:none}
+.profileEditor #peFilter{display:flex;align-items:center;gap:10px;margin-top:8px}
+.profileEditor #peCount{margin:0;white-space:nowrap}
+.profileEditor #peSearch{border:1px solid var(--line);margin:0;min-width:0;flex:1;
+  font:400 14px DM,Arial,sans-serif;padding:6px 8px;height:34px;width:auto;background:white}
+.profileEditor #peSearch:focus-visible,.profileEditor select:focus-visible{outline:2px solid;outline-offset:1px}
+.profileEditor .peGrid>div{display:grid;grid-template-columns:auto auto;align-items:center;gap:3px;min-width:0}
+.profileEditor output{text-align:right;font:500 13px DM,Arial,sans-serif;background:none;padding:0;line-height:1.35}
+.profileEditor .peGrid{border-top:1px solid var(--line);padding-top:18px;margin-top:16px}
+.profileEditor input[type=range]{grid-column:1/-1;width:100%;padding:0;height:24px;margin:0;accent-color:var(--ink);cursor:pointer}
+.profileEditor summary{cursor:pointer;padding:11px 0 5px}
+.profileEditor .peCheck{display:flex;align-items:center;gap:7px;cursor:pointer}
+.profileEditor .peCheck input{width:16px;height:16px;margin:0;padding:0;accent-color:var(--ink)}
+.profileEditor details{margin-top:12px;border-top:1px solid var(--line)}
+.profileEditor details .peGrid{border:0;padding:0;margin:11px 0}
+@media(max-width:695px){
+  .profileEditor .peBody{display:block}
+  .profileEditor .peRoster{border:0;border-bottom:1px solid var(--line);padding:8px 13px}
+  .profileEditor .pePeople{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+  .profileEditor .pePeople button{display:grid;grid-template-columns:minmax(0,1fr);gap:0;text-align:center}
+  .profileEditor #shuffleVoices{width:auto;margin:6px 0 0}
+  .profileEditor .peOptions,.profileEditor header,.profileEditor footer{padding:10px 13px}
+  .profileEditor .peSelects,.profileEditor .peGrid{grid-template-columns:minmax(0,1fr);gap:9px}
+  .profileEditor select{font-size:16px}
+  .profileEditor #peApply{padding:9px 14px}
+}

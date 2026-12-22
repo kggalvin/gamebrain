@@ -9,7 +9,8 @@
 <title>Graphogram · Game Deck</title>
 <meta name="description" content="Sit in a circle with people and AI performers. Move around the room, mix colors and connect voices.">
 <link rel="icon" href="./club.svg?v=faed8c22e8e0" type="image/svg+xml">
-<link rel="stylesheet" href="./club.css?v=roomVoice1">
+<link rel="stylesheet" href="./club.css?v=eight1">
+<link rel="stylesheet" href="../playtest/profile-editor.css">
 <link rel="stylesheet" href="./stage.css?v=faed8c22e8e0">
 <link rel="stylesheet" href="./games/rate-button.css?v=1">
 <script type="module" src="./games/feedback.js?v=4"></script>
@@ -141,39 +142,27 @@
    <p id="voiceNote" role="status"></p>
    <details id="pairAI" hidden>
     <summary>Pair AI for ElevenLabs</summary>
-    <p>Use a one-time code from Game Deck – Pair AI on this computer. Paired AI receives your messages to agents, transcripts and circle context.</p>
+    <p>Pairing stays in this tab. On a phone, enter a trusted Game Deck server’s HTTPS address and a fresh code. Leave the address blank to use a server on this device.</p>
+    <p>Paired AI receives your messages to agents, transcripts and circle context.</p>
     <form id="pairHere" autocomplete="off">
+     <input type="url" id="pairServer" placeholder="Game Deck server · optional" aria-label="Game Deck server address" autocomplete="off" autocapitalize="none" spellcheck="false">
      <input type="password" id="pairCode" placeholder="One-time code" aria-label="Game Deck one-time code" autocomplete="off" required>
      <button type="submit" class="btn">Pair this tab</button>
     </form>
     <p id="pairStatus" role="status"></p>
     <a href="../playtest/">Other servers in Game Deck</a>
    </details>
+   <button type="button" id="characterLab" class="btn" aria-haspopup="dialog">Character Lab</button>
    <button type="button" id="replay" class="btn" hidden>Hear last reply</button>
   </section>
   <details id="settings">
    <summary>Agent settings<span id="memorySummary"></span></summary>
-   <div id="agentTuning">
-    <div class="slider">
-     <label for="replyLength">Reply length</label><output id="replyLengthValue" for="replyLength">Up to 12 words</output>
-     <input id="replyLength" type="range" min="1" max="3" step="1" value="1">
-    </div>
-    <div class="slider">
-     <label for="replySpeed">Response speed</label><output id="replySpeedValue" for="replySpeed">Quick</output>
-     <input id="replySpeed" type="range" min="1" max="3" step="1" value="3" aria-describedby="speedNote">
-    </div>
-    <div class="slider">
-     <label for="topicRange">Topic range</label><output id="topicRangeValue" for="topicRange">Related</output>
-     <input id="topicRange" type="range" min="1" max="3" step="1" value="2">
-    </div>
-    <div class="sectionTitle">
-     <span id="replyTiming" class="hint"></span>
-     <button type="button" id="resetTalk">Reset sliders</button>
-    </div>
-   </div>
+   <p id="replyModel"></p>
+   <span id="replyTiming" class="hint"></span>
+   <p>Open Character Lab above to edit each agent’s voice and conversation settings.</p>
    <label><input type="checkbox" id="improvise" checked>Agent replies</label>
    <label><input type="checkbox" id="transcribe" checked>Listen to my mic in English</label>
-   <p id="speedNote">Quick listens for shorter pauses and favors faster replies. English transcription stays here (47 MB).</p>
+   <p id="speedNote">Quick listens for shorter pauses. English transcription stays here (47 MB).</p>
    <p>Paired AI gets your line or hum cue, last AI reply and circle context. Remember this exchange adds recent turns. Solo memory stays here. Room memory ends when you leave.</p>
    <p>Unpaired, you start. Local chat downloads 94 MB and voice 18 MB.</p>
    <button type="button" id="forgetSolo" hidden>Forget all solo memories</button>
@@ -243,6 +232,6 @@
 </dialog>
 <div id="notice" role="status" hidden></div>
 <noscript>Please turn on JavaScript to enter Graphogram.</noscript>
-<script type="module" src="./club.js?v=roomVoice1"></script>
+<script type="module" src="./club.js?v=eight1"></script>
 </body>
 </html>

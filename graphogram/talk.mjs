@@ -1,8 +1,34 @@
 // Sliders travel as three validated digits, never browser-authored instructions.
 export const defaultTalk='1:3:2'
-export function parseTalk(code){
+
+// Validate the shape here. The adapter separately checks the selected model
+// against the current chat catalog before sending a line.
+export const validModelId=model=>typeof model==='string'&&model.length>0&&model.length<=512&&
+  model===model.trim()&&!/[\p{Cc}*]|:\/\//u.test(model)
+
+export function validProfile(profile){
+  if(!profile||typeof profile!=='object'||Object.getPrototypeOf(profile)!==Object.prototype)return false
+  for(const key of Reflect.ownKeys(profile)){
+    const field=Object.getOwnPropertyDescriptor(profile,key)
+    if(!['words','tone','model','range'].includes(key)||!field.enumerable||!Object.hasOwn(field,'value'))return false
+  }
+  const {words,tone,model,range}=profile
+  return Number.isInteger(words)&&words>=8&&words<=80&&
+    Number.isInteger(tone)&&tone>=1&&tone<=5&&
+    validModelId(model)&&
+    (!Object.hasOwn(profile,'range')||(Number.isInteger(range)&&range>=1&&range<=3))
+}
+
+export const profileTokens=(words,speed=2)=>2*words+12+(3-speed)*6
+
+export function parseTalk(code,profile){
   if(typeof code!=='string'||!/^[123]:[123]:[123]$/.test(code))return null
   const [length,speed,range]=code.split(':').map(Number)
+  if(profile!==undefined){
+    if(!validProfile(profile))return null
+    const {words,tone}=profile
+    return {length,speed,range,words,tone,tokens:profileTokens(words,speed)}
+  }
   return {length,speed,range,words:[12,21,32][length-1],tokens:[36,53,74][length-1]+(3-speed)*6}
 }
 
@@ -19,16 +45,29 @@ export const chatStyles=[
   'Wry and opinionated. You like the unexpected side of an ordinary thing.'
 ]
 
-export function chatPrompt(seat,{words,range}){
+export const toneDirection=tone=>[
+  'Take the concern seriously. Speak plainly and skip the jokes.',
+  'Keep it sincere and understated. Favor a thoughtful observation over a joke.',
+  'Keep the character’s natural voice.',
+  'Be playful. Find a little humor in one detail they gave you.',
+  'Be funny. Build a surprising joke from a specific detail and let the joke land on you.'
+][tone-1]
+
+export const rangeDirection=range=>[
+  'Stay on their exact point. No tangents.',
+  'Stay close to their subject. A nearby association is fine if it helps them say more.',
+  'You can pivot once to a surprising everyday connection. Tie it directly to their words.'
+][range-1]
+
+export function chatPrompt(seat,{words,range,tone}){
   return [
     'Chat casually one to one. Use everyday spoken English and contractions.',
     chatStyles[seat],
     'Answer or react to what they just said first. Pick one specific detail and give them something easy to respond to, like an opinion or a small follow-up. Sometimes an answer is enough.',
     'Respect a no, a correction, a change of subject or a request for no questions.',
     'Never set a scene, introduce a plot, invent a shared past, propose a quest or narrate actions. No stage directions, labels, generic praise or assistant preamble. Do not claim to see or hear the person.',
-    ['Stay on their exact point. No tangents.',
-     'Stay close to their subject. A nearby association is fine if it helps them say more.',
-     'You can pivot once to a surprising everyday connection. Tie it directly to their words.'][range-1],
+    rangeDirection(range),
+    ...(tone?[toneDirection(tone)]:[]),
     'One turn, at most one question. Finish within '+words+' words.'
   ].join(' ')
 }
