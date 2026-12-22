@@ -1,7 +1,9 @@
 import {wigs} from '../playtest/green-wear-hair.js?v=2'
 import {scripts,programmeOrder} from './cinema.mjs?v=cr3'
 import {btn,line,esc,guest,programme,renderBoard,renderFile} from './ui.js?v=fresh1'
-import {stories} from './scenes.mjs?v=cr2'
+import {stories,rooms} from './scenes.mjs?v=cr2'
+import {exhibits,chosen,beats} from './overture.mjs'
+import {props} from './room-objects.js'
 const games=[
  ['murder','Midnight Murder','Find the killer'],
  ['shoulder','Over Your Shoulder','Catch a lie'],
@@ -13,7 +15,7 @@ const games=[
 ]
 const instructions={
  film:'Pick a scene and press Action. Read the big line and act out the italics. At a choice, tap your move. Back lets the director try another ending.',
- murder:'Tap your object to seal your alibi. The culprit must pick a false claim. Two players claim the same object. Open the witness letter, question the pair and vote. A tie lets the culprit escape. Hmmm signals suspicion to the room without casting a vote.',
+ murder:'In the opening, tap an object to keep it or drag it around. The host starts the show. Listen for the chorus. After the lights come back, tap your claim to seal your alibi. The culprit must pick a false claim. Two players claim the same object. Open the witness letter, question the pair and vote. A tie lets the culprit escape. Hmmm signals suspicion to the room without casting a vote.',
  shoulder:'Choose a gift. When the agents return, mime it. Check the other player’s mime against your agent’s claim. Tap your agent to switch shoulders. Correct guess +2. Clear mime +1.',
  mystery:'Tell a truth, take a dare or pass. Each turn clears a suspect. Vote for the one left.',
  jam:'Enable the mix to hear effects. Trade controls, then let the AI take over. Your mic sends plain audio. Use headphones to monitor yourself.',
@@ -49,7 +51,40 @@ const marks={
  verdict:'<path d="M20 13 36 29 47 18 31 2ZM16 16 33 33 36 29 20 13ZM31 3 47 19 50 16 34 0ZM6 50 27 27 31 31 10 54ZM24 54H55L58 60H21Z"/>'
 }
 export function prop(name){
+ const key=Object.keys(exhibits).find(key=>exhibits[key][0]===name)
+ if(!marks[name]&&key)return props[key].art.replace('<svg ','<svg class="stageProp" ')
  return '<svg class="stageProp" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(marks[name]||marks.midnight)+'</svg>'
+}
+// The spoken words also appear on muted screens. Only show one instruction
+// at a time. The host starts the show even if guests are still exploring.
+function opening(s,stage,host){
+ const {scare,start,skin}=s.intro
+ const mine=chosen(s,s.me)
+ const without=s.players.filter(q=>!chosen(s,q.id))
+ const count=s.players.length-without.length
+ const collection=stage?'':mine?'<div class="held">'+props[mine].art+'<span>You have the <b>'+exhibits[mine][0]+'</b>.</span></div>':''
+ const take=stage?'':line(btn(mine?'Switch object':'Choose from list','inventory','btn bordered'))
+ const picking=collection+take
+ if(s.phase==='lobby'){
+   return (mine?title('You’re ready.'):title('Take an object.')+sub('Tap to keep one for your alibi. Drag to move it or try it on an AI.'))+
+     picking+(host?line(btn('Start the show','start')):sub('Waiting for the host to start.'))+
+     '<p class="micro">Includes a scream and flickering stage lights.</p>'+
+     (host?btn('Change room · '+rooms[skin][0],'roomSets','link'):'')
+ }
+ if(scare!==null){
+   const dt=s.now-scare
+   if(dt<beats.cry)return title('Hmmmmmm…')+sub('The room hums in a lower key.')
+   if(dt<beats.reveal)return title('A scream!')+sub('The lights go out.')
+   return title(rooms[skin][0])+sub(rooms[skin][1])
+ }
+ const t=s.now-start
+ if(t<beats.melody)return title('Welcome to Sherlock Hmmms.')+collection
+ if(t<beats.request)return title('Sherlock Hmmmmmms…')+collection
+ const still=without.filter(p=>!p.bot).map(p=>p.name)
+ return (s.phase==='welcome'?sub('If you have not already selected an object from the room, please do so at this time.'):
+   title(mine||stage?'Waiting for objects':'Choose an object.'))+
+   picking+(s.phase==='objects'&&still.length?sub('Still choosing · '+still.join(', ')):'')+
+   (host&&s.phase==='objects'&&count<s.players.length?btn('Assign remaining objects','fillObjects','link'):'')
 }
 function murder(s,stage,host){
  const t=s.show,m=stage?null:t.mine
@@ -57,12 +92,15 @@ function murder(s,stage,host){
  if(t.finished){
    return tag(t.caught?'Caught':t.accused?'Wrong guest':'Tie · culprit escapes')+
     title(t.killer+' did it.')+(story?sub(t.caught?story.caught:story.escaped):'')+t.votes.map(q=>'<div class="player"><span>'+esc(q.name)+'</span>→ '+esc(q.vote)+'</div>').join('')+
-    (host?line(btn('Deal again','cut'),btn('Lobby','reset','btn bordered')):'')
+    (host?s.intro?line(btn('New show','cut')):line(btn('Deal again','cut'),btn('Lobby','reset','btn bordered')):'')
  }
  if(s.phase==='alibi'){
    if(!m)return title('Seal your alibis')+sub(t.scene)
    const role=tag('Private · '+(m.killer?guilty:clear))
    if(m.submitted)return role+title('Alibi sealed.')+sub('Waiting for the others…')
+   if(s.intro)return sub(t.scene)+role+title(m.killer?'Cover your tracks.':'What did you hold?')+
+     sub(m.killer?'Claim someone else’s object. Pick a convincing detail.':'Tell the room how you got it. Tap below to seal your claim.')+
+     choices(m.choices.map(q=>'I had the '+q+'.'))+(m.killer?pass():'')
    return role+title(m.killer?'Pick a false claim.':'Claim your object.')+sub(t.scene)+
      tag('Tap to seal your alibi')+choices(m.choices.map(q=>'I had the '+q+'.'))+(m.killer?pass():'')
  }
@@ -123,6 +161,7 @@ export function board(s,stage){
  const host=!stage&&s.host===s.me,t=s.show
  if(t?.ants)return ''
  if(s.paused)return title('Paused')+sub('Call still live.')+(host?btn('Resume','pause'):'')
+ if(s.intro&&!t)return opening(s,stage,host)
  if(t?.film){
    const shot=(host?shotPicker(s):'')+(stage?'':hairPicker(s))
    const cast=t.roles.map((role,i)=>'<div class="player"><span>'+esc(role.name)+'</span><b>'+esc(role.id===s.me?'You':guest(s,role.id).name)+'</b></div>').join('')
@@ -156,7 +195,7 @@ export function board(s,stage){
     (s.format==='murder'&&s.players.length<3?sub('AI fills empty seats.'):'')+
     s.players.filter(q=>q.bot).map(q=>'<div class="player"><span>'+esc(q.name)+'</span>'+btn('Remove','remove','warning',q.id)+'</div>').join('')
  }
- if(t?.murder)return (host&&s.props?btn('Scene · '+(t.story?.title||'Change set')+' ↗','roomSets','link'):t.story?tag(t.story.title):'')+murder(s,stage,host)
+ if(t?.murder)return (host&&s.props&&!s.intro?btn('Scene · '+(t.story?.title||'Change set')+' ↗','roomSets','link'):t.story?tag(t.story.title):'')+murder(s,stage,host)
  if(t?.shoulder)return shoulder(s,stage,host)
  if(t?.jam&&!t.finished)return tag(t.progression)+title(t.title)+sub(t.line)+next(host,s.phase==='duet'?'Finish':'Next')
  if(t?.music&&!t.finished){
@@ -195,7 +234,7 @@ export function board(s,stage){
 }
 export function file(s,stage){
  const t=s.show
- if(!t&&s.phase==='lobby')return ''
+ if(!t&&(s.phase==='lobby'||s.intro))return ''
  if(t?.ants||t?.film||t?.murder)return ''
  if(t?.shoulder)return files('Scores',s.players.map(q=>'<div class="player">'+esc(q.name)+' + '+esc(t.partners.find(p=>p.id===q.id)?.name)+'<b>'+q.score+'</b></div>').join(''))
  if(t?.jam)return files('Channels',renderFile(s,stage))

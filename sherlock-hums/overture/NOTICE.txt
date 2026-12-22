@@ -1,0 +1,26 @@
+Sherlock Hmmms opening audio
+
+The two host lines, welcome.mp3 and select.mp3, are synthetic speech
+rendered locally with the public-domain LJSpeech medium voice. The title
+uses the pronunciation “Sherlock Hums.” See ../../graphogram/speech/voice/NOTICE.txt
+for the model, training data and dictionary credits.
+
+The following sound recordings are dedicated to the public domain under
+CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/). They were
+excerpted, crossfaded, filtered, levelled and encoded for these cues.
+
+fall.mp3
+DanJFilms, Woman Screaming
+https://freesound.org/people/DanJFilms/sounds/845164/
+
+vault.mp3
+marc3122, Male Screams [1]
+https://freesound.org/people/marc3122/sounds/556976/
+
+glass.mp3
+AderuMoro, Horror shrieks woman
+https://freesound.org/people/AderuMoro/sounds/320740/
+https://www.youtube.com/user/AderuMoro
+
+The three six-part openings, their dissonant answers and the closing
+strikes are original scores synthesized during playback by Web Audio.

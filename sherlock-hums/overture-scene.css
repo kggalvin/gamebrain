@@ -1,0 +1,12 @@
+/* Set, actors, tabletop, reveal, props, blackout. No layer takes input. */
+#tiles :is(.houseTrim,.houseTableau,.houseBlackout){
+ position:absolute;inset:0;pointer-events:none;user-select:none
+}
+#tiles :is(.houseTrim,.houseTableau)>svg{display:block;width:100%;height:100%}
+#tiles .houseTrim{z-index:1}
+#tiles .houseTableau{z-index:7}
+#tiles .houseTableau[hidden]{display:none}
+#tiles .houseBlackout{z-index:30;background:#090906;opacity:0}
+@media(prefers-reduced-motion:reduce){
+ #tiles .houseBlackout{display:none}
+}

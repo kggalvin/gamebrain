@@ -1,4 +1,4 @@
-import {create,add,view,change,tick,check,Fault,text} from './engine.mjs?v=fresh1'
+import {create,add,view,change,tick,check,Fault,text} from './engine.mjs?v=intro1'
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ'
 const newCode=()=>[...crypto.getRandomValues(new Uint8Array(3))].map(n=>alphabet[n%alphabet.length]).join('')
 const reply=(obj,status=200)=>Response.json(obj,{status,headers:{'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}})
@@ -16,7 +16,7 @@ async function run(b,db,ice,runtime){
   if(op==='create'||op==='demo'){
     await db.trim()
     for(let retry=0;retry<4;retry++){
-      const code=newCode(),{r,p}=create(code,b.name,op==='demo',now,b.format,b.ink===true)
+      const code=newCode(),{r,p}=create(code,b.name,op==='demo',now,b.format,b.ink===true,b.overture===true)
       if(await db.put(code,r,null))return {state:visible(r,p,now),token:p.token,ice:iceConfig(ice)}
     }
     throw new Fault('Too many new rooms. Try again.',503)

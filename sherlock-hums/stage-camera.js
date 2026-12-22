@@ -1,6 +1,7 @@
 // Reuse the local Graphogram segmenter. Only its portrait + matte track
 // goes to WebRTC. Keep the video element playing for voice and jam audio.
 import {Portraits,portraitFeed} from '../graphogram/portrait-feed.js?v=995bac9b348a'
+import {frameAtTable,tableStyle} from './table-framing.mjs'
 export {portraitFeed}
 export class StageCameras extends Portraits {
  constructor(){
@@ -33,6 +34,21 @@ export class StageCameras extends Portraits {
      const badge=seat.el.querySelector('.matteStatus')
      if(badge)badge.textContent=state==='fallback'?'Fixed crop':state==='loading'?'Masking…':''
    }
+   if(state==='active'&&seat.el.closest('#studio[data-format=murder] .parlour:not([data-set])')){
+     if(seat.fitTime)this.clearFit(seat)
+     if(!seat.sampleAt||seat.lastFrame-seat.sampleAt>120){
+       seat.sampleAt=seat.lastFrame
+       const crop=frameAtTable(job.output,seat.tableCrop)
+       if(crop&&crop!==seat.tableCrop){
+         seat.tableCrop=crop
+         Object.assign(seat.canvas.style,tableStyle(crop,seat.el.classList.contains('self')))
+         seat.head=crop.head
+         seat.adjust?.()
+       }
+     }
+     return state
+   }
+   if(seat.tableCrop)this.clearFit(seat)
    // A plain news desk needs no face fitting until someone chooses a wig.
    if(seat.el.closest('.movie[data-set=news]')&&!seat.el.dataset.hair){
      if(seat.fitTime)this.clearFit(seat)
@@ -65,7 +81,7 @@ export class StageCameras extends Portraits {
    return state
  }
  clearFit(seat){
-   seat.fitTime=0;seat.head=null
+   seat.fitTime=0;seat.head=null;seat.tableCrop=null;seat.sampleAt=0
    for(const k of ['clip-path','transform','transform-origin'])seat.canvas.style.removeProperty(k)
    seat.adjust?.()
  }
@@ -83,6 +99,7 @@ export class StageCameras extends Portraits {
          this.measuring=null
          if(!data||!job||this.links.get(job.id)!==job||job.track!==this.measureTrack)return
          if(data.failed)return this.stopFit(true)
+         if(job.tableCrop)return
          const t=performance.now(),old=t-job.fitTime<700?job.head:null
          if(old?.mid)for(const k of ['x','y','width','mid','roll'])data[k]=old[k]*.38+data[k]*.62
          job.fitTime=t;job.head=data

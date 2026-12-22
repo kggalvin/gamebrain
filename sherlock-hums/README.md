@@ -6,7 +6,11 @@
 
 **Quick start** — In Wireframe, choose **Play solo**, or **Host a show** for up to eight participants including AI players. Original hosts can seat six. Share the three-letter code with friends. Both editions accept older eight-character links. Lock the lobby after everyone arrives. Keep the host tab open and awake. Leaving or reloading it ends the room.
 
-**Cast and games** — Use **+ AI** in the lobby or choose a player under **Invite + → Invite an AI**. Adding an AI during play deals a fresh round. Choose another title from Game Deck and send that title’s invitation. Each room stays with its original game.
+**Cast and games** — Use **+ AI** in the lobby or choose a player under **Invite + → Invite an AI**. Finish inviting people before the host starts the show. Choose another title from Game Deck and send that title’s invitation. Each room stays with its original game.
+
+**[Sherlock Hmmms on Game Deck](https://kggalvin.github.io/gamebrain/playtest/sherlock-hmmms.html)** — Tap a prop or **Choose from list**. Each guest can keep one object. The host can press **Start the show** while people are still choosing. The welcome, choir and spoken invitation play on the host’s clock. AI guests take free objects. The room waits for everyone, with **Assign remaining objects** available to the host. A second chorus, a scream and flickering lights precede the reveal. The game then deals the private roles. Innocent guests keep their own object as evidence. The killer has to claim another guest’s object.
+
+Use **Change room** before the show to try the Music Room, Dressing Room or Opera House. Each has its own objects, music, scream and illustrated victim. Changing rooms clears the props. **New show** after the verdict chooses a different opening. Older scenes start directly with the case. The stage stays evenly lit with reduced motion enabled or stage lights disabled. The [opening recordings](overture/NOTICE.txt) and locally synthesized choir need no AI pairing.
 
 **Midnight Murder** — One player is the killer. Tap your object to seal your alibi. The killer chooses a false claim. Open the witness letter, question the two guests who claim the same object, then vote. Tap **Hmmm** during the alibi or vote to signal suspicion. The room hears a short chord and sees who started it. Muted players still get the caption. Humming neither seals a claim nor casts a vote. The killer escapes on a tie. Missing seats are filled automatically for small groups. In solo play, a scripted AI slips up in the first case. Deal again to play the killer yourself. Later deals are random. The host tab stores the full deal. Guests see their own card, and the TV view omits private cards. Play with a trusted host.
 
@@ -16,7 +20,7 @@
 
 ## The parlour
 
-The host can open **Scene** below the stage and choose Music room, Dressing room, Opera house, Observatory, Glasshouse or Dead letter office. Changing the set keeps the deal. **Auto** follows the game and round. Each room has a hat, pipe, magnifying glass and knife, plus two objects specific to the set.
+In older rooms the host can open **Scene** below the stage to change the set during play. **Auto** follows the game and round.
 
 Click a prop to wear or return it. Drag it onto an AI or place it in the set. Keyboard controls use arrows to move and Escape to return. Hosts can reset the props under **Agent**. At the vote open the envelope on the table. Camera placement estimates the head from the mask, so an arm above the head can move a hat.
 

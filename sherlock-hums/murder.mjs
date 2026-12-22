@@ -1,3 +1,4 @@
+import {chosen,exhibits} from './overture.mjs'
 import {startTrail,carry,walk,trailView} from './colony.mjs?v=fresh1'
 export {startTrail,carry}
 import {rooms,roomIndex,stories} from './scenes.mjs?v=307e5605548a'
@@ -11,7 +12,8 @@ const props=[
 const roll=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n
 const pick=a=>a[roll(a.length)]
 const seats=r=>r.players.filter(p=>!p.gone)
-const label=(prop,detail)=>props[prop][detail+1]+' '+props[prop][0]
+const evidence=prop=>typeof prop==='string'?exhibits[prop]:props[prop]
+const label=(prop,detail)=>evidence(prop)[detail+1]+' '+evidence(prop)[0]
 function enter(r,phase,now){
   r.phase=phase;r.since=now;r.current='murder-'+r.round+'-'+phase
   r.focus=null;r.chant=null;r.wash=phase==='verdict'?'coral':'amber'
@@ -25,7 +27,7 @@ export function begin(r,now){
   const deck=props.map((_,i)=>i),cards={}
   for(const p of players){
     p.score=0;p.vote=null;p.advice=''
-    if(p!==killer)cards[p.id]={prop:deck.splice(roll(deck.length),1)[0],detail:roll(2)}
+    if(p!==killer)cards[p.id]={prop:r.intro?chosen(r,p.id):deck.splice(roll(deck.length),1)[0],detail:roll(2)}
   }
   const owner=pick(players.filter(p=>p!==killer))
   r.round++;r.paused=false
@@ -122,10 +124,10 @@ export function view(r,p,now){
   const path=trailView(r,p,now)
   if(path){result.trail=path.trail;result.mine.box=path.box}
   if(!first){
-    result.clue={prop:props[clue.prop][0],detail:props[clue.prop][clue.detail+1]}
+    result.clue={prop:evidence(clue.prop)[0],detail:evidence(clue.prop)[clue.detail+1]}
     result.claims=players.map(q=>{
       const c=t.claims[q.id]
-      return {name:q.name,prop:props[c.prop][0],label:label(c.prop,c.detail)}
+      return {name:q.name,prop:evidence(c.prop)[0],label:label(c.prop,c.detail)}
     })
   }
   if(t.finished){

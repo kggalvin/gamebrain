@@ -275,3 +275,13 @@ video:not([hidden])~.shoulderSpot .automaton{filter:drop-shadow(0 0 .8px #fffbe8
  .in #studio>.bar{padding:.65rem 0}
  #studio[data-format=shoulder] #tiles .tile{aspect-ratio:1.08}
 }
+/* Keep the evidence at the edge of the table after the reveal. */
+#tiles.overture .letter{top:87%;left:91%;width:12%}
+#tiles.overture .object[aria-pressed=true] svg{filter:drop-shadow(0 0 2px #fff)}
+#director .held{display:flex;gap:.8em;align-items:center;border-block:1px solid var(--line);padding:.6em 0;margin:.7em 0}
+#director .held svg{width:3em;height:2.5em}
+#sheet .inventory{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem}
+#sheet .inventory button{display:grid;grid-template-columns:35px minmax(0,1fr);gap:.6rem;align-items:center;border:1px solid var(--line);padding:.55rem;text-align:left;min-height:60px}
+#sheet .inventory button:enabled:hover,#sheet .inventory button[aria-pressed=true]{background:#ddd9ce}
+#sheet .inventory svg{width:100%;height:38px}
+#sheet .inventory small{display:block;color:var(--soft);overflow-wrap:anywhere}

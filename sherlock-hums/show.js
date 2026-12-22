@@ -1,12 +1,15 @@
+import {OvertureAudio} from './overture-audio.js'
+import {skins,exhibits,chosen} from './overture.mjs'
+import {props} from './room-objects.js'
 import {AntVoices} from './earshot.mjs?v=e1652c58446c'
 import {inNest,nestIndex} from './colony.mjs?v=fresh1'
 import {rooms,roomIndex} from './scenes.mjs?v=cr2'
 import {FilmStage,foley} from './cinema-stage.js?v=cr3'
-import {StageCameras,portraitFeed} from './stage-camera.js?v=cr2'
-import {Parlour} from './parlour.js?v=cr2'
-import * as bill from './playbill.js?v=suspicion1'
-import {publicMurder} from './murder.mjs?v=fresh1'
-import {call,disconnect} from './transport.js?v=fresh1'
+import {StageCameras,portraitFeed} from './stage-camera.js?v=table1'
+import {Parlour} from './parlour.js?v=intro1'
+import * as bill from './playbill.js?v=intro1'
+import {publicMurder} from './murder.mjs?v=intro1'
+import {call,disconnect} from './transport.js?v=intro1'
 import {ask,configured} from '../playtest/ai.js'
 import {produceCues,continueCues,cueShift} from './show-cues.mjs?v=fresh1'
 import {Voices} from './voices.js?v=fresh1'
@@ -30,6 +33,8 @@ if(nestHome){
   $('showname').innerHTML='<span>The Queen Is Dead</span>'
   document.querySelector('.genre').textContent='A murder in the ant colony'
 }
+const openingEnabled=chooser==='murder'&&wire&&!nestHome
+const overture=new OvertureAudio()
 const filmHome=chooser==='film'
 if(filmHome){
  document.body.classList.add('filmHome')
@@ -121,6 +126,7 @@ window.speechSynthesis?.addEventListener?.('voiceschanged',updateVoiceMenu)
 function setVoices(on){
  speak=on
  voices.enable(speaking())
+ if(s?.intro)overture.update(s,choir,speaking())
  const button=$('voices')
  button.textContent=speaking()?'Voices on':'Voices off'
  button.setAttribute('aria-pressed',String(speaking()))
@@ -163,7 +169,7 @@ function announce(prev){
    }
    return
  }
- if(farm||s.paused||s.show?.jam)return
+ if(farm||s.paused||s.show?.jam||s.intro&&(!s.show||s.phase==='alibi'))return
  if(shift&&admin()&&s.format==='show'&&!configured()&&s.players.some(q=>q.bot)){
    $('voiceCaptions').textContent='Stand-ins are silent. Pair a model in Game Deck for live replies.'
  }
@@ -196,7 +202,7 @@ async function connect(op,name,code){
   if(op==='resume')$('unlock').hidden=false
   else { setVoices(speak);await choir.unlock() }
   await artReady
-  const result=await call(op==='resume'?{...saved(),op}:{op,name,code,format:chooser,ink:wire})
+  const result=await call(op==='resume'?{...saved(),op}:{op,name,code,format:chooser,ink:wire,overture:openingEnabled})
   const {state,token,ice}=result
   identity={code:state.code,token:token||saved().token,host:state.host===state.me}
   stash(state.demo?null:identity);history.replaceState(null,'',location.pathname+location.search);close()
@@ -208,7 +214,7 @@ async function connect(op,name,code){
   update(result);schedule(100);
   if(nestHome&&['demo','create'].includes(op))await command('setRoom',{setting:nestIndex})
   if(filmHome&&op==='demo')await command('cut',{action:'select',scene:+$('firstScene').value})
-  if(!farm&&!s.show?.murder)choir.sting('join')
+  if(!farm&&!s.show?.murder&&!s.intro)choir.sting('join')
  }catch(err){if(op==='resume'&&[401,404].includes(err.status))stash(null);toast(err.message)}finally{joining=false;if(submit){submit.disabled=false;submit.textContent=caption}}
 }
 function sendSignals(to,data){
@@ -249,7 +255,10 @@ function command(op,b={}){
       // Ant turns change relative speed abruptly. Refresh the predicted
       // path quickly enough to turn on the crossing cue and stay in range.
       const walking=antVoices&&s?.show?.trail&&!s.paused&&!s.show.finished
-      schedule(walking?200:riding?270:s?.players.some(q=>q.id!==s.me&&!q.bot&&!peers.has(q.id))?370:780)
+      // The short opening shares a single host timeline. Audio and light
+      // envelopes run locally between snapshots.
+      const opening=s?.intro&&!s.paused&&(s.phase==='welcome'||s.phase==='scream')
+      schedule(opening?180:walking?200:riding?270:s?.players.some(q=>q.id!==s.me&&!q.bot&&!peers.has(q.id))?370:780)
     }
   }
  }
@@ -281,6 +290,7 @@ function syncJam(){
  })
 }
 function exit(reason=''){
+ overture.close()
  stopAntVoices()
  disconnect();networkInfo=null
  cameras?.close();cameras=null;filmStage?.close();filmStage=null;parlour?.close();parlour=null
@@ -515,6 +525,16 @@ function syncSeats(){
  partners.set(s,screens,grid)
  jam?.render()
 }
+function inventory(){
+ const {skin}=s.intro
+ const cards=skins[skin].map(key=>{
+   const q=guest(s,s.props[key].wearer),mine=q?.id===s.me
+   const label=q?mine?'Return':q.name:'Take'
+   return '<button data-do="takeObject" data-val="'+key+'" aria-pressed="'+mine+'" '+
+      (q&&!mine?'disabled':'')+'>'+props[key].art+'<span>'+exhibits[key][0]+'<small>'+esc(label)+'</small></span></button>'
+ })
+ modal('inventory','Choose one object','<div class="inventory">'+cards.join('')+'</div>')
+}
 function witness(){
  const clue=s.show?.clue
  if(clue)modal('witness','Witness letter',bill.prop(clue.prop)+'<p>Only one '+esc(clue.prop)+'. It was '+esc(clue.detail)+'.</p>'+btn('Close','close','btn primary'))
@@ -565,12 +585,16 @@ function update({state,messages}){
    $('phase').textContent=s.phase==='lobby'?'Lobby':s.show?.shoulder?'Round '+s.show.bar+' / '+s.show.limit:''
    $('speaker').textContent=companion?.name||who.split(' ')[0]
    if(s.format==='murder'){
-     $('speaker').textContent=({lobby:'Cast',alibi:'1 · Alibi',accuse:'2 · Vote',verdict:'3 · Verdict'})[s.phase]
+     $('speaker').textContent=({lobby:'Cast',welcome:'Overture',objects:'Objects',scream:'Midnight',alibi:'1 · Alibi',accuse:'2 · Vote',verdict:'3 · Verdict'})[s.phase]
      if(shift||prev?.format!==s.format)document.querySelector('.agentFace').innerHTML=bill.prop(s.show?.finished?'verdict':s.show?.clue?.prop)
    }
  }
  if(s.format==='film')$('speaker').textContent=s.phase==='rolling'?s.show.title:s.phase==='wrapped'?'Credits':'Cast'
  $('tick').textContent=s.paused?'Paused':s.phase==='lobby'?s.players.length+' / '+(s.capacity||6):s.phase==='reveal'||s.show?.finished?'Final':(s.show?.shoulder||s.show?.jam)?Math.max(0,s.show.duration-s.elapsed)+'s':String(Math.floor(s.elapsed/60)).padStart(2,'0')+':'+String(s.elapsed%60).padStart(2,'0')
+ if(s.intro&&!s.show&&!s.paused){
+   $('caseTitle').textContent=rooms[s.intro.skin][0]
+   $('tick').textContent=s.phase==='scream'?'':s.players.filter(p=>chosen(s,p.id)).length+' / '+s.players.length+' ready'
+ }
  $('director').setAttribute('data-phase',s.phase)
  suspicion()
  const previousPick=$('standin')?.value
@@ -583,9 +607,14 @@ function update({state,messages}){
  const extra=wire||s.format==='murder'||s.format==='film'?bill.file(s,stage):renderFile(s,stage)
  assign($('casebook'),extra)
  $('casebook').parentElement.hidden=!extra
- const sceneButton=admin()&&!farm&&!piece&&s.props&&!s.show?.murder&&s.format!=='film'?btn('Scene · '+rooms[roomIndex(s)][0],'roomSets','link')+'　':''
+ const sceneButton=admin()&&!s.intro&&!farm&&!piece&&s.props&&!s.show?.murder&&s.format!=='film'?btn('Scene · '+rooms[roomIndex(s)][0],'roomSets','link')+'　':''
  assign($('lower'),farm?'':wire?sceneButton+btn('Rules','rules','link')+' · '+btn('TV ↗','tv','link'):btn('Rules','rules','link')+' · '+btn('Open TV screen ↗','tv','link')+' · '+btn('Hear the agents','hum','link'))
  syncJam();syncSeats();tools();advice();announce(prev)
+ overture.update(s,choir,speaking())
+ if(mode==='inventory'){
+   if(!s.intro||s.intro.scare!==null||s.paused)close()
+   else if(prev?.setting!==s.setting||skins[s.intro.skin].some(key=>prev?.props?.[key].rev!==s.props[key].rev))inventory()
+ }
  for(const m of messages||[]){
    cursor=Math.max(cursor,m.id)
    if(guest(s,m.from))mesh?.signal(m.from,m.data)
@@ -614,7 +643,7 @@ function update({state,messages}){
   if(s.phase==='reveal'||s.phase==='encore')choir.sting('verdict')
  }else if(!farm&&prev&&s.players.length>prev.players.length)choir.sting('join')
  if(shift||s.paused)stopScore()
- if(shift&&!s.paused&&s.show?.murder)choir.sting(s.phase)
+ if(shift&&!s.paused&&s.show?.murder&&!(s.intro&&s.phase==='alibi'))choir.sting(s.phase)
 
  if(shift&&s.show?.musicCue&&!s.show.finished)scoreClock=setTimeout(()=>playScore(s.show),Math.max(0,s.at+960-s.now))
  if(s.note&&s.note.at!==oldNote){oldNote=s.note.at;if(s.note.by!==s.me)choir.sing(s.note.pitch)}
@@ -726,7 +755,7 @@ function desk(){
  '<h4>'+esc(guest(s,s.host)?.name)+' hosts</h4>'+
  (host?(s.demo?'':toggle('Close the guest list','lock',s.config.lock))+toggle('Spotlight and lower other voices','director',s.config.director)+toggle('Stage light colours','lights',s.config.lights)+(!s.show?toggle('Allow second twists','autoTwist',s.config.autoTwist):''):'')+
  toggle('Hear other players here','listen',roomAudio)+voiceToggle()+
- (host&&active?line(btn(s.paused?'Resume':'Pause','pause'),s.paused?'':s.show?btn('Next act','cut','link'):s.phase==='vote'?btn('Close vote','reveal','link'):btn('Skip turn','skip','link')):'')+
+ (host&&active?line(btn(s.paused?'Resume':'Pause','pause'),s.paused||s.intro&&!s.show?'':s.show?btn('Next act','cut','link'):s.phase==='vote'?btn('Close vote','reveal','link'):btn('Skip turn','skip','link')):'')+
  '<hr>'+s.players.map(q=>'<div class="player"><span>'+esc(q.name)+'</span><small>'+esc(q.bot?'Stand-in · '+q.style:q.id===s.me?'You':!q.online?'Away':peers.get(q.id)||'Joining')+'</small>'+(host&&q.id!==s.me?btn('Remove','remove','warning',q.id):'')+'</div>').join('')+
  line(btn('Open TV screen ↗','tv','link'),host&&s.phase!=='lobby'?btn('End round','end','warning'):'')+
  '<p class="micro">Keep this tab open for TV.</p>')
@@ -814,7 +843,7 @@ document.addEventListener('click',async e=>{
  }
  if(k==='sound'){
    await choir.unlock();choir.mute(choir.enabled)
-   if(choir.enabled)choir.sting('join')
+   if(choir.enabled&&!s?.intro)choir.sting('join')
    setVoices(speak)
    if(jam)refreshAudio()
    soundLabel();return
@@ -899,6 +928,17 @@ document.addEventListener('click',async e=>{
  if(k==='filmMove')return admin()?command('cut',{action:'next',pick:+v}):command('submit',{pick:+v})
  if(k==='film')return command('cut',{action:v})
  if(k==='scene')return command('cut',{action:'select',scene:+v})
+ if(k==='inventory')return inventory()
+ if(k==='takeObject'){
+   if(!s.intro||s.intro.scare!==null)return close()
+   const item=s.props[v]
+   if(await command('prop',{item:v,rev:item.rev,action:item.wearer===s.me?'return':'wear',wearer:s.me}))close()
+   return
+ }
+ if(k==='roomSets'&&s.intro)return modal('rooms','Choose a room',
+   '<h4>With overture</h4>'+skins.map((_,i)=>btn(rooms[i][0],'pickSet','candidate'+(s.setting===i?' selected':''),i)).join('')+
+   '<details><summary>Other scenes · straight to the case</summary>'+rooms.slice(3).map(([name],i)=>btn(name,'pickSet','candidate',i+3)).join('')+'</details>'+
+   line(btn('Surprise me','pickSet','link',-1),btn('Return all objects','resetProps','link')))
  if(k==='roomSets')return modal('rooms','Scene',
    [...rooms.keys()].sort((a,b)=>Number(a<6)-Number(b<6)).map(i=>btn(rooms[i][0],'pickSet','candidate'+(s.setting===i?' selected':''),i)).join('')+
    line(btn('Auto','pickSet','link',-1),btn('Return all props','resetProps','link')))
@@ -927,7 +967,7 @@ document.addEventListener('click',async e=>{
  }
  if(await command(k))close()
 })
-window.addEventListener('pagehide',()=>{stopAntVoices();disconnect();mesh?.close();choir.hush();closeJam();cueRun?.abort();recentCues=[];partners.close();voices.stop()})
+window.addEventListener('pagehide',()=>{overture.close();stopAntVoices();disconnect();mesh?.close();choir.hush();closeJam();cueRun?.abort();recentCues=[];partners.close();voices.stop()})
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 if(stage){
  setVoices(false)
