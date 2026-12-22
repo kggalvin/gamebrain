@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {create,add,change,view,tick} from './engine.mjs'
 import {publicMurder} from './murder.mjs'
+import {board} from './playbill.js'
 import {machines,recording} from './cast-names.js'
 import {machine,discharge} from './mechanical.js'
 
@@ -83,6 +84,37 @@ test('sealed choices, abstentions, ties and a changed cast',()=>{
   move(r,guest,'leave')
   assert.equal(r.phase,'lobby')
   assert.equal(view(r,p,240).show,null)
+})
+
+test('Hmmm signals suspicion to every seat without revealing roles, sealing a claim or casting a vote',()=>{
+  const {r,p}=create('SET','Host',false,100,'murder',true)
+  const guest=add(r,'Other',110)
+  add(r,'Third',115)
+  move(r,p,'start')
+  const invoke={op:'invoke',kind:'suspicion'}
+  change(r,guest,invoke,300)
+  for(const q of r.players){
+    const state=view(r,q,400)
+    assert.deepEqual(state.hum,{kind:'suspicion',at:300,by:guest.id})
+    assert.equal(state.show.mine.submitted,false)
+    const html=board(state)
+    const guilty=state.show.mine.killer
+    assert.match(html,guilty?/Pick a false claim/:/Claim your object/)
+    assert.equal(html.includes('data-do="pass"'),guilty)
+    assert.equal((html.match(/data-do="submit"/g)||[]).length,guilty?2:1)
+    assert.ok(!board(state,true).includes('Private'))
+    move(r,q,'submit',0,500)
+  }
+  assert.equal(r.phase,'accuse')
+  assert.throws(()=>change(r,p,invoke,4799),/chorus/)
+  change(r,p,invoke,4800)
+  for(const q of r.players){
+    const state=view(r,q,4900)
+    assert.equal(state.hum.by,p.id)
+    assert.equal(state.show.mine.submitted,false)
+    assert.match(board(state),/data-do="pass"/)
+    assert.equal(view(r,q,10800).hum,null)
+  }
 })
 
 test('eight seats can move between every Wireframe game without rejoining',()=>{

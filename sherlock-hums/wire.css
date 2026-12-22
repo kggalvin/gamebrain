@@ -137,6 +137,10 @@ h2,h3,#speaker,.choice b{font-family:Display,Impact,sans-serif;font-weight:400;l
 #tiles:is([data-count="7"],[data-count="8"]){grid-template-columns:repeat(4,minmax(0,1fr))}
 #tiles:is([data-count="7"],[data-count="8"]) .tile{aspect-ratio:.84}
 #studio[data-format="murder"] .agents{padding:.75rem 1rem;border-bottom:1px solid}
+#suspicionBar:not([hidden]){display:flex;align-items:center;gap:.8rem;padding:.45rem 1rem;border-bottom:1px solid var(--line)}
+#suspicionBar .btn{min-height:40px;padding:.4rem .85rem}
+#suspicionBar[data-humming] .btn{background:var(--paper);color:var(--ink);opacity:1}
+#humSignal{font-size:.92rem;overflow-wrap:anywhere}
 #studio[data-format="murder"] .agentFace{display:grid;place-items:center}
 #studio[data-format="murder"] .stageProp{height:100%;max-height:48px}
 #studio[data-format="murder"] #tiles .suspect{outline:2px solid;outline-offset:-2px}

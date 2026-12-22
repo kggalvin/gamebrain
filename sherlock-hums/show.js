@@ -4,7 +4,7 @@ import {rooms,roomIndex} from './scenes.mjs?v=cr2'
 import {FilmStage,foley} from './cinema-stage.js?v=cr3'
 import {StageCameras,portraitFeed} from './stage-camera.js?v=cr2'
 import {Parlour} from './parlour.js?v=cr2'
-import * as bill from './playbill.js?v=fresh1'
+import * as bill from './playbill.js?v=suspicion1'
 import {publicMurder} from './murder.mjs?v=fresh1'
 import {call,disconnect} from './transport.js?v=fresh1'
 import {ask,configured} from '../playtest/ai.js'
@@ -320,6 +320,23 @@ function playHum(kind,offset=0){
  decorate()
  release=setTimeout(()=>{chant='silent';$('subtitle').hidden=true;decorate()},Math.max(500,seconds*1000))
 }
+// The same host clock and cooldown apply to the person pressing Hmmm,
+// the other players and a muted TV. Never label anyone as a suspect.
+function suspicion(){
+ const bar=$('suspicionBar')
+ if(!bar)return
+ const busy=s.hum&&s.now-s.hum.at<4500
+ const active=busy&&s.hum.kind==='suspicion'&&!s.paused
+ bar.hidden=!s.show?.murder||s.show.finished||!!stage&&!active
+ if(bar.hidden)return
+ const button=bar.querySelector('button')
+ button.hidden=!!stage
+ button.disabled=!!(busy||s.paused)
+ bar.toggleAttribute('data-humming',!!active)
+ const sender=active&&guest(s,s.hum.by)
+ const caption=active?(sender?.name||'Someone')+' · Hmmmm…':'Signal suspicion'
+ if($('humSignal').textContent!==caption)$('humSignal').textContent=caption
+}
 // The colony is the only scene that replaces the outgoing microphone.
 let antVoices,rangeTimer
 function routeAntMic(){
@@ -555,6 +572,7 @@ function update({state,messages}){
  if(s.format==='film')$('speaker').textContent=s.phase==='rolling'?s.show.title:s.phase==='wrapped'?'Credits':'Cast'
  $('tick').textContent=s.paused?'Paused':s.phase==='lobby'?s.players.length+' / '+(s.capacity||6):s.phase==='reveal'||s.show?.finished?'Final':(s.show?.shoulder||s.show?.jam)?Math.max(0,s.show.duration-s.elapsed)+'s':String(Math.floor(s.elapsed/60)).padStart(2,'0')+':'+String(s.elapsed%60).padStart(2,'0')
  $('director').setAttribute('data-phase',s.phase)
+ suspicion()
  const previousPick=$('standin')?.value
  const old=$('answer'),draft=shift?'':old?.value,editing=old&&old===document.activeElement,start=old?.selectionStart
  if(assign($('director'),wire||s.format==='murder'||s.format==='film'?bill.board(s,stage):renderBoard(s,stage))&&$('answer')&&draft!=null){
@@ -579,8 +597,15 @@ function update({state,messages}){
  if(s.hum&&s.hum.at!==lastHum){
   lastHum=s.hum.at
   clearTimeout(chorusClock)
-  const delta=s.hum.at+950-s.now
-  chorusClock=setTimeout(()=>playHum(s.hum.kind,Math.max(0,-delta)/1000),Math.max(0,delta))
+  // Reactions start immediately. A remote tab joins the same chord in
+  // progress, even if the case changed from alibi to voting in between.
+  if(s.show?.murder&&s.hum.kind==='suspicion'){
+   const age=s.now-s.hum.at
+   if(!s.paused&&age<4500)playHum('suspicion',age/1000)
+  }else{
+   const delta=s.hum.at+950-s.now
+   chorusClock=setTimeout(()=>playHum(s.hum.kind,Math.max(0,-delta)/1000),Math.max(0,delta))
+  }
  }
  else if((shift||s.chant!==prev?.chant)&&s.chant&&!s.paused){
   const delta=s.at+960-s.now
@@ -895,7 +920,11 @@ document.addEventListener('click',async e=>{
  if(k==='submit')return command('submit',{choice:+v})
  if(k==='kick'){if(await command('remove',{id:v}))close();return}
  if(k==='mask'){if(await command(k,{mask:v}))close();return}
- if(k==='invoke'){if(await command(k,{kind:v}))close();return}
+ if(k==='invoke'){
+   if(el.closest('#suspicionBar'))return command(k,{kind:v})
+   if(await command(k,{kind:v}))close()
+   return
+ }
  if(await command(k))close()
 })
 window.addEventListener('pagehide',()=>{stopAntVoices();disconnect();mesh?.close();choir.hush();closeJam();cueRun?.abort();recentCues=[];partners.close();voices.stop()})

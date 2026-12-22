@@ -13,7 +13,7 @@ const games=[
 ]
 const instructions={
  film:'Pick a scene and press Action. Read the big line and act out the italics. At a choice, tap your move. Back lets the director try another ending.',
- murder:'One player committed the crime. Show your alibi or fake one. Two people claim the same prop. Check the witness clue, question them and vote. The culprit escapes on a tie.',
+ murder:'Tap your object to seal your alibi. The culprit must pick a false claim. Two players claim the same object. Open the witness letter, question the pair and vote. A tie lets the culprit escape. Hmmm signals suspicion to the room without casting a vote.',
  shoulder:'Choose a gift. When the agents return, mime it. Check the other player’s mime against your agent’s claim. Tap your agent to switch shoulders. Correct guess +2. Clear mime +1.',
  mystery:'Tell a truth, take a dare or pass. Each turn clears a suspect. Vote for the one left.',
  jam:'Enable the mix to hear effects. Trade controls, then let the AI take over. Your mic sends plain audio. Use headphones to monitor yourself.',
@@ -61,8 +61,10 @@ function murder(s,stage,host){
  }
  if(s.phase==='alibi'){
    if(!m)return title('Seal your alibis')+sub(t.scene)
-   return tag('Private · '+(m.killer?guilty:clear))+title(m.killer?'Fake an alibi.':'Show your alibi.')+sub(t.scene)+
-     (m.submitted?sub('Sealed. Waiting for the others…'):choices(m.choices.map(q=>'I had the '+q+'.'))+pass())
+   const role=tag('Private · '+(m.killer?guilty:clear))
+   if(m.submitted)return role+title('Alibi sealed.')+sub('Waiting for the others…')
+   return role+title(m.killer?'Pick a false claim.':'Claim your object.')+sub(t.scene)+
+     tag('Tap to seal your alibi')+choices(m.choices.map(q=>'I had the '+q+'.'))+(m.killer?pass():'')
  }
  const hint='Only one '+t.clue.prop+'. It was '+t.clue.detail+'.'
  return tag(m?.killer?guilty+' · divert suspicion':'Witness clue')+(s.props&&!stage?btn('Open the witness letter','witness','btn bordered'):title(hint))+
