@@ -107,11 +107,11 @@ Each script has two movable objects. Tap to pick one up, drag to place it in the
 
 ## [Sticky Fingers](https://kggalvin.github.io/gamebrain/playtest/sticky-fingers.html)
 
-Play with up to eight people. **Invite** opens a three-letter room. Keep the host tab open and admit each guest. Until the first guest joins, the other seats mirror your hands. Preview two to eight seats. Camera and mic start off. The camera shares only masked hand regions, which can include nearby details. If hand tracking fails, the camera stops. Each camera tracks one or two hands. With the camera off, drag paper fingers or choose **+ Hand**.
+Start alone with a paper hand and a simulated mirror, or invite one person via a three-letter room code. The host admits the other player. Camera and mic start off. **Camera** sends a white-background cutout. **Person + hands** combines the body silhouette and tracked fingers. **Hands only** keeps live camera texture inside the estimated hand outlines. Mask edges can include nearby details. When the person detector fails, only hand cutouts are used. A failed hand tracker stops the camera. Raise one or two hands per camera. The left player controls 1 and 2. The right player controls 3 and 4. With cameras off, tap **+ Hand** on either side in solo play. The data channel carries up to ten fingertip positions per player, routing choices, plucks and WebRTC signaling. Each browser synthesizes the instrument locally. Play with headphones or use the drawn hands without camera access.
 
-Anyone can change the connections. **Pairs** links matching fingers across the circle. **Reverse** connects thumb to pinky and index to ring. **Split** gives different fingers different partners. **Swap** changes partners where possible. **Custom** lets you choose two numbered hands per color. Empty hands wait. A departure resets numbered connections to automatic.
+Either player can change the connections. **Pairs** matches fingers across the stage. **Reverse** connects thumb to pinky, index to ring and middle to middle. **Split** sends the thumb and index to one partner and the ring and pinky to the other. Middle fingers connect within the same camera. **Swap** trades partners. **Custom** lets you pick a hand pair for each color, including two hands on one camera. A dashed selection waits for an absent hand.
 
-Pluck with keys 1–5. Stretch the distance between fingers to bend pitch. WebRTC carries the cutouts and optional microphone audio. The host distributes positions, plucks and connections. Each browser creates up to 40 voices locally. Timbre and mute stay local. **Leave** releases the devices.
+Drag a fingertip to retune it, stretch the distance between hands, or use keys 1–5. The instruments use the same tuning on both devices. Timbre and mute are local. Use Leave to release devices.
 
 ### [Marionettes](https://kggalvin.github.io/gamebrain/playtest/marionettes.html)
 

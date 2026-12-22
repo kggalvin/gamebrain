@@ -101,10 +101,35 @@ def check_game(page, name, source, mobile):
     cam = page.locator('#cam,#camera').first
     cam.click()
     if name in ('marionettes', 'sticky-fingers'):
-        # These games deliberately publish only a square of masked hands.
+        # Both games send a square masked stream.
         page.wait_for_function("""()=>[...document.querySelectorAll('video')].some(v=>
           v.videoWidth && v.videoWidth===v.videoHeight && v.srcObject.getVideoTracks()[0]!==captures[0])""")
         assert page.eval_on_selector('#wires', 'c=>Math.abs(c.clientWidth/c.clientHeight-c.width/c.height)<.01')
+        if name == 'sticky-fingers':
+            # The test disk has no fingers. The default duet must still show
+            # the masked camera, and hands-only mode must hide it again.
+            assert page.input_value('#mask') == 'person'
+            assert page.locator('#left video').is_visible()
+            assert page.locator('#right canvas').is_visible()
+            preview = """person=>{
+              const v=document.querySelector('#left video')
+              const g=document.createElement('canvas').getContext('2d')
+              g.drawImage(v,0,0,32,32)
+              // The square hand crop centers vertically. On a portrait
+              // source the disk in our fixture is slightly above center.
+              const pixels=g.getImageData(0,0,32,32).data
+              let green=0,white=0
+              for(let i=0;i<pixels.length;i+=4){
+                if(pixels[i]<25&&pixels[i+1]>220&&pixels[i+2]<100)green++
+                if(Math.min(pixels[i],pixels[i+1],pixels[i+2])>245)white++
+              }
+              return person ? green>25&&white>300 : white===1024
+            }"""
+            page.wait_for_function(preview, arg=True)
+            page.select_option('#mask', 'hands')
+            page.wait_for_function(preview, arg=False)
+            page.select_option('#mask', 'person')
+            page.wait_for_function(preview, arg=True)
     else:
         lab = name in ('mafia', 'improv', 'outta-body')
         selector = '#people .cameraCutout' if lab else '#tiles .self .cutout'
