@@ -1,5 +1,5 @@
-import {games, snags, wishes} from './signals.js?v=3'
-import {acceptInvite, currentInvite, leaveTest, playtest, save, mine, download, prefix} from './responses.js?v=4'
+import {games, snags, wishes} from './signals.js?v=parade1'
+import {acceptInvite, currentInvite, leaveTest, playtest, save, mine, download, prefix} from './responses.js?v=parade1'
 import {sendFeedback} from './inbox.js?v=2'
 
 const banner = document.getElementById('testBanner')

@@ -3,6 +3,7 @@ import {studies} from './studies.js'
 const entry = (title, ...mechanics) => ({title, mechanics})
 export const games = {
   ...studies,
+  'singy-songy': entry('Singy Songy','Trigger a sample','Shape a voice','Overdub a loop','Repeat a pattern'),
   'five-mouths': entry('Five Mouths','Paint a species','Shift a boundary','Switch sound patterns'),
   'foley-relay': entry('Foley Relay','Trade sound cues','Improvise a scene','Add a local sound'),
   graph: entry('Graphogram', 'Link two voices', 'Move around a circle', 'Talk to an AI'),

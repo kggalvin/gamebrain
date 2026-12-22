@@ -1,4 +1,4 @@
-import {clean} from './signals.js?v=3'
+import {clean} from './signals.js?v=parade1'
 import {newCode, validCode} from './inbox.js?v=2'
 
 // Increment when a prototype changes so the previous test remains comparable.

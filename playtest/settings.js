@@ -1,6 +1,6 @@
-import {games, summarize} from '../graphogram/games/signals.js?v=3'
-import {loadRows} from '../graphogram/games/responses.js?v=4'
-import {guides} from './guide.js?v=15'
+import {games, summarize} from '../graphogram/games/signals.js?v=parade1'
+import {loadRows} from '../graphogram/games/responses.js?v=parade1'
+import {guides} from './guide.js?v=parade1'
 import {pair, connection, disconnect} from './ai.js?v=3'
 
 const make=(tag,text,cls)=>{

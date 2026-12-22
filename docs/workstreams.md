@@ -1,6 +1,6 @@
 # Game Deck release ledger
 
-[Game Deck](../playtest/index.html) is the lobby. Game Brain is the shared engine. The current release includes 43 games, 12 studies within outta body and a separate [Character Lab](../playtest/character-lab.html). Both Movement prototypes have been retired.
+[Game Deck](../playtest/index.html) is the lobby. Game Brain is the shared engine. The current release includes 46 games, 12 studies within outta body and a separate [Character Lab](../playtest/character-lab.html). Both Movement prototypes have been retired.
 
 **Delivered** means the listed feature, study or decision is available. **Plan delivered** identifies a design that still needs implementation. **Partial** identifies a remaining gap in the requested behavior. Browser checks use simulated media unless stated otherwise.
 

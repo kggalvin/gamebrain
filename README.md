@@ -3,9 +3,9 @@
 Game Brain is the shared engine for rooms, media, AI interactions and playtests. Game Deck is its lobby.
 Choose **Devices** to test a microphone or camera and save the inputs in this browser. If a name is missing, run the corresponding test and allow access. Each game uses the saved device the next time you enable it. A missing device leaves that input off until you choose another or restore Browser default.
 
-[Game Deck](https://kggalvin.github.io/gamebrain/playtest/) has 43 games. Open **outta body** to try another 12 camera experiments. Use a gear for instructions, the technology behind a game, ideas for a next test and results.
+[Game Deck](https://kggalvin.github.io/gamebrain/playtest/) has 46 games. Open **outta body** to try another 12 camera experiments. Use a gear for instructions, the technology behind a game, ideas for a next test and results.
 
-- [24 new games](https://kggalvin.github.io/gamebrain/playtest/?collection=new) test social deduction, asymmetric roles, collective drawing and rhythm. Try the [playtest notes](docs/new-games.md).
+- [27 new games](https://kggalvin.github.io/gamebrain/playtest/?collection=new) test social deduction, asymmetric roles, collective drawing, rhythm and live sound. Try the [playtest notes](docs/new-games.md).
 - [Character Lab](https://kggalvin.github.io/gamebrain/playtest/character-lab.html) lets you write a role, try different tactics, compare ratings and latency, and take the character with you. See the [experiment log](docs/agent-lab.md).
 - [Chat with a character](https://kggalvin.github.io/gamebrain/playtest/graphogram.html?solo&actor=2) in Graphogram. Select one of eight roles. Pair AI in Game Deck first for generated openings. Select **Remember this exchange** for continuity. **Forget** clears the saved turns.
 - [Green Screen](https://kggalvin.github.io/gamebrain/playtest/green-screen.html) puts one to five people on the same stage. Search 90 sets, try 30 accessories, swap places and pass a prop. See [locations](docs/green-places.md), [panoramas](docs/poly-sets.md), [museum scenery](docs/art-sets.md) and [wig designs](docs/hair.md) and [photographed costumes](playtest/green-wear-photos/README.md).
@@ -17,6 +17,7 @@ Choose **Devices** to test a microphone or camera and save the inputs in this br
 - [Charades](https://kggalvin.github.io/gamebrain/playtest/charades.html) accepts your own list of prompts.
 - [Semantic Systems](https://kggalvin.github.io/gamebrain/playtest/semantic.html) turns lines into color, sound and cues. Select **Speak** then **Live cues** for interim captions and local clues. The room sees only finished phrases and tags. A paired reading offers private notes on subtext, stakes and a playable choice. Browser recognition may rely on a speech service.
 - [outta body](https://kggalvin.github.io/gamebrain/playtest/outta-body.html) keeps your camera live when you change exercises within the room. You can also use the manual controls.
+- [Singy Songy](https://kggalvin.github.io/gamebrain/playtest/singy-songy.html) lets up to six players add samples, effects and loops. Choose **Loop Parade** to repeat a pattern and pass it on. See [audio and room notes](playtest/loop-parade/README.md).
 - [Ant Farm](https://kggalvin.github.io/gamebrain/playtest/ant-farm.html) lets you hear people as they pass.
 
 ## Test with people
