@@ -1,9 +1,10 @@
 Sherlock Hmmms opening audio
 
-The two host lines, welcome.mp3 and select.mp3, are synthetic speech
-rendered locally with the public-domain LJSpeech medium voice. The title
-uses the pronunciation “Sherlock Hums.” See ../../graphogram/speech/voice/NOTICE.txt
-for the model, training data and dictionary credits.
+The four narration cues in welcome.mp3, select.mp3, reveal.mp3 and vote.mp3
+use the ElevenLabs stock voice George. The title is pronounced “Sherlock
+Hums.” These recordings were generated once, then trimmed and levelled for
+the show. Each player hears the same files without a speech account.
+https://elevenlabs.io/
 
 The following sound recordings are dedicated to the public domain under
 CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/). They were

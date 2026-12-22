@@ -87,7 +87,7 @@ export class OvertureAudio {
     if(this.clips.has(name))return
     this.clips.set(name,null)
     const clips=this.clips
-    fetch(new URL('./overture/'+name+'.mp3',import.meta.url))
+    fetch(new URL('./overture/'+name+'.mp3?v=george1',import.meta.url))
       .then(r=>{if(!r.ok)throw Error();return r.arrayBuffer()})
       .then(data=>ctx.decodeAudioData(data))
       .then(buffer=>clips.set(name,buffer))
@@ -117,7 +117,7 @@ export class OvertureAudio {
     }
     const {start,scare}=intro
     const cue=(key,clock,delay,clip,piece)=>{
-      const speech=key==='welcome'||key==='select'
+      const speech=clip&&key!=='scream'
       const at=clock+delay
       const serial=intro.skin+'-'+at
       if(this.started.get(key)!==serial||clock==null||speech&&!voicesEnabled)this.stop(key)
@@ -152,5 +152,10 @@ export class OvertureAudio {
     cue('omen',scare,0,null,skin.omen)
     cue('scream',scare,beats.cry,skin.scream)
     cue('bell',scare,beats.reveal)
+    // No private role is spoken. Both phase cues use the room clock and
+    // stop immediately when the next decision arrives.
+    const phase=s.show?.snapshots?s.phase:null
+    cue('reveal',phase==='alibi'?s.at:null,150,'reveal')
+    cue('vote',phase==='accuse'?s.at:null,150,'vote')
   }
 }

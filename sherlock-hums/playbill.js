@@ -22,7 +22,8 @@ const instructions={
  radio:'Conduct four notes. Everyone else copies. A match scores one. A perfect group earns the conductor two.',
  show:'Improvise a line for each act. Vote in the fifth. Six scenes, then awards.'
 }
-export function help(format,nest=false){
+export function help(format,nest=false,snapshots=false){
+ if(snapshots&&!nest)return '<h4>Find the killer</h4><p>Pick one object. After the scream, one guest secretly learns they are the killer.</p><p>Innocent guests share a photo. Each real photo shows the killer’s object beside another object. The killer plants one fake photo of two other objects. The room shuffles the photos.</p><p>Look for the object in every photo but one. Vote for its owner. The guest with the most votes is accused. A tie or a wrong guess lets the killer escape.</p><p>Hmmm signals suspicion without voting.</p>'
  if(format==='ants')return '<p>You walk automatically. Turn around to change direction.</p><p>Switch on Mic. Voices fade as ants move apart. Bots are silent.</p><p>Carry sends a note to the next ant you pass. Chat reaches everyone.</p>'
  if(nest)return '<h4>The Queen Is Dead</h4><p>Switch on Mic to talk. Voices fade in as you approach each other along the tunnel. Turn around just after passing to walk and talk together. Leaving the nest restores room audio.</p><p>Find the poisoner. Every passing ant swaps a hint. Type a note and press Carry to send it privately at your next crossing. Turn around to change who you meet.</p><p>Choose an alibi, compare the props and open the witness clue. Vote together. A tie lets the poisoner escape.</p>'
  const items=games.filter(([k])=>!format||format===k)
@@ -66,7 +67,7 @@ function opening(s,stage,host){
  const take=stage?'':line(btn(mine?'Switch object':'Choose from list','inventory','btn bordered'))
  const picking=collection+take
  if(s.phase==='lobby'){
-   return (mine?title('You’re ready.'):title('Take an object.')+sub('Tap to keep one for your alibi. Drag to move it or try it on an AI.'))+
+   return (mine?title('You’re ready.'):title('Take an object.')+sub('Tap to keep one. After the scream, find the killer.'))+
      picking+(host?line(btn('Start the show','start')):sub('Waiting for the host to start.'))+
      '<p class="micro">Includes a scream and flickering stage lights.</p>'+
      (host?btn('Change room · '+rooms[skin][0],'roomSets','link'):'')
@@ -86,7 +87,52 @@ function opening(s,stage,host){
    picking+(s.phase==='objects'&&still.length?sub('Still choosing · '+still.join(', ')):'')+
    (host&&s.phase==='objects'&&count<s.players.length?btn('Assign remaining objects','fillObjects','link'):'')
 }
+// A photo is two props, always in the same engraving as the lobby.
+const objectName=key=>exhibits[key][0]
+const printObject=(key,marked=false)=>'<span class="impression'+(marked?' traced':'')+'" title="'+esc(objectName(key))+'">'+props[key].art+'</span>'
+function photo(pair,{fake=false,mark}={}){
+ return '<span class="negative'+(fake?' fake':'')+'" role="img" aria-label="'+(fake?'Forged photo. ':'')+esc(pair.map(objectName).join(' and '))+'">'+
+   pair.map(key=>printObject(key,key===mark)).join('')+(fake?'<b>Fake</b>':'')+'</span>'
+}
+export function prints(s){
+ const t=s.show
+ if(!t?.snapshots||!t.photos.length||s.paused)return ''
+ const mark=t.finished?t.objects[s.players.findIndex(p=>p.name===t.killer)]:null
+ return t.photos.map((pair,i)=>photo(pair,{fake:t.finished&&t.fakeIndex===i,mark})).join('')
+}
+function snapshotBoard(s,stage,host){
+ const t=s.show,m=stage?null:t.mine
+ if(t.finished){
+   const key=t.objects[s.players.findIndex(p=>p.name===t.killer)]
+   return title(t.killer+' did it.')+
+     '<div class="trace">'+printObject(key,true)+sub('The '+objectName(key)+' appears in '+t.needed+' of '+t.photos.length+' photos.')+'</div>'+
+     (host?line(btn('New show','cut')):'')+
+     '<details class="tally"><summary>Votes</summary>'+t.votes.map(q=>'<div class="player"><span>'+esc(q.name)+'</span>→ '+esc(q.vote)+'</div>').join('')+'</details>'
+ }
+ const owner=(key,i,forge)=>{
+   const own=s.players[i].id===s.me
+   if(own&&forge)return ''
+   const name=own?'You':s.players[i].name
+   return '<button type="button" class="owner" data-do="'+(forge?'plant':'submit')+'" data-val="'+(forge?key:i)+'" '+
+     (forge?'aria-pressed="false"':!m||m.submitted||own?'disabled':'')+' aria-label="'+esc(name+' · '+objectName(key))+'">'+
+     printObject(key)+'<span>'+esc(name)+'</span></button>'
+ }
+ const tray=forge=>'<div class="owners">'+t.objects.map((key,i)=>owner(key,i,forge)).join('')+'</div>'
+ if(s.phase==='alibi'){
+   if(!m||m.submitted)return title('Developing photos…')
+   if(m.killer){
+     return sub('Frame two guests. Pick their objects.')+tray(true)+
+       '<button type="button" class="btn primary wide" data-do="submit" id="forge" disabled>Plant fake photo</button>'
+   }
+   return sub('One of these belongs to the killer.')+
+     '<button class="sharePrint" type="button" data-do="submit" data-val="0">'+photo(m.choices[0])+'<span>Share photo</span></button>'
+ }
+ if(m?.submitted)return title('Vote sealed.')
+ const clue='One object appears in '+t.needed+' of '+t.photos.length+' photos.'
+ return (m?.killer?sub('Vote for someone else. A tie lets you escape.'):sub(clue+' Vote for its owner.'))+tray(false)
+}
 function murder(s,stage,host){
+ if(s.show.snapshots)return snapshotBoard(s,stage,host)
  const t=s.show,m=stage?null:t.mine
  const story=t.story,[guilty,clear]=story?.roles||['Killer','Innocent']
  if(t.finished){
@@ -98,9 +144,6 @@ function murder(s,stage,host){
    if(!m)return title('Seal your alibis')+sub(t.scene)
    const role=tag('Private · '+(m.killer?guilty:clear))
    if(m.submitted)return role+title('Alibi sealed.')+sub('Waiting for the others…')
-   if(s.intro)return sub(t.scene)+role+title(m.killer?'Cover your tracks.':'What did you hold?')+
-     sub(m.killer?'Claim someone else’s object. Pick a convincing detail.':'Tell the room how you got it. Tap below to seal your claim.')+
-     choices(m.choices.map(q=>'I had the '+q+'.'))+(m.killer?pass():'')
    return role+title(m.killer?'Pick a false claim.':'Claim your object.')+sub(t.scene)+
      tag('Tap to seal your alibi')+choices(m.choices.map(q=>'I had the '+q+'.'))+(m.killer?pass():'')
  }

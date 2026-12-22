@@ -26,7 +26,7 @@ function stage(skin=0){
   }
   // Test scheduling without HTTP. In the browser these buffers decode in the lobby.
   audio.choir=choir
-  for(const name of ['welcome','select','glass','vault','fall']){
+  for(const name of ['welcome','select','reveal','vote','glass','vault','fall']){
     audio.clips.set(name,{name,duration:name==='select'?5.28:2})
   }
   const update=(enabled=true)=>audio.update(s,choir,enabled)
@@ -99,8 +99,26 @@ test('Three skins have distinct melodies, omens and local cries. A late join nev
     assert.equal(late.bells.length,bells.length)
   }
   for(const set of [melodies,omens,cries])assert.equal(set.size,3)
-  for(const name of ['welcome','select',...cries]){
+  for(const name of ['welcome','select','reveal','vote',...cries]){
     const data=readFileSync(new URL('./overture/'+name+'.mp3',import.meta.url))
     assert.ok(data.length>12000&&data.length<100000)
+  }
+})
+
+test('all seats hear the same public narrator, even if the host changes phase mid-line',()=>{
+  for(const mine of [undefined,{killer:true},{killer:false}]){
+    const {s,update,clips,fades}=stage(2)
+    Object.assign(s,{now:35000,at:35000,phase:'alibi',show:{snapshots:true,mine}})
+    update();update()
+    assert.deepEqual(clips,[['reveal',.15,0]])
+    Object.assign(s,{now:35700,at:35500,phase:'accuse'})
+    update();update()
+    assert.ok(fades.includes('overture-reveal'))
+    assert.deepEqual(clips.at(-1),['vote',0,.05])
+    update(false)
+    assert.equal(fades.at(-1),'overture-vote')
+    s.phase='verdict'
+    update()
+    assert.equal(clips.length,2)
   }
 })

@@ -18,11 +18,11 @@ if(new URLSearchParams(location.search).get('game')==='snap'){
 <meta name="theme-color" content="#f6f5ef">
 <link rel="icon" href="./hmmms.svg">
 <title>Sherlock Hmmms · Game Deck</title>
-<link rel="modulepreload" href="./show.js?v=overture1">
+<link rel="modulepreload" href="./show.js?v=photos1">
 <script src="./foyer.js?v=9786456c002a"></script>
 <link rel="stylesheet" href="./studio.css?v=995bac9b348a">
 <link rel="stylesheet" href="./shoulder-art.css?v=995bac9b348a">
-<link rel="stylesheet" href="./wire.css?v=overture1">
+<link rel="stylesheet" href="./wire.css?v=photos1">
 <link rel="modulepreload" href="./wire-art.js?v=f1d4902175fa">
 <link rel="stylesheet" href="./overture-scene.css?v=1">
 <link rel="stylesheet" href="./stage.css?v=307e5605548a">
@@ -63,6 +63,7 @@ if(new URLSearchParams(location.search).get('game')==='snap'){
        <div id="voiceCaptions" role="log" aria-label="Agent captions"></div>
       </div>
     </div>
+    <div id="prints" aria-label="Crime scene photos" role="group" hidden></div>
     <div class="console">
       <div class="tools">
         <button data-do="mic" id="mic"></button>
@@ -94,5 +95,5 @@ if(new URLSearchParams(location.search).get('game')==='snap'){
 <dialog id="sheet"><div class="bar"><h3 id="label"></h3><button id="x" aria-label="Close dialog" data-do="close">×</button></div><div id="inside"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <noscript>Turn on JavaScript to join the show.</noscript>
-<script type="module" src="./show.js?v=overture1"></script>
+<script type="module" src="./show.js?v=photos1"></script>
 </body></html>

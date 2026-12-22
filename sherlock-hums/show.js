@@ -1,4 +1,4 @@
-import {OvertureAudio} from './overture-audio.js'
+import {OvertureAudio} from './overture-audio.js?v=george1'
 import {skins,exhibits,chosen} from './overture.mjs'
 import {props} from './room-objects.js'
 import {AntVoices} from './earshot.mjs?v=e1652c58446c'
@@ -7,9 +7,9 @@ import {rooms,roomIndex} from './scenes.mjs?v=cr2'
 import {FilmStage,foley} from './cinema-stage.js?v=cr3'
 import {StageCameras,portraitFeed} from './stage-camera.js?v=table1'
 import {Parlour} from './parlour.js?v=intro1'
-import * as bill from './playbill.js?v=intro1'
-import {publicMurder} from './murder.mjs?v=intro1'
-import {call,disconnect} from './transport.js?v=intro1'
+import * as bill from './playbill.js?v=photos1'
+import {publicMurder} from './murder.mjs?v=photos1'
+import {call,disconnect} from './transport.js?v=photos1'
 import {ask,configured} from '../playtest/ai.js'
 import {produceCues,continueCues,cueShift} from './show-cues.mjs?v=fresh1'
 import {Voices} from './voices.js?v=fresh1'
@@ -112,6 +112,7 @@ soundLabel()
 const voices=new Voices(on=>choir.duck(on))
 const speaking=()=>speak&&choir.enabled
 const voiceNote=()=>!choir.enabled?'Show audio muted. Unmute it in the header.':!speak?'Captions only.':
+  s?.intro?'George narrates the room. You can mute his voice on this device.':
   voices.available?'Live lines use a device voice.':'Live lines are captioned on this device.'
 function updateVoiceMenu(){
  const menu=$('speakingVoice')
@@ -169,7 +170,7 @@ function announce(prev){
    }
    return
  }
- if(farm||s.paused||s.show?.jam||s.intro&&(!s.show||s.phase==='alibi'))return
+ if(farm||s.paused||s.show?.jam||s.intro)return
  if(shift&&admin()&&s.format==='show'&&!configured()&&s.players.some(q=>q.bot)){
    $('voiceCaptions').textContent='Stand-ins are silent. Pair a model in Game Deck for live replies.'
  }
@@ -344,7 +345,7 @@ function suspicion(){
  button.disabled=!!(busy||s.paused)
  bar.toggleAttribute('data-humming',!!active)
  const sender=active&&guest(s,s.hum.by)
- const caption=active?(sender?.name||'Someone')+' · Hmmmm…':'Signal suspicion'
+ const caption=active?(sender?.name||'Someone')+' · Hmmmm…':s.show.snapshots?'':'Signal suspicion'
  if($('humSignal').textContent!==caption)$('humSignal').textContent=caption
 }
 // The colony is the only scene that replaces the outgoing microphone.
@@ -489,10 +490,11 @@ function syncSeats(){
    a.el.querySelector('.tag').textContent=!q.online?'Away':q.bot?'AI':q.id===s.focus?'On air':''
    const claim=s.show?.claims?.find(c=>c.name===q.name)
    let exhibit=a.el.querySelector('.exhibit')
-   if(claim&&!exhibit){
+   const item=s.show?.snapshots&&s.show.objects[s.players.indexOf(q)]
+   if((claim||item)&&!exhibit){
      exhibit=document.createElement('div');exhibit.className='exhibit';a.el.append(exhibit)
    }
-   if(exhibit)assign(exhibit,claim?bill.prop(claim.prop):'')
+   if(exhibit)assign(exhibit,item?props[item].art:claim?bill.prop(claim.prop):'')
    a.el.classList.toggle('suspect',!!claim&&claim.prop===s.show.clue.prop)
    a.el.classList.toggle('killer',!!s.show?.finished&&q.name===s.show.killer)
   }
@@ -595,6 +597,22 @@ function update({state,messages}){
    $('caseTitle').textContent=rooms[s.intro.skin][0]
    $('tick').textContent=s.phase==='scream'?'':s.players.filter(p=>chosen(s,p.id)).length+' / '+s.players.length+' ready'
  }
+ const shot=s.show?.snapshots
+ $('board').classList.toggle('snapshots',!!shot)
+ const prints=$('prints')
+ if(prints){
+   const html=bill.prints(s)
+   assign(prints,html);prints.hidden=!html
+   prints.style.setProperty('--n',s.show?.photos?.length||1)
+ }
+ if(shot&&!s.paused){
+   const t=s.show,role=stage?null:t.mine
+   $('speaker').textContent=t.finished?(t.caught?'Killer caught':t.accused?'Killer escaped':'Tie · Killer escaped'):
+     s.phase==='alibi'?(role?(role.killer?'You’re the killer':'You’re innocent'):'Evidence'):
+     role?.killer?'You’re the killer':'Who did it?'
+   $('tick').textContent=t.finished||role&&!role.submitted?'':t.submittedCount+' / '+s.players.length
+   $('caseTitle').textContent=rooms[s.intro.skin][0]
+ }
  $('director').setAttribute('data-phase',s.phase)
  suspicion()
  const previousPick=$('standin')?.value
@@ -643,7 +661,7 @@ function update({state,messages}){
   if(s.phase==='reveal'||s.phase==='encore')choir.sting('verdict')
  }else if(!farm&&prev&&s.players.length>prev.players.length)choir.sting('join')
  if(shift||s.paused)stopScore()
- if(shift&&!s.paused&&s.show?.murder&&!(s.intro&&s.phase==='alibi'))choir.sting(s.phase)
+ if(shift&&!s.paused&&s.show?.murder&&(!s.intro||s.phase==='verdict'))choir.sting(s.phase)
 
  if(shift&&s.show?.musicCue&&!s.show.finished)scoreClock=setTimeout(()=>playScore(s.show),Math.max(0,s.at+960-s.now))
  if(s.note&&s.note.at!==oldNote){oldNote=s.note.at;if(s.note.by!==s.me)choir.sing(s.note.pitch)}
@@ -669,7 +687,7 @@ function qrImage(){
 }
 function voiceToggle(picker=false){
  return toggle('Voices on this device','speak',speak)+
-  (picker?'<label class="voiceSetting">Speaking voice<select id="speakingVoice"></select></label>':'')+
+  (picker?'<label class="voiceSetting">'+(s?.intro?'Stand-in preview voice':'Speaking voice')+'<select id="speakingVoice"></select></label>':'')+
   '<p class="voiceHelp">'+voiceNote()+'</p>'
 }
 function aiSample(){
@@ -693,7 +711,7 @@ function inviteAI(){
   (s.phase==='lobby'?'':'<p>Adding a player restarts this game.</p>')+
   '<div class="aiActions"><button class="btn bordered" id="hearAI" data-do="previewAI">Hear</button>'+
   (s.phase==='lobby'?'<button class="btn" id="seatAI" data-do="addAI">Add</button>':'<button class="btn" data-do="restartAI">Add &amp; restart</button>')+'</div>'
- return '<p>Stand-ins use device voices.</p>'+
+ return '<p>Stand-in previews use a device voice.</p>'+
   '<label>Pick an AI stand-in<select id="aiPersona">'+options+'</select></label>'+
   '<div class="sample"><div class="audition" id="aiHead" role="img"></div><div><b id="aiStyle"></b><p id="aiGreeting"></p></div></div>'+
   voiceToggle(true)+
@@ -835,7 +853,7 @@ document.addEventListener('click',async e=>{
  if(k.startsWith('jam'))return
  if(k==='close')return close()
  $('teaser').pause()
- if(k==='rules')return modal('rules','How to play',(wire||s?.format==='murder'?bill.help(chooser,s?(s.show?.story?.set==='nest'||s.phase==='lobby'&&s.setting===nestIndex):nestHome):rules)+btn('Got it','close','btn primary wide'))
+ if(k==='rules')return modal('rules','How to play',(wire||s?.format==='murder'?bill.help(chooser,s?(s.show?.story?.set==='nest'||s.phase==='lobby'&&s.setting===nestIndex):nestHome,openingEnabled&&(!s||!!s.intro)):rules)+btn('Got it','close','btn primary wide'))
  if(k==='voices'){
    if(!choir.enabled)return toast('Unmute show audio in the header first.')
    setVoices(!speak)
@@ -957,6 +975,17 @@ document.addEventListener('click',async e=>{
  if(k==='pick')return command('pick',{kind:v})
  if(k==='done')return command('done',{line:$('answer')?.value})
  if(k==='post')return command('submit',{line:$('answer')?.value})
+ if(k==='plant'){
+   const picks=()=>[...$('director').querySelectorAll('[data-do=plant][aria-pressed=true]')]
+   const on=el.getAttribute('aria-pressed')==='true'
+   if(!on&&picks().length===2)picks()[0].setAttribute('aria-pressed','false')
+   el.setAttribute('aria-pressed',String(!on))
+   const keys=picks().map(item=>item.dataset.val)
+   const choice=s.show.mine.choices.findIndex(pair=>keys.length===2&&keys.every(key=>pair.includes(key)))
+   $('forge').disabled=choice<0
+   $('forge').dataset.val=choice
+   return
+ }
  if(k==='submit')return command('submit',{choice:+v})
  if(k==='kick'){if(await command('remove',{id:v}))close();return}
  if(k==='mask'){if(await command(k,{mask:v}))close();return}
