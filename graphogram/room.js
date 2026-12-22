@@ -294,9 +294,35 @@ const bounded=(q,n,ms)=>{
   q.push(now);return true
 }
 
+// Everyone uses the host control channel, never a private chat route.
+function floorAgent(s,key,from,agent){
+  return s?.floor?.kind==='all'&&typeof key==='string'&&s.floor.key===key&&
+    s.seats.some(q=>q.id===from&&!q.agent)&&s.seats.some(q=>q.id===agent&&q.agent)
+}
+const agentText=(text,max)=>typeof text==='string'&&text.length<=max?clean(text,max):''
+function agentTurn(s,{key,from,agent,text,question,audio}){
+  if(!floorAgent(s,key,from,agent))return null
+  text=agentText(text,520)
+  question=agentText(question,240)
+  if(!text||!question)return null
+  if(audio!==null){
+    // The bundled PeerJS reassembles chunked binary messages as Uint8Array.
+    if(!(audio instanceof Uint8Array||audio instanceof ArrayBuffer)||
+        audio.byteLength<3||audio.byteLength>1000000)return null
+    if(audio instanceof Uint8Array)audio=audio.buffer.slice(audio.byteOffset,audio.byteOffset+audio.byteLength)
+    const [a,b,c]=new Uint8Array(audio,0,3)
+    if(!(a===73&&b===68&&c===51)&&!(a===255&&(b&224)===224))return null
+  }
+  return {from,agent,text,question,audio}
+}
+
 export class Room {
-  constructor({onState=noop,onLocal=noop,onStream=noop,onMessage=noop,onGame=noop,onMeter=noop,onCue=noop,onStatus=noop}={}){
-    Object.assign(this,{onState,onLocal,onStream,onMessage,onGame,onMeter,onCue,onStatus})
+  constructor({onState=noop,onLocal=noop,onStream=noop,onMessage=noop,onGame=noop,onMeter=noop,onCue=noop,onStatus=noop,
+    onAgentQuestion=noop,onAgentTurn=noop}={}){
+    Object.assign(this,{onState,onLocal,onStream,onMessage,onGame,onMeter,onCue,onStatus,onAgentQuestion,onAgentTurn})
+    this.agentPending=[]
+    this.agentRate=[]
+    this.agentSerial=0
     this.links=new Set()
     this.inbox=[];this.outbox=[]
     this.pending=[]
@@ -438,7 +464,7 @@ export class Room {
   }
   _incoming(conn){
     if(this.closed||conn.label!==label||conn.serialization!=='binary'||this.links.size>=12){conn.close();return}
-    const link={conn,last:Date.now(),rate:[],controls:[],meters:[]}
+    const link={conn,last:Date.now(),rate:[],controls:[],meters:[],questions:[]}
     this.links.add(link)
     const lost=()=>this._remove(link)
     conn.on('close',lost);conn.on('error',lost)
@@ -458,6 +484,7 @@ export class Room {
           this._broadcast()
         }else if(m.type==='leave')lost()
         else if(m.type==='cue')this._cue(link.id,m.kind)
+        else if(m.type==='agentQuestion')this._agentQuestion(link.id,m,link.questions)
         else if(m.type==='pong'&&m.t===link.ping)link.delay=Math.min(200,(Date.now()-m.t)/2)
         else if(m.type==='action'){
           if(m.action?.op!=='disconnect')require(bounded(link.controls,48,1000),'Slow down for a moment.')
@@ -489,6 +516,14 @@ export class Room {
     })
     conn.on('data',raw=>{
       if(this.closed||this.conn!==conn)return
+      if(raw?.type==='agentTurn'){
+        if(this.board||!Number.isSafeInteger(raw.serial)||raw.serial<=this.agentSerial)return
+        const turn=agentTurn(this.state,raw)
+        if(!turn)return
+        this.agentSerial=raw.serial
+        this.onAgentTurn(turn)
+        return
+      }
       const m=packet(raw)
       if(!m)return
       this.last=Date.now()
@@ -600,6 +635,7 @@ export class Room {
     const mic=this.lines.tracks.audio
     const armed=!!mic||this.lines.waiting?.has('audio')
     if(prev?.floor?.key!==s.floor?.key){
+      this.agentPending.length=0
       // Capture belongs to the player. Room changes affect senders only.
       // A different player cannot promote a live or pending private mic.
       const own=s.floor?.by===s.me&&s.floor.kind===this.floorRequest?.kind&&
@@ -733,6 +769,42 @@ export class Room {
     // are never saved in room snapshots, so late joiners hear no old cues.
     for(const link of this.links)if(link.id)wire(link.conn,{type:'cue',kind,from,delay:240-(link.delay||0)})
     this.onCue(kind,240,from)
+  }
+  askAgent(agent,value){
+    const s=this.state,key=s?.floor?.key,text=agentText(value,240)
+    if(this.closed||!text||!floorAgent(s,key,s?.me,agent))return false
+    const request={type:'agentQuestion',key,agent,text}
+    if(this.board)return this._agentQuestion(this.board.host,request,this.agentRate)
+    return bounded(this.agentRate,3,10000)&&wire(this.conn,request)
+  }
+  _agentQuestion(from,{key,agent,text},rate){
+    // The host derives the human identity from the admitted link.
+    text=agentText(text,240)
+    if(!text||!floorAgent(this.board,key,from,agent)||!bounded(rate,3,10000))return false
+    this.agentPending=this.agentPending.filter(p=>p.expires>Date.now())
+    if(this.agentPending.length>=24)return false
+    this.agentPending.push({key,from,agent,text,expires:Date.now()+60000})
+    this.onAgentQuestion({from,agent,text})
+    return true
+  }
+  answerAgent(reply){
+    if(this.closed||!this.board||!reply)return false
+    const key=this.board.floor?.key
+    const turn=agentTurn(this.board,{...reply,key})
+    if(!turn)return false
+    // A late model response must not cross into a new Everyone session.
+    const index=this.agentPending.findIndex(p=>p.key===key&&p.from===turn.from&&p.agent===turn.agent&&
+      p.text===turn.question&&p.expires>Date.now())
+    if(index<0)return false
+    this.agentPending.splice(index,1)
+    const packet={type:'agentTurn',key,serial:++this.agentSerial,...turn}
+    for(const {conn,id} of this.links){
+      if(!conn.open||!id||this.board.find(id)?.agent!==false)continue
+      // Send the host's single MP3 verbatim. No synthesis on guest devices.
+      try{conn.send(packet)}catch{}
+    }
+    this.onAgentTurn(turn)
+    return true
   }
   sendsTo(id){
     if(this.state?.floor)return this.canBroadcast()&&audience(this.state,this.state.me).includes(id)
@@ -901,6 +973,7 @@ export class Room {
     if(this.closed)return
     const notify=!this.demoMode||!!this.state
     this.closed=true
+    this.agentPending.length=0
     clearInterval(this.clock);clearTimeout(this.timeout);clearTimeout(this.reconnect)
     for(const slot of this.adjustments.values())clearTimeout(slot.timer)
     this.adjustments.clear()

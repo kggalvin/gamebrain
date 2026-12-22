@@ -8,7 +8,7 @@
 <title>Graphogram · Game Deck</title>
 <meta name="description" content="Sit in a circle with people and AI performers. Move around the room, mix colors and connect voices.">
 <link rel="icon" href="./club.svg?v=faed8c22e8e0" type="image/svg+xml">
-<link rel="stylesheet" href="./club.css?v=eight1">
+<link rel="stylesheet" href="./club.css?v=jam1">
 <link rel="stylesheet" href="../playtest/profile-editor.css">
 <link rel="stylesheet" href="./stage.css?v=faed8c22e8e0">
 <link rel="stylesheet" href="./games/rate-button.css?v=1">
@@ -81,6 +81,18 @@
     <button id="broadcast" data-do="floor" data-val="one" aria-pressed="false">Talk to all</button>
    </div>
    <p id="floorNote" hidden></p>
+   <section id="roomChat" aria-label="Ask an agent together" hidden>
+    <form id="roomAsk">
+     <label for="roomAgent">Ask for everyone</label>
+     <select id="roomAgent" aria-label="Choose an agent"></select>
+     <input id="roomText" placeholder="Ask the agent…" aria-label="Question for the whole room" autocomplete="off" maxlength="240" required>
+     <button class="btn" id="askRoom">Ask</button>
+    </form>
+    <button type="button" class="btn" id="roomListen" aria-pressed="false">Ask by mic</button>
+    <p id="roomHelp">Everyone gets your question and the host’s AI reply.</p>
+    <p id="roomStatus" role="status"></p>
+    <div id="roomLog" role="log" aria-label="Room replies"></div>
+   </section>
    <div class="roomButtons samples" aria-label="Send a cue to everyone">
     <button data-do="cue" data-val="bell"><span data-icon="bell"></span>Bell</button>
     <button data-do="cue" data-val="knock"><span data-icon="knock"></span>Knock</button>
@@ -139,6 +151,9 @@
     <select id="agentVoice" aria-describedby="voiceNote"><option value="">On device</option></select>
    </div>
    <p id="voiceNote" role="status"></p>
+   <button type="button" id="characterLab" class="btn" aria-haspopup="dialog">Character Lab</button>
+   <button type="button" id="tryVoice" class="btn" hidden>Test voice</button>
+   <button type="button" id="replay" class="btn" hidden>Hear last reply</button>
    <details id="pairAI" hidden>
     <summary>Pair AI for ElevenLabs</summary>
     <p>Pairing stays in this tab. On a phone, enter a trusted Game Deck server’s HTTPS address and a fresh code. Leave the address blank to use a server on this device.</p>
@@ -151,8 +166,6 @@
     <p id="pairStatus" role="status"></p>
     <a href="../playtest/">Other servers in Game Deck</a>
    </details>
-   <button type="button" id="characterLab" class="btn" aria-haspopup="dialog">Character Lab</button>
-   <button type="button" id="replay" class="btn" hidden>Hear last reply</button>
   </section>
   <details id="settings">
    <summary>Agent settings<span id="memorySummary"></span></summary>
@@ -231,6 +244,6 @@
 </dialog>
 <div id="notice" role="status" hidden></div>
 <noscript>Please turn on JavaScript to enter Graphogram.</noscript>
-<script type="module" src="./club.js?v=eight1"></script>
+<script type="module" src="./club.js?v=jam1"></script>
 </body>
 </html>

@@ -1,12 +1,14 @@
 import {CuePlayer} from './cues.js?v=ef295b7c6dfe'
-import {Room,audience,visualAudience,audioConnections} from './room.js?v=eight1'
+import {Room,audience,visualAudience,audioConnections} from './room.js?v=jam1'
 import {Stage,symbol,symbols,symbolAt,canSeePanel,turnStep} from './stage.js?v=audio4'
-import {ClubVoice,listVoices,deviceVoices} from './club-voice.js?v=eight1'
+import {ClubVoice,listVoices,deviceVoices} from './club-voice.js?v=jam1'
+import {voiceConnection,openJam,selectVoice,voiceBytes} from './paired-voice.js?v=jam1'
 import {connection,pair,disconnect} from '../playtest/ai.js?v=lab2'
 import {CharacterProfiles,dialogue} from '../playtest/character-profiles.mjs'
-import {editProfiles} from '../playtest/profile-editor.mjs'
+import {editProfiles} from '../playtest/profile-editor.mjs?v=jam1'
 import {SpeechInput} from './speech-input.js?v=chat1'
-import {Conversation} from './conversation.js?v=lab2'
+import {Conversation} from './conversation.js?v=jam1'
+import {roomChat} from './room-chat.js?v=jam1'
 import {AgentMemory} from './agent-memory.js'
 import {soloPortrait,connectPortrait,stepTowardActor} from './solo-actor.js?v=lab2'
 import {agentNames,riddles} from './agents.js?v=lab2'
@@ -61,18 +63,28 @@ const voice=new ClubVoice({
 })
 const conversation=new Conversation(),encounters=new Map()
 let memories=null,resumeTimer,voicing=false,question=null,voiceStatus=''
-const agentStatus=text=>{if($('agentState').textContent!==text)$('agentState').textContent=text}
+const agentStatus=text=>{
+ const el=s?.floor?.kind==='all'&&shared.listening?$('roomStatus'):$('agentState')
+ if(el.textContent!==text)el.textContent=text
+}
 const ear=new SpeechInput(agentStatus,(id,text)=>{
+ if(s?.floor)return id===s.floor.key?shared.hear(text):undefined
  if(partner()?.agent&&s.pair===id&&local.mic&&room.sendsTo(id)&&!room.intent&&!room.ending)submitText(text)
 })
 const profiles=new CharacterProfiles()
+const sharedMic=()=>local.mic&&room?.canBroadcast()&&!document.hidden&&
+  streams.get(s.me)?.getAudioTracks().find(t=>t.readyState==='live')
+const shared=roomChat({current:()=>room,profiles,voice,voices:voiceChoices,
+ refreshMic:watchSpeech,canListen:sharedMic,canPlay:id=>audible&&!muted.has(id),notice})
 const voiceMenu=$('agentVoice'),voiceNote=$('voiceNote')
+const jamHelp='ElevenLabs is on for the jam. Agent lines go to speech. Choose On device for local voices.'
 const paidHelp='Paired voices send replies for speech and use credits, including replays.'
 const deviceHelp='Choose an installed voice or assign one per agent in Character Lab.'
 const activePortrait=()=>partner()?.agent?partner().portrait:0
-let loadingVoices,voiceLink
+let loadingVoices,voiceLink,previewPortrait
 function resetVoices(){
  voiceMenu.length=1
+ $('tryVoice').hidden=true
  voiceLink=null
  profiles.refresh()
 }
@@ -83,11 +95,15 @@ function showVoices(choices){
  for(const {id,label,via} of choices)voiceMenu.add(new Option(via+' · '+label,id))
 }
 window.speechSynthesis?.addEventListener?.('voiceschanged',()=>{
- if(!connection()&&voiceMenu.length===1)voiceChoices()
+ if(!voiceConnection()&&voiceMenu.length===1)voiceChoices()
 })
 async function voiceChoices(){
- const link=connection()
- $('pairAI').hidden=!!link
+ await openJam()
+ profiles.refresh()
+ const link=voiceConnection()
+ if(link?.jam&&voiceMenu.length>1&&!profiles.voices.length)resetVoices()
+ $('pairAI').hidden=!!connection()
+ if(link?.jam)$('pairAI').querySelector('summary').textContent='Pair a chat model'
  if(voiceLink?.code!==link?.code||voiceLink?.url!==link?.url){
    voice.setPairedVoice('')
    resetVoices()
@@ -103,10 +119,16 @@ async function voiceChoices(){
  if(loadingVoices)return loadingVoices
  voiceNote.textContent='Checking paired voices…'
  loadingVoices=listVoices().then(choices=>{
-   if(connection()?.code!==link.code)return
+   if(voiceConnection()?.code!==link.code)return
    voiceLink=link
    showVoices(choices)
-   voiceNote.textContent=choices.length?paidHelp:'No paired voices available. Using this device.'
+   if(choices.length&&link.jam){
+     voiceMenu.value='@cast'
+     $('tryVoice').hidden=false
+     $('tryVoice').textContent='Test voice'
+     chooseVoice(partner())
+   }
+   voiceNote.textContent=choices.length?(link.jam?jamHelp:paidHelp):'No paired voices available. Using this device.'
  }).catch(error=>{
    if(error.status===401&&connection()?.code===link.code){
      disconnect()
@@ -130,9 +152,11 @@ $('characterLab').onclick=async()=>{
  if(!s)return
  const seats=agentNames.map((_,i)=>s.seats.findIndex(q=>q.agent&&q.portrait===i)+1)
  editProfiles({store:profiles,ids:agentNames.map((_,i)=>i),names:agentNames,seats,
+   jam:voiceLink?.jam,voiceSettings:voiceLink?.advanced,
    selected:partner()?.agent?partner().portrait:Math.max(0,seats.findIndex(Boolean)),
    enabled:voiceMenu.value==='@cast',
-   onApply:({read,stored})=>{
+   onApply:({read,stored,selected})=>{
+     previewPortrait=selected
      ear.setSpeed(profiles.get(activePortrait()).speed)
      if(read||voiceMenu.value==='@cast'){
        voiceMenu.value=read?'@cast':''
@@ -161,7 +185,7 @@ $('pairHere').onsubmit=async event=>{
    if(s){link();memoryControls();watchHum()}
    await Promise.all([voiceChoices(),profiles.discover()])
  }catch{
-   $('pairStatus').textContent='Check the server address and use a fresh code. A phone needs a reachable HTTPS server.'
+   $('pairStatus').textContent='Check the server address and use a fresh code.'
  }finally{button.disabled=false}
 }
 $('pairAI').ontoggle=()=>{if(!$('pairAI').open)$('pairCode').value=''}
@@ -183,19 +207,39 @@ function chooseVoice(q){
  const p=profiles.get(q?.agent?q.portrait:0)
  const choice=profiles.voices.find(v=>v.id===(byAgent?p.voice:voiceMenu.value))
  const ok=choice?.system?voice.setDeviceVoice(choice.system):
-   voice.setPairedVoice(choice?.id??voiceMenu.value,byAgent&&profiles.supported?p.settings:undefined)
+   voice.setPairedVoice(choice?.id??voiceMenu.value,byAgent&&(profiles.supported||voiceLink?.advanced)?p.settings:undefined)
  if(!ok){
    resetVoices()
    voiceChoices()
    return
  }
  if(voiceMenu.length>1)voiceNote.textContent=(byAgent&&choice&&q?.agent?q.name+' · '+choice.label+'. ':'')+
-   (connection()?paidHelp:deviceHelp)
+   (voiceLink?.jam?jamHelp:voiceConnection()?paidHelp:deviceHelp)
+ return true
 }
 voiceMenu.onchange=()=>{
  silence()
  chooseVoice(partner())
+ $('tryVoice').hidden=!voiceMenu.value
+ $('tryVoice').textContent=voiceLink&&!voiceLink.jam?'Test voice · uses credits':'Test voice'
  if(voiceMenu.value)enableSound()
+}
+$('tryVoice').onclick=async()=>{
+ const button=$('tryVoice')
+ if(!voiceMenu.value||button.disabled||question||!enableSound())return
+ const portrait=previewPortrait??activePortrait(),name=agentNames[portrait]
+ silence()
+ if(!chooseVoice({agent:true,name,portrait}))return
+ button.disabled=true
+ const token=++speechRequest
+ voicing=true;watchSpeech()
+ try{
+   const played=await voice.speak('preview',name,'Testing one, two, three.')
+   if(!played&&token===speechRequest)notice('Voice unavailable.')
+ }finally{
+   button.disabled=false
+   if(token===speechRequest){voicing=false;watchSpeech()}
+ }
 }
 function replayControl(){
  const q=partner()
@@ -211,6 +255,14 @@ function watchSpeech(){
  replayControl()
  moveControls()
  clearTimeout(resumeTimer)
+ if(s?.floor){
+   const mic=shared.listening&&sharedMic()
+   if(!mic||speaking){
+     ear.stop()
+     if(shared.listening)shared.setListening(false)
+   }else ear.start(s.floor.key,mic,voice.audio)
+   return
+ }
  const q=partner()
  const mic=q?.agent&&$('improvise').checked&&local.mic&&room.sendsTo(q.id)&&$('transcribe').checked&&!document.hidden&&
    !room.intent&&!room.ending&&streams.get(s.me)?.getAudioTracks().find(t=>t.readyState==='live')
@@ -240,7 +292,7 @@ document.addEventListener('visibilitychange',()=>{
 function watchHum(){
  watchSpeech()
  const q=partner()
- if(q?.agent&&local.mic&&room.sendsTo(q.id)&&hears(q.id)&&$('improvise').checked&&$('transcribe').checked&&conversation.paired())voice.listen(q.id,streams.get(s.me))
+ if(!s?.floor&&q?.agent&&local.mic&&room.sendsTo(q.id)&&hears(q.id)&&$('improvise').checked&&$('transcribe').checked&&conversation.paired())voice.listen(q.id,streams.get(s.me))
  else voice.listen(null)
 }
 function notice(message){
@@ -623,7 +675,7 @@ async function actor(q,text,start){
    say(label(q),text)
    $('replyTiming').textContent='Text '+elapsed()
  }
- if(document.hidden||!hears(q.id))return watchSpeech()
+ if(s?.floor||document.hidden||!hears(q.id))return watchSpeech()
  chooseVoice(q)
  const token=++speechRequest
  voiceStatus=voiceMenu.value||voice.voiceReady?'Preparing voice…':'Loading local voice · 18 MB…'
@@ -743,10 +795,16 @@ function update(state){
    if(solo&&memories.entries.size)notice('Solo exchanges saved here. Open Agent settings to forget them.')
  }
  if(previous?.floor?.key!==s.floor?.key){
+   shared.reset()
+   conversation.cancel()
+   question=null
+   ear.stop()
    silence()
    if(s.floor&&room.canBroadcast()&&!local.mic)notice('Room audio · Turn on Mic to speak to everyone.')
    else if(!s.floor)notice('Private audio restored.')
  }
+ shared.render(s)
+ $('line').hidden=!!s.floor
  roomAudio()
  const changed=previous?.pair!==s.pair
  const keepMuted=previous?.multiple&&!s.multiple&&muted.has(s.pair)
@@ -771,7 +829,7 @@ function update(state){
  }
  if(!s.connections.length)$('sidebar').classList.remove('unread')
  dragHint();syncPov();directory();link();setReceiver();paintTable()
- if(changed&&partner()){
+ if(changed&&partner()&&!s.floor){
    if(!s.multiple)showTable()
    if(playOnConnect)beginGame()
    else if(partner().agent&&!restored){
@@ -794,6 +852,8 @@ function update(state){
 }
 function createRoom(){
  const r=new Room({
+  onAgentQuestion:q=>{if(room===r)shared.question(q)},
+  onAgentTurn:t=>{if(room===r)shared.turn(t)},
   onCue:(...args)=>{if(room===r)receiveCue(...args)},
   onState:value=>{if(room===r)update(value)},
   onMeter:(id,level,to)=>{if(room===r)stage?.meter(id,level,to)},
@@ -912,9 +972,10 @@ function step(nearer){
 $('closer').onclick=()=>step(true)
 $('farther').onclick=()=>step(false)
 async function improvise(q,text,hum=false,gesture=''){
+ if(s?.floor)return
  const turn=question={status:'Thinking…',start:performance.now()}
  silence()
- if(!document.hidden&&hears(q.id))voice.prepare()
+ if(!document.hidden&&hears(q.id)&&!voiceMenu.value)voice.prepare()
  const delta=Math.abs(mySeat().angle-q.angle)
  const angle=Math.min(delta,360-delta),count=s.seats.length
  const before=encounters.get(q.id)
@@ -950,6 +1011,7 @@ async function improvise(q,text,hum=false,gesture=''){
  watchSpeech()
 }
 function submitText(text){
+ if(s?.floor)return false
  const q=partner()
  if(!q||!text)return
  if(!q.agent&&!room.send(text))return false
@@ -1041,6 +1103,7 @@ function help(){
   btn('Play Blind Spot','challenge','btn gold')+' '+btn('Room options','rooms','btn'))
 }
 function cleanup(){
+ shared.reset()
  cues.stop();clearTimeout(flash);$('cueFlash').hidden=true
  clearTimeout(rejoinTimer);clearTimeout(noticeTimer);$('notice').hidden=true
  clearTimeout(previewTimer);preview=null
@@ -1231,3 +1294,4 @@ $('panel').addEventListener('cancel',e=>{if(!s||panel==='join'){e.preventDefault
 window.addEventListener('pagehide',cleanup)
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 start()
+voiceChoices()

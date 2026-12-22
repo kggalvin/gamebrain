@@ -17,7 +17,7 @@ const sound=[
 
 // Open in either game. Editing is a draft until the player chooses Apply.
 // All server-provided labels go through textContent or native option text.
-export function editProfiles({store,ids,names,seats=[],selected=0,enabled,onApply}){
+export function editProfiles({store,ids,names,seats=[],selected=0,enabled,jam=false,voiceSettings=false,onApply}){
   const draft=store.draft(ids)
   const many=ids.length>1
   const dialog=document.createElement('dialog')
@@ -61,7 +61,8 @@ export function editProfiles({store,ids,names,seats=[],selected=0,enabled,onAppl
   const paired=!!store.link
   const advanced=store.supported
   const voices=store.voices
-  if(!paired&&voices.length)el('peCost').textContent='Installed voices run on this device. Pair this tab for ElevenLabs.'
+  if(jam)el('peCost').textContent='ElevenLabs speech is available to all players during the jam.'
+  else if(!paired&&voices.length)el('peCost').textContent='Installed voices run on this device. Pair this tab for ElevenLabs.'
   enable.checked=enabled&&!!voices.length
   if(!voices.length){
     voice.add(new Option('On device',''))
@@ -160,7 +161,7 @@ export function editProfiles({store,ids,names,seats=[],selected=0,enabled,onAppl
     voice.value=p.voice
     if(!p.voice&&voices.length){if(!voice.querySelector('option[value=""]'))voice.add(new Option('Choose a voice',''),0);voice.value=''}
     filter()
-    el('peSound').hidden=!advanced||voices.find(v=>v.id===p.voice)?.via!=='ElevenLabs'
+    el('peSound').hidden=!(advanced||voiceSettings)||voices.find(v=>v.id===p.voice)?.via!=='ElevenLabs'
     el('peBoost').checked=p.settings.use_speaker_boost??voiceDefaults.use_speaker_boost
     for(const fn of draw)fn()
     route()
@@ -192,7 +193,7 @@ export function editProfiles({store,ids,names,seats=[],selected=0,enabled,onAppl
     }
     const stored=draft.save()
     dialog.close()
-    onApply({read:enable.checked&&!!voices.length,stored})
+    onApply({read:enable.checked&&!!voices.length,stored,selected})
   }
   dialog.querySelector('.peClose').onclick=()=>dialog.close()
   dialog.onclose=()=>dialog.remove()

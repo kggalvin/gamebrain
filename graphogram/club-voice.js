@@ -1,7 +1,7 @@
 import { synthesize, warmup, release } from './speech/voice/speech.js'
 import { agentNames } from './agents.js?v=lab2'
-import { pairedClip, sameSession, selectVoice } from './paired-voice.js?v=lab2'
-export { listVoices } from './paired-voice.js?v=lab2'
+import { pairedClip, sameSession, selectVoice } from './paired-voice.js?v=jam1'
+export { listVoices } from './paired-voice.js?v=jam1'
 
 const localRates = [1, .90, 1.06, .96, 1.04, .93, 1.08, .98]
 
@@ -137,24 +137,27 @@ export class ClubVoice {
     })
   }
 
-  async speak(id, name, text) {
+  // Omitted audio is a private turn. A shared turn has a host-supplied MP3
+  // or null for local fallback. Neither can submit a second paid request.
+  async speak(id, name, text, sharedAudio) {
     if (typeof text !== 'string' || !text.trim()) return false
     // Repeated requests for a line already in progress share the paid call.
-    if (this.#choice && this.#turn && this.#turn.id === id && this.#turn.text === text) return this.#turn.promise
+    if (sharedAudio === undefined && this.#choice && this.#turn && this.#turn.id === id && this.#turn.text === text) return this.#turn.promise
     this.stop()
     const turn = this.#turn = { id, text, controller: new AbortController() }
-    turn.promise = this.#play(id, name, text, turn.controller.signal)
+    turn.promise = this.#play(id, name, text, turn.controller.signal, sharedAudio)
     const played = await turn.promise
     if (!played && this.#turn === turn) this.#turn = null
     return played
   }
 
-  async #play(id, name, text, signal) {
+  async #play(id, name, text, signal, sharedAudio) {
     let entry
-    let paired = !!this.#choice
+    const shared = sharedAudio !== undefined
+    let paired = shared ? !!sharedAudio : !!this.#choice
     let triedSystem = false
     try {
-      if (this.#installed) {
+      if (this.#installed && !sharedAudio) {
         triedSystem = true
         if (await this.systemVoice(id, text, signal, this.#installed)) return true
         if (signal.aborted) return false
@@ -167,11 +170,12 @@ export class ClubVoice {
       let clip
       if (paired) {
         try {
-          clip = await pairedClip(this.#choice, text, audio, signal)
+          clip = shared ? await audio.decodeAudioData(sharedAudio.slice(0)) :
+            await pairedClip(this.#choice, text, audio, signal)
         } catch (error) {
           if (signal.aborted) return false
           paired = false
-          this.#voiceFailed(error)
+          if (!shared) this.#voiceFailed(error)
           // Prefer an installed voice to waiting for a cold 18 MB download.
           if (!this.voiceReady) {
             triedSystem = true
@@ -206,7 +210,7 @@ export class ClubVoice {
     } catch (error) {
       entry?.release(false)
       if (signal.aborted || triedSystem) return false
-      if (paired) this.#voiceFailed(error)
+      if (paired && !shared) this.#voiceFailed(error)
       return this.systemVoice(id, text, signal)
     }
     this.playing = entry

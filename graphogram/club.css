@@ -162,6 +162,16 @@ main{display:grid;grid-template-columns:minmax(0,1fr) clamp(290px,24vw,350px);mi
 #settings p,#agentState{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
 #settings p{margin-left:23px}
 #roomSound{scroll-margin:12px}
+#roomChat{margin:12px 0 6px;padding:10px 0;border-block:1px solid var(--rule)}
+#roomAsk{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px}
+#roomAsk input,#roomAsk select{min-width:0;width:100%;font-size:16px}
+#roomAsk label{font-weight:620;font-size:14px}
+#roomChat .btn{font-size:14px;padding:0 10px}
+#roomListen{margin-top:6px}
+#roomListen[aria-pressed=true]{background:var(--text);color:white}
+#roomChat p{font-size:13px;overflow-wrap:anywhere;margin:4px 0}
+#roomHelp,#roomStatus{color:var(--muted)}
+#roomLog{max-height:130px;overflow:auto}
 #modeInfo{margin-top:4px}
 #audioMode,#endAll{font-size:13px;color:var(--muted);min-height:26px}
 #audioMode:hover,#endAll:hover{text-decoration:underline}
@@ -202,7 +212,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) clamp(290px,24vw,350px);mi
 #voiceNote:not(:empty){margin-top:6px}
 #replyModel:empty{display:none}
 #replyTiming{font-variant-numeric:tabular-nums;font-size:12px;margin-left:23px}
-#characterLab,#replay{font-size:13px;margin-top:6px;padding:0 9px}
+#characterLab,#replay,#tryVoice{font-size:13px;margin-top:6px;padding:0 9px}
 #characterLab{font-weight:620;background:var(--wash)}
 #actorMoves button{flex:1;font-size:13px;min-height:36px;padding:5px}
 #memoryControls{font-size:13px;margin-top:5px}

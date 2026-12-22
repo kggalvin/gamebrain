@@ -57,6 +57,8 @@ export function spokenLine(raw, limit = 192) {
 // Only public spatial facts and the type of action reach the model. The
 // snapshot never contains room IDs, player names, messages or puzzle answers.
 export function stageDirection(scene,opening,attempt,seed) {
+  if (scene.shared) return 'You are at a table with several people. Seat '+scene.speaker+
+    ' is asking you a question everyone will hear. Answer them directly in one short conversational sentence.'
   const {count,angle,multiple,returning,step,change,hum,gesture}=scene
   const spacing=angle<55?'side by side':angle>135?'opposite each other':'a quarter turn apart'
   const circle=Number.isInteger(count)&&count>=2&&count<=8 ? count+' seats. You sit '+spacing+'. ' : ''
@@ -126,7 +128,7 @@ export class Conversation {
     const profile = tuning.tone && scene.profile
     const limit = profile ? 520 : 192
     let modelId
-    const paired = this.paired()
+    const paired = this.paired() && (!scene.shared || scene.useAdapter === true)
     const snapshot = memory?.snapshot() || ''
     const seed = Math.floor(Math.random()*10000)
     let remote = paired
