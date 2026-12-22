@@ -1,7 +1,6 @@
-import {Room} from './lab/room.js?v=sticky8'
-import {PuppetHands} from './puppet-hands.mjs?v=doll3'
+import {Room} from './lab/room.js?v=stickyDuet2'
 import {stringCamera} from './string-camera.js?v=doll3'
-import {defaults,validHands} from './routes.mjs?v=307e5605548a'
+import {Hands,defaults,validHands} from './routes.mjs?v=307e5605548a'
 import {validCircleRule} from './sticky-routes.mjs'
 
 const validNote=n=>Number.isInteger(n)&&n>=0&&n<5
@@ -14,6 +13,7 @@ function inputType(data){
 
 export class StickyRoom extends Room{
   rules=defaults()
+  mask='person'
   limits=new Map()
   lastSent=-Infinity
 
@@ -26,19 +26,47 @@ export class StickyRoom extends Room{
         return !!kind&&this.allow(id,kind)
       },
       receive:(type,data,id)=>this.receive(type,data,id)
-    },'sticky-fingers-circle-1',{capacity:8,receiveLimit:360})
+    },'sticky-fingers-duet-2',{capacity:8,receiveLimit:360})
     this.order=this.ids
+    this.setupCamera()
+  }
+
+  setupCamera(){
     this.mesh.setMask(source=>{
-      const tracker=this.tracker=new PuppetHands()
-      tracker.two=true
-      return stringCamera(source,'hands',(hands,labels)=>tracker.read(hands,labels),ui.status)
+      const tracker=this.tracker=new Hands()
+      return stringCamera(source,this.mask,(hands,labels)=>{
+        // The strings use five tips. The video mask needs all 21 joints.
+        tracker.read(hands,labels)
+        return hands
+      },(message,mode)=>{
+        if(mode){this.mask=mode;this.ui.mask?.(mode)}
+        this.ui.status(message)
+      })
     })
   }
 
-  toggleCam(){return this.mesh.toggleCam()}
-  toggleMic(){return this.mesh.toggleMic()}
+  setMask(mode){
+    if(this.closed||mode===this.mask||!['person','hands'].includes(mode))return
+    this.mask=mode
+    this.mesh.camera?.feed.setMode(mode)
+  }
+
+  open(code){
+    if(this.closed||this.peer||this.opening)return
+    if(code){
+      // Joining someone else's room ends the private preview. Retiring
+      // its mesh also stops tracks from a pending permission request.
+      this.mesh.close()
+      this.mesh=this.createMesh()
+      this.setupCamera()
+    }
+    return super.open(code)
+  }
+
+  toggleCam(){if(this.host||this.ids.length>1)return this.mesh.toggleCam()}
+  toggleMic(){if(this.host||this.ids.length>1)return this.mesh.toggleMic()}
   hands(now){
-    return this.mesh.tracks.video?this.tracker.current(now,true):null
+    return this.mesh.tracks.video?this.tracker.current(now):null
   }
 
   arrange(){

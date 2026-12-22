@@ -76,6 +76,113 @@ test('admission is required and other games retain five seats',t=>{
   assert.equal(host.ids.length,5)
 })
 
+test('a pending player has no seat, hand data or media until the host approves',async t=>{
+  const host=player(t),guest=player(t),waiting=player(t)
+  join(host,guest)
+  let admit
+  host.ui.admit=id=>new Promise(resolve=>{
+    assert.equal(id,waiting.id)
+    admit=resolve
+  })
+  join(host,waiting)
+  host.sendHands(hands,false)
+  assert.deepEqual(waiting.log.inputs,[])
+  assert.equal(host.mesh.peers.size,1)
+  assert.equal(waiting.mesh.peers.size,0)
+  admit(true)
+  await Promise.resolve()
+  assert.deepEqual(waiting.ids,[host.id,guest.id,waiting.id])
+  assert.equal(host.mesh.peers.size,2)
+  waiting.link.close()
+  assert.deepEqual(guest.ids,[host.id,guest.id])
+  guest.link.close()
+  assert.deepEqual(host.ids,[host.id])
+})
+
+test('leaving, reconnecting with the same id and closing the host retire delayed admissions',async t=>{
+  const host=player(t),a=player(t),b=player(t),duplicate=player(t)
+  const queue=[],dismissed=[]
+  host.ui.admit=id=>new Promise(resolve=>queue.push(resolve))
+  host.ui.dismiss=id=>dismissed.push(id)
+  join(host,a)
+  duplicate.id=b.id=a.id
+  join(host,duplicate)
+  assert.equal(duplicate.closed,true)
+  assert.equal(queue.length,1)
+  a.link.close()
+  join(host,b)
+  queue[0](true)
+  await Promise.resolve()
+  assert.equal(host.ids.length,1)
+  assert.deepEqual([...host.pending.keys()],[b.id])
+  host.close()
+  queue[1](true)
+  await Promise.resolve()
+  assert.equal(b.closed,true)
+  assert.deepEqual(dismissed,[a.id,b.id])
+  assert.equal(host.pending.size,0)
+  assert.equal(host.mesh.peers.size,0)
+})
+
+test('failed prompts deny admission and only one approval can claim the last seat',async t=>{
+  const host=player(t)
+  for(const admit of [()=>{throw Error()},async()=>{throw Error()},async()=>false]){
+    host.ui.admit=admit
+    const refused=player(t)
+    join(host,refused)
+    await Promise.resolve()
+    assert.equal(refused.closed,true)
+    assert.equal(host.pending.size,0)
+  }
+  const a=player(t),b=player(t),answers=[],dismissed=[]
+  host.capacity=2
+  host.ui.admit=()=>new Promise(resolve=>answers.push(resolve))
+  host.ui.dismiss=id=>dismissed.push(id)
+  join(host,a)
+  join(host,b)
+  answers[1](true)
+  answers[0](true)
+  await Promise.resolve()
+  assert.deepEqual(host.ids,[host.id,b.id])
+  assert.deepEqual(dismissed,[a.id])
+  assert.equal(a.closed,true)
+  assert.equal(host.pending.size,0)
+})
+
+test('mask changes keep the live track and guest joins stop both preview and pending devices',async t=>{
+  const room=player(t),preview=room.mesh
+  const modes=[],stopped=[]
+  const source=name=>({stop:()=>stopped.push(name)})
+  assert.equal(room.mask,'person')
+  preview.tracks.video=source('masked')
+  preview.camera={source:source('camera'),feed:{setMode:mode=>modes.push(mode),close(){}}}
+  room.setMask('hands')
+  room.setMask('raw')
+  room.setMask('person')
+  assert.deepEqual(modes,['hands','person'])
+  assert.deepEqual(stopped,[])
+
+  let grant
+  const old=Object.getOwnPropertyDescriptor(globalThis,'navigator')
+  Object.defineProperty(globalThis,'navigator',{configurable:true,value:{
+    mediaDevices:{getUserMedia:()=>new Promise(resolve=>{grant=resolve})}
+  }})
+  t.after(()=>old?Object.defineProperty(globalThis,'navigator',old):delete globalThis.navigator)
+  preview.local={}
+  const pending=room.toggleMic()
+  // Close before PeerJS loads. No signaling service is used by this test.
+  const opening=room.open('ABC')
+  assert.equal(preview.closed,true)
+  assert.deepEqual(stopped,['camera','masked'])
+  assert.notEqual(room.mesh,preview)
+  assert.equal(room.toggleCam(),undefined)
+  assert.equal(room.toggleMic(),undefined)
+  grant({getTracks:()=>[source('mic')]})
+  room.close()
+  await Promise.all([opening,pending])
+  assert.deepEqual(stopped,['camera','masked','mic'])
+})
+
 test('host checks both hands, relay identity and note range before fan-out',t=>{
   const host=player(t),a=player(t),b=player(t)
   join(host,a)

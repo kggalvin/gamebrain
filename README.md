@@ -11,7 +11,7 @@ Choose **Devices** to test a microphone or camera and save the inputs in this br
 - [Green Screen](https://kggalvin.github.io/gamebrain/playtest/green-screen.html) puts one to five people on the same stage. Search 90 sets, try 30 accessories, swap places and pass a prop. See [locations](docs/green-places.md), [panoramas](docs/poly-sets.md), [museum scenery](docs/art-sets.md) and [wig designs](docs/hair.md) and [photographed costumes](playtest/green-wear-photos/README.md).
 - [Cold Read](https://kggalvin.github.io/gamebrain/playtest/cold-read.html?scene=news) has 15 scripts. In Live from My House, the director can move a cast member into the inset with **Shot**. Use **Hair** for wigs. The desk starts with your own clothes and hair.
 - [Improv Studio](https://kggalvin.github.io/gamebrain/playtest/improv.html) offers 48 exercises. Respond aloud or in movement, then choose **Next cue**. You can also type a reply and send it.
-- [Sticky Fingers](https://kggalvin.github.io/gamebrain/playtest/sticky-fingers.html) connects two players with up to two hands each. Play solo with a mirror or invite a partner.
+- [Sticky Fingers](https://kggalvin.github.io/gamebrain/playtest/sticky-fingers.html) opens as a duet with a mirror or partner. Invite up to eight players with two hands each.
 - [Marionettes](https://kggalvin.github.io/gamebrain/playtest/marionettes.html) starts silent with one puppet. Select **2 hands** and show both palms to control two puppets with one camera. **Mirror** adds a stand-in.
 - [Dunno](https://kggalvin.github.io/gamebrain/playtest/dunno.html) plays five questions with Alec Tribeck from Neptune.
 - [Charades](https://kggalvin.github.io/gamebrain/playtest/charades.html) accepts your own list of prompts.

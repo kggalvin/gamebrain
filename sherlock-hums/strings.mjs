@@ -15,13 +15,35 @@ export function nearest(list,previous){
  const distance=h=>h.reduce((d,[x,y],i)=>d+(x-previous[i][0])**2+(y-previous[i][1])**2,0)
  return choices.sort((a,b)=>distance(a)-distance(b))[0]
 }
-export function tension(left,right,i,offset=1.2){
- const dx=offset+right[0]-left[0],dy=right[1]-left[1]
- const length=Math.hypot(dx,dy)
- // The five open strings form a pentatonic chord. Separation bends each
- // pitch, and the average height of the two fingertips opens its filter.
- const pitch=146.83*2**(([0,7,12,16,21][i]+8*(length-.9))/12)
- return {length,pitch,light:1-(left[1]+right[1])/2}
+export function tension(left,right,i,offset=1.2,rise=0,scale=1){
+ const dx=offset+right[0]-left[0],dy=rise+right[1]-left[1]
+ const length=Math.hypot(dx,dy)*scale
+ const light=1-(left[1]+right[1])/2
+ // An octave of vertical travel. The extra .35 keeps the reciprocal
+ // finite when the tips touch, with the open chord at a span of .9.
+ const pitch=146.83*2**([0,7,12,16,21][i]/12+light-.5)*1.25/(length+.35)
+ return {length,pitch,light}
+}
+
+// A light back-and-forth motion bends the sustained note. Ignore tracking
+// noise and let the vibrato fade quickly once the player holds still.
+export function gesture(v,a,b,now,dt,pluck){
+ const delta=v.a?[a[0]-v.a[0],a[1]-v.a[1],b[0]-v.b[0],b[1]-v.b[1]]:[0,0,0,0]
+ const motion=Math.hypot(...delta)
+ v.level*=Math.exp(-dt*6.2)
+ v.depth=(v.depth||0)*Math.exp(-dt*6)
+ if(pluck||motion>.07&&now-v.last>145){
+   v.level=pluck?1:clamp(motion*6);v.last=now
+   v.delta=null;v.depth=0
+ }else if(motion>.003&&motion<.065){
+   if(v.delta&&now-v.moved<220&&delta.reduce((s,d,i)=>s+d*v.delta[i],0)<0){
+     v.depth=Math.max(v.depth,clamp(motion*52))
+   }
+   v.delta=delta;v.moved=now
+ }
+ v.a=a;v.b=b
+ if(v.depth<.01)v.depth=0
+ return 2**(.35*v.depth*Math.sin(now*.001*2*Math.PI*5.5)/12)
 }
 export class Instrument{
  constructor(){this.notes=[];this.active=0}
@@ -83,7 +105,7 @@ export class Instrument{
      // automation when a parameter changes.
      if(energy<.001)energy=0
      const cutoff=info.pitch*(1.35+info.light*4+energy*3)
-     if(note.pitch!==info.pitch)o.frequency.setTargetAtTime(info.pitch,time,.035)
+     if(note.pitch!==info.pitch)o.frequency.setTargetAtTime(info.pitch,time,.016)
      if(note.cutoff!==cutoff)filter.frequency.setTargetAtTime(cutoff,time,.04)
      note.pitch=info.pitch;note.cutoff=cutoff
    }

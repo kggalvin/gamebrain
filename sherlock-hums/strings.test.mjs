@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
-import {fingertips,nearest,flip,tension,valid,tips} from './strings.mjs'
+import {fingertips,nearest,flip,tension,gesture,valid,tips} from './strings.mjs'
 
 const points=Array.from({length:21},(_,i)=>({x:i/25,y:i/21}))
 test('Only five corresponding fingertips are transmitted in mirrored camera coordinates',()=>{
@@ -15,9 +15,13 @@ test('Tracking follows the nearer hand even if detection order changes',()=>{
  assert.deepEqual(nearest([points.map(p=>({...p,y:1})),points],hand),hand)
  assert.equal(nearest([],hand),null)
 })
-test('Stretch changes tuning and each string has its own pitch',()=>{
+test('Long strings sound lower, raising both tips an octave of travel doubles pitch',()=>{
  const a=[.8,.6],b=[.12,.52],pulled=[.9,.52]
- assert.ok(tension(a,pulled,0).pitch>tension(a,b,0).pitch)
+ assert.ok(tension(a,pulled,0).pitch<tension(a,b,0).pitch*.65)
+ const high=tension([.5,0],[.5,0],0).pitch
+ const low=tension([.5,1],[.5,1],0).pitch
+ assert.ok(Math.abs(high/low-2)<1e-6)
+ assert.ok(Number.isFinite(tension(a,a,4,0).pitch))
  assert.equal(new Set(tips.map((_,i)=>tension(a,b,i).pitch)).size,5)
 })
 
@@ -70,4 +74,18 @@ test('Four hands, three hands, two hands and custom per-finger links',()=>{
  assert.deepEqual(routes([1,0,1,1],custom),[[0,4,2,4]])
  assert.ok(!validRule({...custom,picks:['11','off','off','off','13']}))
  assert.ok(!validRule({...custom,picks:['12']}))
+})
+
+test('finger reversals add vibrato without striking again and settle at rest',()=>{
+ const v={level:0,last:0}
+ const play=(x,now)=>gesture(v,[x,.5],[.8,.5],now,.05,false)
+ assert.equal(play(.5,500),1)
+ assert.equal(play(.515,550),1)
+ const bend=play(.5,600)
+ assert.ok(bend!==1&&Math.abs(bend-1)<.021)
+ assert.equal(v.level,0)
+ for(let now=650;now<=1700;now+=50)play(.5,now)
+ assert.equal(play(.5,1750),1)
+ play(.7,1800)
+ assert.ok(v.level>.8)
 })

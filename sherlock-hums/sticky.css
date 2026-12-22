@@ -99,10 +99,9 @@ h1{font-weight:970;letter-spacing:-.092em;transform:skew(-10deg);color:var(--ink
 button,select,input{border-color:#8673c9;border-radius:30px;color:inherit}
 button[aria-pressed=true],#host,#accept,form button,#copy{color:#160f28;border-color:var(--ink)}
 #stage{background:radial-gradient(ellipse at center,#f7f7ff 20%,#cfbfff 80%);border-radius:3.5% / 8%;box-shadow:0 0 0 4px #5424de;isolation:isolate}
-#stage:before{content:'';position:absolute;inset:0;background:repeating-radial-gradient(ellipse at center,transparent 0 14px,#4f38bf29 15px 16px);border-radius:inherit}
 .plate canvas{filter:invert(1) hue-rotate(30deg) sepia(.44) saturate(6)}
-#left canvas{filter:invert(1) sepia(.85) saturate(20) hue-rotate(207deg)}
-#right canvas{filter:invert(1) sepia(1) saturate(25) hue-rotate(311deg)}
+.plate:not(.facingLeft) canvas{filter:invert(1) sepia(.85) saturate(20) hue-rotate(207deg)}
+.plate.facingLeft canvas{filter:invert(1) sepia(1) saturate(25) hue-rotate(311deg)}
 .mono video{filter:grayscale(1)}
 .seats button{color:var(--ink)}
 .notes button{background:#31147b;border-right-color:#997ae7}
@@ -116,4 +115,16 @@ dialog{color:white;border-color:#9377ea}
  #controls{display:grid;grid-template-columns:1fr .8fr .84fr 1fr;gap:.25em}
  #controls button{font-size:clamp(11px,3.3vw,14px)}
  .headline h1{font-size:11.6vw}
+}
+
+.plate .player{position:absolute;top:5%;left:5%;font:700 clamp(11px,1.4vw,15px) DM,sans-serif;color:#281852;text-shadow:0 0 3px white}
+.facingLeft .player{right:5%;left:auto}
+.group #stage{border-radius:18px}
+.group .seats{margin-top:.55em}
+#joinForm p{font-size:.92em;margin-bottom:1em}
+@media(max-width:490px){
+ #room{gap:.22rem}
+ #room button{padding:.56em .58em;font-size:.79rem}
+ #copy{max-width:8.1em}
+ header a{font-size:.92rem}
 }

@@ -107,11 +107,11 @@ Each script has two movable objects. Tap to pick one up, drag to place it in the
 
 ## [Sticky Fingers](https://kggalvin.github.io/gamebrain/playtest/sticky-fingers.html)
 
-Start alone with a paper hand and a simulated mirror, or invite one person via a three-letter room code. The host admits the other player. Camera and mic start off. **Camera** sends a white-background cutout. **Person + hands** combines the body silhouette and tracked fingers. **Hands only** keeps live camera texture inside the estimated hand outlines. Mask edges can include nearby details. When the person detector fails, only hand cutouts are used. A failed hand tracker stops the camera. Raise one or two hands per camera. The left player controls 1 and 2. The right player controls 3 and 4. With cameras off, tap **+ Hand** on either side in solo play. The data channel carries up to ten fingertip positions per player, routing choices, plucks and WebRTC signaling. Each browser synthesizes the instrument locally. Play with headphones or use the drawn hands without camera access.
+Start with a paper hand and a mirror partner. **Invite** opens a three-letter room. Keep the host tab open. The first guest replaces the mirror. Admit more people to expand the stage, up to eight players and sixteen hands. The duet returns when the group shrinks. Anyone can choose a connection pattern. In **Custom**, a missing hand waits and departures reset numbered links.
 
-Either player can change the connections. **Pairs** matches fingers across the stage. **Reverse** connects thumb to pinky, index to ring and middle to middle. **Split** sends the thumb and index to one partner and the ring and pinky to the other. Middle fingers connect within the same camera. **Swap** trades partners. **Custom** lets you pick a hand pair for each color, including two hands on one camera. A dashed selection waits for an absent hand.
+**Camera** and **Mic** start off. **Person + hands** shows your masked video even when you lower your hands. **Hands only** limits video to the hand outlines. Both masks may include nearby details. The person mask falls back to hands if unavailable. The hand tracker turns the camera off on failure. With camera off, use **+ Hand** to add a second paper hand. Drag any of your fingertips.
 
-Drag a fingertip to retune it, stretch the distance between hands, or use keys 1–5. The instruments use the same tuning on both devices. Timbre and mute are local. Use Leave to release devices.
+Stretch a string for a lower note. Lift both fingers for a higher note. Wiggle for vibrato and flick or press 1–5 to pluck. Each device synthesizes up to forty strings from the same fingertip positions, even when screens differ in shape. The instrument and sound control are local. **Leave** releases the camera and mic.
 
 ### [Marionettes](https://kggalvin.github.io/gamebrain/playtest/marionettes.html)
 

@@ -14,7 +14,11 @@ export class Room{
    this.receiveLimit=receiveLimit
    this.id=crypto.getRandomValues(new Uint32Array(2)).join('-')
    this.ids=[this.id];this.host=true;this.links=new Map()
-   this.mesh=new Mesh({selfId:this.id,iceServers,onLocal:ui.media,onStream:ui.stream,
+   this.pending=new Map()
+   this.mesh=this.createMesh()
+ }
+ createMesh(){
+   return new Mesh({selfId:this.id,iceServers,onLocal:this.ui.media,onStream:this.ui.stream,
      send:(to,data)=>this.emit('signal',data,to)})
  }
  emit(type,data,to,reliable=false){
@@ -71,8 +75,31 @@ export class Room{
    }catch{this.close('Invite unavailable. Solo still works.')}
  }
  listen(c){
-   let member,rate=0,start=Date.now()
-   const timeout=setTimeout(()=>{if(!member)c.close()},28000)
+   let member,request,rate=0,start=Date.now()
+   const clearRequest=()=>{
+     clearTimeout(timeout)
+     if(!request)return
+     const id=request
+     request=undefined
+     this.pending.delete(id)
+     this.ui.dismiss?.(id)
+   }
+   const cancel=()=>{clearRequest();c.close()}
+   const timeout=setTimeout(cancel,28000)
+   // Existing rooms confirm synchronously. A host with an in-page dialog
+   // can keep playing while it waits for a decision. A pending connection
+   // has no roster, relay rights or media, even if it sends more packets.
+   const decide=approved=>{
+     if(!request)return
+     const id=request
+     this.pending.delete(id)
+     request=undefined
+     clearTimeout(timeout)
+     if(approved!==true||this.closed||!c.open||this.ids.includes(id)||this.ids.length>=this.capacity)return c.close()
+     member=id
+     this.links.set(member,c);this.roster()
+     if(this.ids.length>=this.capacity)for(const reject of this.pending.values())reject()
+   }
    c.on('open',()=>{
      if(!this.host){
        this.ui.status('Waiting for admission…')
@@ -95,10 +122,14 @@ export class Room{
        return
      }
      if(!member){
-       if(!this.host||m.type!=='join'||!validId(m.data)||this.ids.includes(m.data)||this.ids.length>=this.capacity)return c.close()
-       if(!this.ui.admit()||!c.open)return c.close()
-       member=m.data;clearTimeout(timeout)
-       this.links.set(member,c);this.roster()
+       if(!this.host||request||m.type!=='join'||!validId(m.data)||this.ids.includes(m.data)||
+          this.pending.has(m.data)||this.ids.length>=this.capacity)return cancel()
+       request=m.data
+       this.pending.set(request,cancel)
+       let answer
+       try{answer=this.ui.admit(request)}catch{return cancel()}
+       if(typeof answer==='boolean')decide(answer)
+       else Promise.resolve(answer).then(decide,()=>decide(false))
        return
      }
      if(this.host){
@@ -112,16 +143,17 @@ export class Room{
      }else if(m.type==='input'||(this.host?m.type==='action':m.type==='frame'&&m.from===member))this.ui.receive(m.type,m.data,m.from)
    })
    const lost=()=>{
-     clearTimeout(timeout)
+     clearRequest()
      if(this.closed)return
      if(!this.host)this.close('Room closed.')
-     else if(member&&this.links.delete(member))this.roster()
+     else if(member&&this.links.get(member)===c){this.links.delete(member);this.roster()}
    }
    c.on('error',lost);c.on('close',lost)
  }
  close(reason){
    if(this.closed)return
    this.closed=true;clearTimeout(this.timer)
+   for(const cancel of this.pending.values())cancel()
    this.mesh.close();this.peer?.destroy()
    if(reason)this.ui.end(reason)
  }

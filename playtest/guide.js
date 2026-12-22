@@ -45,7 +45,7 @@ export const guides = {
     [stage, '15 scripts, layered photos, MediaPipe face fitting and Web Audio effects. Live from My House has two anchors. The director can put a cast member in the inset with Shot. Change Hair for a wig. Weather scenes can fetch a city forecast from Open-Meteo.'],
     ['Place lines near the camera. Compare eye contact between takes.', 'Let one actor call for a pause without losing the current line.']),
   strings: guide(
-    ['Turn on Camera or drag a paper fingertip.', 'Play with the mirror or invite one partner.', 'Stretch a string or press keys 1–5 to pluck.'],
+    ['Turn on Camera or drag a paper fingertip.', 'Play a duet with the mirror or invite up to seven friends.', 'Stretch to lower the pitch. Wiggle for vibrato. Flick or press 1–5 to pluck.'],
     ['WebRTC carries masked video and optional voice. Person + hands shows your cutout. Hands only shows tracked hands. Mask edges can include nearby objects.', 'MediaPipe tracks up to two hands per camera. Each browser plays the strings with Web Audio.'],
     ['Play the same three notes with paired and crossed fingers. Ask which mapping was easier to repeat.']),
   assemblage: guide(
