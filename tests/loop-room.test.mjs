@@ -189,7 +189,7 @@ test('guest updates are bounded and cannot change identity or another player',as
   await tick()
   const conn=[...a.links.values()][0].conn
   conn.send({type:'update',player:{id:host.state.me,name:'A',host:true,mic:1,loops:9999,
-    fx:Array(10).fill('<loud>'),level:23,hit:'H'.repeat(200)}})
+    fx:Array(10).fill('<loud>'),agents:9,beat:1,pad:-1,strike:'true',level:23,hit:'H'.repeat(200)}})
   await wait(110)
   const [owner,guest]=host.state.players
   assert.equal(owner.loops,0)
@@ -200,10 +200,18 @@ test('guest updates are bounded and cannot change identity or another player',as
   assert.equal(guest.loops,64)
   assert.equal(guest.level,1)
   assert.equal(guest.hit.length,32)
-  assert.deepEqual(guest.fx,Array(5).fill('loud'))
-  a.update({mic:true,loops:2,hit:'Horn',fx:['Echo']})
+  assert.deepEqual(guest.fx,Array(8).fill('loud'))
+  assert.equal(guest.agents,4)
+  assert.equal(guest.beat,false)
+  assert.equal(guest.pad,0)
+  assert.equal(guest.strike,0)
+  a.update({mic:true,loops:2,hit:'Hum',pad:33,strike:1,agents:3,beat:true,fx:['Echo']})
   await wait(200)
-  assert.equal(host.state.players[1].hit,'Horn')
+  assert.equal(host.state.players[1].hit,'Hum')
+  assert.equal(host.state.players[1].agents,3)
+  assert.equal(host.state.players[1].beat,true)
+  assert.equal(host.state.players[1].pad,33)
+  assert.equal(host.state.players[1].strike,1)
   assert.equal(host.state.players[1].mic,true)
 })
 

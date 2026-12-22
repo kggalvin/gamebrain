@@ -22,7 +22,9 @@ function validGame(data){
 }
 function player(id,p,name=clean(p?.name,24)||'Player'){
   return {id,name,mic:p?.mic===true,camera:p?.camera===true,
-    fx:Array.isArray(p?.fx)?p.fx.slice(0,5).map(x=>clean(x,24)).filter(Boolean):[],
+    fx:Array.isArray(p?.fx)?p.fx.slice(0,8).map(x=>clean(x,24)).filter(Boolean):[],
+    agents:Math.floor(number(p?.agents,4)),beat:p?.beat===true,
+    pad:Math.floor(number(p?.pad,48)),strike:Math.floor(number(p?.strike,1e9)),
     loops:Math.floor(number(p?.loops,64)),hit:clean(p?.hit,32),level:number(p?.level,1),
     rev:Math.floor(number(p?.rev,1000000))}
 }

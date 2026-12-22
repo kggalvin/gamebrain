@@ -4,92 +4,145 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#f7f5ed">
+<meta name="theme-color" content="#151719">
 <title>Singy Songy · Game Deck</title>
-<link rel="icon" href="./singy-songy.svg">
-<link rel="stylesheet" href="./loop-parade/studio.css">
-<script type="module" src="./loop-parade/studio.mjs"></script>
+<link rel="icon" href="./singy-songy.svg?v=console1">
+<link rel="stylesheet" href="./loop-parade/studio.css?v=console1">
+<script type="module" src="./loop-parade/studio.mjs?v=console1"></script>
 <script type="module" src="../graphogram/games/feedback.js?v=parade1"></script>
 </head>
 <body>
 <main id="studio">
- <nav aria-label="Game Deck">
-   <a href="./"><i data-icon="back"></i> Game Deck</a>
-   <div class="row"><button id="help"><i data-icon="help"></i> How to play</button>
-   <button data-rate="singy-songy" aria-haspopup="dialog"><i data-icon="star"></i> Rate</button></div>
- </nav>
  <header>
-   <div class="brand"><h1>Singy Songy</h1><img src="./singy-songy.svg" alt=""></div>
-   <div class="row" id="connection">
-     <span class="state" id="roomLabel">Solo</span>
-     <button class="pill" id="join">Join room</button>
-     <button class="pill black" id="host"><i data-icon="add"></i> Start room</button>
-     <button class="pill" id="leave" hidden>Leave</button>
-     <button class="pill black" id="invite" hidden><i data-icon="link"></i> Invite</button>
-   </div>
+  <div class="brand">
+   <svg viewBox="0 0 48 34" aria-hidden="true"><path stroke="currentColor" stroke-width="3" d="M2 13v8m5-14v20m5-26v32m5-23v14m5-17v20m5-13v6m5-17v28m5-23v18m5-15v12m5-8v4"/></svg>
+   <h1>Singy Songy</h1>
+  </div>
+  <nav aria-label="Game Deck">
+   <a href="./"><i data-icon="back"></i> Game Deck</a>
+   <button id="help"><i data-icon="help"></i> How to play</button>
+   <button data-rate="singy-songy" aria-haspopup="dialog"><i data-icon="star"></i> Rate</button>
+  </nav>
+  <div class="row" id="connection">
+    <span class="state" id="roomLabel">Solo</span>
+    <button id="join">Join room</button>
+    <button class="accent" id="host"><i data-icon="add"></i> Start room</button>
+    <button id="leave" hidden>Leave</button>
+    <button class="accent" id="invite" hidden><i data-icon="link"></i> Invite</button>
+  </div>
  </header>
- <div class="channel">
-   <div class="row inputs">
-     <button id="mic" class="pill" aria-pressed="false"><i data-icon="mic"></i> <span>Mic off</span></button>
-     <button id="camera" class="pill" aria-pressed="false"><i data-icon="camera"></i> <span>Camera off</span></button>
-     <button id="monitor" aria-pressed="false" title="Hear your own microphone with effects. Use headphones."><i data-icon="phones"></i> <span>Monitor off</span></button>
-   </div>
-   <span id="channelHint">Use headphones when monitoring your mic.</span>
-   <label class="level"><i data-icon="volume"></i><span>Output</span><input id="volume" aria-label="Listening volume" type="range" min="0" max="1" step=".01" value=".8"></label>
+ <div class="channel module">
+  <div class="row inputs">
+   <button id="mic" aria-pressed="false"><i data-icon="mic"></i> <span>Mic off</span></button>
+   <button id="camera" aria-pressed="false"><i data-icon="camera"></i> <span>Camera off</span></button>
+   <button id="monitor" aria-pressed="false" title="Hear your microphone with effects. Use headphones."><i data-icon="phones"></i> <span>Monitor off</span></button>
+  </div>
+  <div class="meter"><span>Send</span><canvas id="meter" width="520" height="36" aria-label="Outgoing mix level"></canvas><output id="peak">−∞ dB</output></div>
+  <label class="level"><i data-icon="volume"></i>Output<input id="volume" aria-label="Listening volume" type="range" min="0" max="1" step=".01" value=".8"></label>
+  <button id="silence" title="Stop your sound sources and turn off your mic"><i data-icon="stop"></i> Stop all</button>
  </div>
  <div id="band" hidden aria-label="Players"></div>
  <div class="layout">
-  <section class="board" aria-label="Jam">
-   <div class="head">
-    <h2>Sound pads</h2>
-    <div class="seg" role="group" aria-label="Game mode">
-     <button id="free" aria-pressed="true">Free jam</button>
-     <button id="parade" aria-pressed="false"><i data-icon="parade"></i> Loop Parade</button>
+  <div class="console">
+   <section class="module" id="agents">
+    <div class="head">
+     <h2>Vocal agents</h2>
+     <span id="count">0/4</span>
+     <button id="addAgent" class="accent" aria-label="Add agent">Agent +</button>
+     <button id="removeAgent" aria-label="Remove agent" disabled>Agent −</button>
+     <label class="level"><i data-icon="volume"></i><input id="voices" aria-label="Agent volume" type="range" min="0" max="1" step=".01" value=".8"></label>
     </div>
-   </div>
-   <div class="game" id="challenge" hidden>
-    <div class="row"><b id="turn" role="status"></b><span id="hearts"></span></div>
-    <div class="row"><div id="progress"></div><button id="listen"><i data-icon="replay"></i> Replay</button><button id="again" hidden>Play again</button></div>
-   </div>
-   <div id="pads" aria-label="Play sounds"></div>
-   <div id="custom"></div>
-   <div class="head settings">
+    <div id="voiceStage">
+     <div id="inputVoice">
+      <canvas id="contour" width="560" height="104" role="img" aria-label="Your vocal pitch over time"></canvas>
+      <span id="micLabel">Your voice</span><output id="note">Mic off</output>
+     </div>
+     <div id="singers"></div>
+     <p id="singerHint">Turn on your mic, add an agent and hum a phrase. Leave a little space for a wordless reply, or try the pads.</p>
+    </div>
+   </section>
+   <section class="module sampler" aria-label="Sampler">
+    <div class="head">
+     <h2>Pads</h2>
+     <select id="bank" aria-label="Pad bank"><option value="voices">Voices</option><option value="objects">Objects</option></select>
+     <div class="seg" role="group" aria-label="Game mode">
+       <button id="free" aria-pressed="true">Free jam</button>
+       <button id="parade" aria-pressed="false">Loop Parade</button>
+     </div>
+     <button id="take" title="Record a mic sample up to eight seconds" aria-pressed="false"><span class="rec"></span> Sample mic</button>
      <button id="addSample"><i data-icon="add"></i> Add sample</button>
      <input id="file" type="file" accept="audio/*" hidden multiple>
-     <label class="level">Pads<input id="samples" aria-label="Pad volume" type="range" min="0" max="1" step=".01" value=".25"></label>
-   </div>
-   <section id="looper" aria-label="Looper">
-    <div class="head">
-     <h2>Looper</h2>
-     <span id="loopState" role="status">Ready</span>
-     <span id="elapsed">00.00 s</span>
+     <label class="level"><i data-icon="volume"></i><input id="samples" aria-label="Pad volume" type="range" min="0" max="1" step=".01" value=".25"></label>
     </div>
-    <canvas id="scope" height="62" width="760" aria-label="Sound levels and loop playhead"></canvas>
-    <div id="transport">
-     <button id="record"><span class="rec"></span><span id="recordText">Record loop</span></button>
-     <button id="pause" disabled><i data-icon="pause"></i><span>Pause</span></button>
-     <button id="undo" disabled><i data-icon="undo"></i><span>Undo</span></button>
-     <button id="clear" disabled><i data-icon="bin"></i><span>Clear</span></button>
-     <label class="level">Loop<input id="loops" aria-label="Loop volume" type="range" min="0" max="1" step=".01" value=".85"></label>
+    <div class="game" id="challenge" hidden>
+     <div class="row"><b id="turn" role="status"></b><span id="hearts"></span></div>
+     <div class="row"><div id="progress"></div><button id="listen"><i data-icon="replay"></i> Replay</button><button id="again" hidden>Play again</button></div>
     </div>
-    <div id="layers"></div>
+    <div id="pads" aria-label="Play sounds"></div>
+    <div id="custom"></div>
    </section>
-  </section>
-  <section class="rack" aria-label="Effects rack">
-   <div class="head"><h2>Effects</h2><button id="reset"><i data-icon="undo"></i> Reset</button></div>
-   <div id="effects"></div>
-   <p id="fxNote">Effects shape your mic and pads. Each layer keeps the sound you recorded.</p>
-   <button id="silence" class="pill"><i data-icon="stop"></i> Stop sounds</button>
-  </section>
+   <div class="aux">
+    <section class="module" id="synth">
+     <div class="head">
+      <h2>Glide</h2>
+      <select id="engine" aria-label="Sound generator"></select>
+      <button id="hold" aria-pressed="false" title="Sustain a note until released">Hold</button>
+      <label class="level"><i data-icon="volume"></i><input id="keys" aria-label="Synth volume" type="range" min="0" max="1" step=".01" value=".55"></label>
+     </div>
+     <div class="screen">
+      <canvas id="xy" role="button" tabindex="0" aria-label="Drag to play. Left and right change pitch, up and down change tone. Use arrows and Space with keyboard." width="820" height="205"></canvas>
+      <span id="axis">Pitch × Vowel</span><output id="frequency">98 Hz</output>
+     </div>
+    </section>
+    <section class="module" id="looper" aria-label="Looper">
+     <div class="head">
+      <h2>Looper</h2><span id="loopState" role="status">Ready</span>
+      <span id="elapsed">00.00 s</span>
+      <label class="level"><i data-icon="volume"></i><input id="loops" aria-label="Loop volume" type="range" min="0" max="1" step=".01" value=".85"></label>
+     </div>
+     <canvas id="scope" height="85" width="760" aria-label="Sound levels and loop playhead"></canvas>
+     <div id="transport">
+      <button id="record"><span class="rec"></span><span id="recordText">Record loop</span></button>
+      <button id="pause" disabled><i data-icon="pause"></i><span>Pause</span></button>
+      <button id="undo" disabled><i data-icon="undo"></i><span>Undo</span></button>
+      <button id="clear" disabled><i data-icon="bin"></i><span>Clear</span></button>
+     </div>
+     <div id="layers"></div>
+    </section>
+   </div>
+   <details class="module drum">
+    <summary>Drum machine <span>Local rhythm</span><output id="rhythmState">Off</output><i data-icon="expand"></i></summary>
+    <div class="head">
+     <button id="run" aria-pressed="false" class="accent"><i data-icon="play"></i> Start</button>
+     <select id="pattern" aria-label="Drum pattern"></select>
+     <label class="tempo"><input id="tempo" type="number" min="40" max="240" value="112" aria-label="Tempo in BPM"> BPM</label>
+     <label class="level swing">Swing<input id="swing" type="range" min="0" max=".6" step=".01" value="0"><output id="swingValue">0%</output></label>
+     <label class="level">Drums<input id="drums" aria-label="Drum volume" type="range" min="0" max="1" step=".01" value=".19"></label>
+    </div>
+    <div id="sequence" aria-label="Six-track step sequencer"></div>
+   </details>
+  </div>
+  <aside class="side">
+   <section class="module rack" aria-label="Voice effects">
+    <div class="head"><h2>Voice effects</h2>
+     <select id="patch" aria-label="Effects preset">
+      <option value="">FX presets</option>
+     </select>
+     <button id="reset"><i data-icon="undo"></i> Reset</button>
+    </div>
+    <div id="effects"></div>
+    <p id="fxNote" role="status">Adjust any control to enable its effect.</p>
+   </section>
+  </aside>
  </div>
- <div class="foot"><span><kbd>1</kbd> – <kbd>8</kbd> Play pads</span><span><kbd>Space</kbd> Record or overdub</span><span>Up to 6 players</span></div>
+ <div class="foot"><span>Pad keys &nbsp; 1–8 &nbsp; Q–I &nbsp; A–K &nbsp; Z–M and comma</span><span>Space &nbsp; Record / overdub</span><span>Up to 6 players</span></div>
  <div id="notice" role="status" hidden></div>
  <dialog id="dialog" aria-labelledby="title">
   <div class="head"><h2 id="title"></h2><button id="close" aria-label="Close"><i data-icon="close"></i></button></div>
   <form id="roomForm" hidden>
    <label>Player name<input name="name" id="name" maxlength="24" autocomplete="off" placeholder="Your name" required></label>
    <label id="codeLabel">Room code<input id="code" name="code" maxlength="6" pattern="[a-zA-Z]{6}" spellcheck="false" autocapitalize="characters" autocomplete="off" placeholder="Six letters"></label>
-   <p>Everyone in the room hears your pads and loops, plus any mic or camera you turn on. Share the code with people you trust.</p>
+   <p>Everyone here hears your mix, including any agents you add. People see and hear you when you enable your camera and mic. Share the code with people you trust.</p>
    <button class="pill black" id="enter">Start room</button>
   </form>
   <section id="share" hidden>
@@ -99,9 +152,11 @@
     <button class="pill black" id="copy"><i data-icon="link"></i> Copy link</button>
   </section>
   <section id="instructions" hidden>
-   <h3>Free jam</h3><p>Tap a pad or press 1–8. Import up to eight audio files, each under 12 MB. Each pad plays the first 16 seconds. Only the mix goes to your room.</p>
-   <h3>Make a loop</h3><p>Press Record loop, play or sing, then press again to set the length. The first take lasts up to 16 seconds. Overdub adds a layer on the next pass. Tap any layer to mute it.</p>
-   <h3>Play Loop Parade</h3><p>Watch the pads light up. Repeat the pattern and add one pad of your own. Your neighbor takes the next turn. Reach eight sounds together before you lose three lives. You can also play solo.</p>
+   <h3>Free jam</h3><p>Sing or hum into the mic, play a pad or choose Objects for percussion and other sounds. Use four keyboard rows, starting with 1, Q, A and Z. Choose an FX preset or adjust a control. Use headphones for mic monitoring. Turn on the mic and tap Sample mic twice to capture up to eight seconds. You have eight slots for takes or imported files up to 12 MB each. Each pad plays the first 16 seconds. Only the mix goes to your room.</p>
+   <h3>Glide and rhythm</h3><p>Drag across Glide to change pitch. Drag up to open the vowel. Tap Hold for a sustained sound. The optional drum machine runs on your clock. Tap steps to edit the beat and track names to mute.</p>
+   <h3>AI voices</h3><p>Agent + adds a local singer. Agent − removes the last one. The singers respond to your mic and the room’s pads. They estimate pitch locally and trade wordless phrases. Tap a voice to cue it. No transcription or AI account needed.</p>
+   <h3>Make a loop</h3><p>Press Record loop, play or sing, then press again to set the length. The first take lasts up to 16 seconds. Overdub adds a layer on the next pass. Tap any layer to mute it. You record your own sounds, including drums and agents. Stop all silences your instruments, removes agents and turns off your mic.</p>
+   <h3>Play Loop Parade</h3><p>Use the eight numbered pads. Watch them light up. Repeat the pattern and add one pad of your own. Your neighbor takes the next turn. Reach eight sounds together before you lose three lives. You can also play solo.</p>
    <h3>Jam online</h3><p>Start or join a room. Each player controls their own effects and loops. Network delay varies, so try trading short phrases. Use headphones to monitor your own mic. Leaving turns off your camera and mic.</p>
    <p>Adapted from <a href="https://github.com/kggalvin/singysongy" target="_blank" rel="noopener noreferrer">Singy Songy ↗</a> for Game Deck.</p>
   </section>

@@ -1,7 +1,16 @@
-import {Rack} from './effects.mjs'
+import {Rack} from './effects.mjs?v=console1'
+import {extraClip,extras,tracks,Machine} from './machine.mjs'
+import {Singers,vocalClip,vocalNames} from './singers.mjs'
+import {Listener} from './listen.mjs'
+import {Synth} from './synth.mjs'
 import {Looper} from './looper.mjs'
 
-export const pads=['Laugh','Horn','Whistle','Nooo','Kick','Clap','Bass','Chime']
+export const pads=['Laugh','Horn','Whistle','Nooo','Kick','Clap','Bass','Chime',...extras]
+// Both banks share the first row for the memory game. Keep built-in voice
+// IDs separate from drum tracks and imported files.
+export const voiceBank=[0,1,2,3,4,5,6,7,...vocalNames.map((_,i)=>pads.length+i),21,22,26,27,28,29,30,31]
+export const objectBank=pads.map((_,i)=>i)
+export const sounds=[...pads,...vocalNames]
 export const maxImports=8
 // The original horn has half a second of lead-in. Start on the first
 // attack in Free jam and take the recognizable part for short game cues.
@@ -68,11 +77,15 @@ export class Studio{
     this.previews=new Set()
     this.clips=new Map()
     this.cache=new Map()
-    this.sequence=8
+    this.sequence=sounds.length
     this.micRack=new Rack(ctx,{onError})
     this.padRack=new Rack(ctx,{onError,onStatus})
     this.looper=new Looper(ctx,{onChange,onError})
-    this.samples.connect(this.padRack.input)
+    this.drums=gain(ctx,.36)
+    this.voices=gain(ctx,.8)
+    this.keys=gain(ctx,.55)
+    for(const bus of [this.samples,this.drums,this.voices,this.keys])bus.connect(this.padRack.input)
+    this.synth=new Synth(ctx,this.keys)
     // The recorder and peers hear the player's contribution only. Never
     // return remote tracks to the room or feed loop playback into overdubs.
     const out=limiter(ctx)
@@ -89,6 +102,26 @@ export class Studio{
     this.local.connect(limiter(ctx)).connect(ctx.destination)
     for(let i=4;i<8;i++)this.clips.set(i,instrument(ctx,i))
   }
+  connectBand({onMachine,onSingers}){
+    if(this.machine)return
+    for(const id of tracks)if(id>=8)this.clips.set(id,extraClip(this.ctx,id))
+    this.singers=new Singers(this.ctx,this.voices,{onChange:onSingers})
+    this.machine=new Machine(this.ctx,{
+      play:(id,at,level)=>this.play(id,this.clips.get(id),{at,level,bus:this.drums}),
+      onChange:onMachine
+    })
+    this.micAnalyser=this.ctx.createAnalyser()
+    this.micAnalyser.fftSize=2048
+    this.micData=new Float32Array(this.micAnalyser.fftSize)
+    this.listener=new Listener(this.ctx.sampleRate)
+  }
+  hear(){
+    if(!this.source)return null
+    this.micAnalyser.getFloatTimeDomainData(this.micData)
+    const reading=this.listener.update(this.micData,this.ctx.currentTime)
+    this.singers.listen(reading.sounding,reading.hz)
+    return reading
+  }
   async wake(){
     if(this.ctx.state!=='running')await this.ctx.resume()
   }
@@ -102,14 +135,21 @@ export class Studio{
       this.source=null
       // Discard buffered speech even if a new mic is connected immediately.
       this.micRack.clearTails()
+      this.listener?.reset()
+      this.singers?.listen(false,0)
     }
     if(stream){
       this.source=this.ctx.createMediaStreamSource(stream)
       this.source.connect(this.micRack.input)
+      if(this.micAnalyser)this.source.connect(this.micAnalyser)
     }else this.setLevel('monitor',0)
   }
   async get(id){
     if(this.clips.has(id))return this.clips.get(id)
+    if(id>=8&&id<sounds.length){
+      this.clips.set(id,id>=pads.length?vocalClip(this.ctx,id-pads.length):extraClip(this.ctx,id))
+      return this.clips.get(id)
+    }
     if(id<0||id>3)throw Error('Pad not found.')
     if(!this.cache.has(id)){
       const url=new URL('./audio/'+pads[id].toLowerCase()+'.wav',import.meta.url)
@@ -127,7 +167,7 @@ export class Studio{
     return this.cache.get(id)
   }
   async add(file){
-    if(this.clips.size-[...this.clips.keys()].filter(i=>i<8).length>=maxImports)throw Error('Remove a custom sound before adding more.')
+    if([...this.clips.keys()].filter(i=>i>=sounds.length).length>=maxImports)throw Error('Remove a custom sound before adding more.')
     if(!file.size||file.size>12*1024*1024)throw Error('Choose an audio file under 12 MB.')
     let clip
     try{clip=await this.ctx.decodeAudioData(await file.arrayBuffer())}
@@ -142,11 +182,11 @@ export class Studio{
     return id
   }
   remove(id){
-    if(id<8)return
+    if(id<sounds.length)return
     this.clips.delete(id)
     for(const item of this.sources)if(item.id===id)item.node.stop()
   }
-  play(id,clip,{at=this.ctx.currentTime,preview=false,short=false}={}){
+  play(id,clip,{at=this.ctx.currentTime,preview=false,short=false,level=1,bus=this.samples}={}){
     const node=this.ctx.createBufferSource(),env=this.ctx.createGain()
     node.buffer=clip
     const bank=preview?this.previews:this.sources
@@ -157,16 +197,17 @@ export class Studio{
     }
     const item={node,id}
     bank.add(item)
-    node.connect(env).connect(preview?this.cue:this.samples)
+    node.connect(env).connect(preview?this.cue:bus)
     node.onended=()=>{bank.delete(item);node.disconnect();env.disconnect()}
     const offset=(short?accents:attacks)[id]??0
     const duration=short?Math.min(.38,clip.duration-offset):clip.duration-offset
-    const level=preview ? .52 : 1
+    if(preview)level=.52
     env.gain.setValueAtTime(offset?0:level,at)
     if(offset)env.gain.linearRampToValueAtTime(level,at+.004)
     env.gain.setValueAtTime(level,at+Math.max(0,duration-.035))
     env.gain.linearRampToValueAtTime(0,at+duration)
     node.start(at,offset,duration)
+    return ()=>{if(bank.has(item)){node.stop();bank.delete(item)}}
   }
   stopPads(){
     for(const item of this.sources)item.node.stop()
@@ -177,6 +218,9 @@ export class Studio{
     this.previews.clear()
   }
   dispose(){
+    this.machine?.dispose()
+    this.singers?.dispose()
+    this.synth.dispose()
     this.stopPads()
     this.cancelPreview()
     this.source?.disconnect()

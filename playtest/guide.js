@@ -11,9 +11,9 @@ const offer = 'Play with people or enable an AI partner. Paired AI opens built-i
 
 export const guides = {
   'singy-songy': guide(
-    ['Play any pad or press 1–8. Add a sample from a file or turn on your microphone.', 'Choose effects, record a loop and overdub on the next downbeat.', 'Start a room and share its code. Try Loop Parade together or solo.'],
-    ['Web Audio mixes each player’s mic, pads and loops. PeerJS connects up to six browsers over WebRTC. Players hear your mix and see any camera you enable. Sample files stay on your device.'],
-    ['Have each player add a different texture.', 'Repeat a pattern with a new effect each round.']),
+    ['Turn on your mic, add an agent and hum a phrase. Pause to hear its reply.', 'Play the vocal pads or sample your own voice. Try Soft choir or Whisper, then record a loop.', 'Invite friends to trade sounds. Try Loop Parade together or solo.'],
+    ['Each browser estimates the pitch of its own mic and synthesizes wordless replies locally. No AI account needed.', 'WebRTC carries your mix, optional video and pad activity to up to five friends. Sample files stay in this tab.'],
+    ['Pass a sigh around the room.', 'Use a long vowel as a backdrop for someone else’s song.']),
   'foley-relay': guide(
     ['Share one screen. Pick A or B, or play both.', 'Press Play. Respond to each sound on your turn.', 'Let the final sound end the scene.'],
     ['Local Web Audio and a thirty-second clock. Use a downloaded Character Lab cue as the third sound. The file stays here.'],
