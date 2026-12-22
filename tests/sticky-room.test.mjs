@@ -237,3 +237,35 @@ test('host synchronizes rules on entry, on changes and when a player leaves',t=>
     assert.deepEqual(p.log.rules.at(-1),{...rule,picks:['auto','auto','off','auto','auto']})
   }
 })
+
+test('seven concurrent ICE negotiations cannot starve video state or hand updates on either end',t=>{
+  const host=player(t)
+  const group=[host,...Array.from({length:7},()=>player(t))]
+  for(const guest of group.slice(1))join(host,guest)
+  const last=group.at(-1),others=group.slice(0,-1)
+  const events=new Map()
+  for(const p of group){
+    const received=[]
+    events.set(p,received)
+    p.mesh.signal=(from,data)=>received.push([from,data.kind])
+  }
+  for(const p of others){
+    for(let i=0;i<60;i++){
+      const data={kind:'ice',candidate:{candidate:'candidate '+i}}
+      last.emit('signal',data,p.id)
+      p.emit('signal',data,last.id)
+    }
+  }
+  for(const p of others){
+    last.emit('signal',{kind:'media',rev:2,cam:true},p.id)
+    p.emit('signal',{kind:'media',rev:2,cam:true},last.id)
+    assert.equal(events.get(p).length,61)
+    assert.deepEqual(events.get(p).at(-1),[last.id,'media'])
+  }
+  assert.equal(events.get(last).length,7*61)
+  assert.deepEqual(events.get(last).slice(-7),others.map(p=>[p.id,'media']))
+  last.sendHands(hands,false)
+  for(const p of others)assert.deepEqual(p.log.inputs.at(-1),[last.id,hands,false])
+  for(let i=0;i<100;i++)last.emit('signal',{kind:'ice'},host.id)
+  assert.equal(events.get(host).filter(([,kind])=>kind==='ice').length,128)
+})

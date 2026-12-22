@@ -7,11 +7,12 @@ const send=(c,msg)=>{
  try{c.send(JSON.stringify(msg))}catch{c.close()}
 }
 export class Room{
- constructor(ui,label='little-anatomy-v1',{capacity=5,receiveLimit=170}={}){
+ constructor(ui,label='little-anatomy-v1',{capacity=5,receiveLimit=170,icePerPeer=0}={}){
    this.label=label
    this.ui=ui
    this.capacity=capacity
    this.receiveLimit=receiveLimit
+   this.icePerPeer=icePerPeer
    this.id=crypto.getRandomValues(new Uint32Array(2)).join('-')
    this.ids=[this.id];this.host=true;this.links=new Map()
    this.pending=new Map()
@@ -75,7 +76,8 @@ export class Room{
    }catch{this.close('Invite unavailable. Solo still works.')}
  }
  listen(c){
-   let member,request,rate=0,start=Date.now()
+   let member,request,rate=0,packets=0,start=Date.now()
+   const candidates=new Map()
    const clearRequest=()=>{
      clearTimeout(timeout)
      if(!request)return
@@ -108,11 +110,21 @@ export class Room{
    })
    c.on('data',raw=>{
      if(this.closed||!c.open)return
-     if(Date.now()-start>1000){start=Date.now();rate=0}
-     if(typeof raw!=='string'||raw.length>50000||++rate>(this.host?170:this.receiveLimit))return
+     if(Date.now()-start>1000){start=Date.now();rate=packets=0;candidates.clear()}
+     const limit=this.host?170:this.receiveLimit
+     if(typeof raw!=='string'||raw.length>50000||++packets>limit+this.icePerPeer*(this.capacity-1))return
      let m
      try{m=JSON.parse(raw)}catch{return}
      if(!m||typeof m!=='object')return
+     // A new camera can negotiate seven links in one second. Don't let
+     // candidates use up the budget for SDP, camera state or hand updates.
+     if(member&&this.icePerPeer&&m.type==='signal'&&m.data?.kind==='ice'){
+       const other=this.host?m.to:m.from
+       if(raw.length>4096||!this.ids.includes(other)||other===(this.host?member:this.id))return
+       const count=candidates.get(other)||0
+       if(count>=this.icePerPeer)return
+       candidates.set(other,count+1)
+     }else if(++rate>limit)return
      if(!this.host&&m.type==='roster'){
        if(!Array.isArray(m.data)||m.data.length>this.capacity||!m.data.includes(this.id)||
           m.data[0]===this.id||new Set(m.data).size!==m.data.length||!m.data.every(validId))return

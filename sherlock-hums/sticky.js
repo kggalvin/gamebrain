@@ -1,4 +1,4 @@
-import {StickyRoom} from './sticky-room.js?v=ensemble1'
+import {StickyRoom} from './sticky-room.js?v=ensemble2'
 import {circleRoutes,maxStrings} from './sticky-routes.mjs'
 import {stageLayout} from './sticky-stage.mjs?v=ensemble1'
 import {fingers,inks,flip,tension,gesture,clamp,Instrument} from './strings.mjs?v=bend1'

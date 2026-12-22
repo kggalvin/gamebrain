@@ -1,4 +1,4 @@
-import {Room} from './lab/room.js?v=stickyDuet2'
+import {Room} from './lab/room.js?v=stickyDuet3'
 import {stringCamera} from './string-camera.js?v=doll3'
 import {Hands,defaults,validHands} from './routes.mjs?v=307e5605548a'
 import {validCircleRule} from './sticky-routes.mjs'
@@ -26,7 +26,7 @@ export class StickyRoom extends Room{
         return !!kind&&this.allow(id,kind)
       },
       receive:(type,data,id)=>this.receive(type,data,id)
-    },'sticky-fingers-duet-2',{capacity:8,receiveLimit:360})
+    },'sticky-fingers-duet-2',{capacity:8,receiveLimit:360,icePerPeer:128})
     this.order=this.ids
     this.setupCamera()
   }
